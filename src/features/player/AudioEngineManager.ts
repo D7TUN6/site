@@ -6,26 +6,53 @@ export class AudioEngineManager {
   readonly #supportsOggOpus: boolean
   readonly #supportsNativeHls: boolean
   #playRequestInFlight = false
+  #playRequestQueued = false
   #pendingAutoplay = false
   #listenersAttached = false
   #streamOffset = 0
   #internalReload = false
+  #playRetryTimer: ReturnType<typeof setTimeout> | null = null
+  #playRetryAttempts = 0
 
-  get playRequestInFlight() { return this.#playRequestInFlight }
-  set playRequestInFlight(v: boolean) { this.#playRequestInFlight = v }
-  get pendingAutoplay() { return this.#pendingAutoplay }
-  set pendingAutoplay(v: boolean) { this.#pendingAutoplay = v }
-  get listenersAttached() { return this.#listenersAttached }
-  set listenersAttached(v: boolean) { this.#listenersAttached = v }
-  get streamOffset() { return this.#streamOffset }
-  set streamOffset(v: number) { this.#streamOffset = v }
+  get playRequestInFlight() {
+    return this.#playRequestInFlight
+  }
+  set playRequestInFlight(v: boolean) {
+    this.#playRequestInFlight = v
+  }
+  get pendingAutoplay() {
+    return this.#pendingAutoplay
+  }
+  set pendingAutoplay(v: boolean) {
+    this.#pendingAutoplay = v
+  }
+  get listenersAttached() {
+    return this.#listenersAttached
+  }
+  set listenersAttached(v: boolean) {
+    this.#listenersAttached = v
+  }
+  get streamOffset() {
+    return this.#streamOffset
+  }
+  set streamOffset(v: number) {
+    this.#streamOffset = v
+  }
   // True while a radio stream is being re-loaded internally (stall/error
   // recovery). The <audio> element may emit a transient `pause` during
   // load(); the bridge must not let that flip the UI's play/pause state.
-  get internalReload() { return this.#internalReload }
-  set internalReload(v: boolean) { this.#internalReload = v }
-  get supportsOggOpus() { return this.#supportsOggOpus }
-  get supportsNativeHls() { return this.#supportsNativeHls }
+  get internalReload() {
+    return this.#internalReload
+  }
+  set internalReload(v: boolean) {
+    this.#internalReload = v
+  }
+  get supportsOggOpus() {
+    return this.#supportsOggOpus
+  }
+  get supportsNativeHls() {
+    return this.#supportsNativeHls
+  }
 
   constructor() {
     this.#audio = new Audio()
@@ -64,18 +91,36 @@ export class AudioEngineManager {
   }
 
   async requestImmediatePlayback(): Promise<void> {
-    if (this.#playRequestInFlight) return
+    if (this.#playRequestInFlight) {
+      this.#playRequestQueued = true
+      return
+    }
     this.#playRequestInFlight = true
+    this.#pendingAutoplay = false
     try {
       const engine = getAudioEngine()
-      if (!engine.prepareForPlayback()) return
+      if (!(await engine.prepareForPlayback())) return
       const playPromise = this.#audio.play()
       await engine.resume()
       await playPromise
+      this.#playRetryAttempts = 0
+      this.#clearPlayRetryTimer()
     } catch {
       console.warn('Failed to request immediate playback')
+      // A play() issued right after load() on a transcoding stream can be
+      // interrupted before any data arrives. Keep the autoplay intent so the
+      // canplay flush (or the bounded retry below) starts the track once it
+      // is ready, instead of leaving it silent until a manual restart.
+      if (this.#audio.paused && this.#audio.src) {
+        this.#pendingAutoplay = true
+        this.#schedulePlayRetry()
+      }
     } finally {
       this.#playRequestInFlight = false
+      if (this.#playRequestQueued) {
+        this.#playRequestQueued = false
+        void this.requestImmediatePlayback()
+      }
     }
   }
 
@@ -83,6 +128,29 @@ export class AudioEngineManager {
     if (!this.#pendingAutoplay) return
     this.#pendingAutoplay = false
     void this.requestImmediatePlayback()
+  }
+
+  cancelPendingPlay() {
+    this.#pendingAutoplay = false
+    this.#playRetryAttempts = 0
+    this.#clearPlayRetryTimer()
+  }
+
+  #clearPlayRetryTimer() {
+    if (this.#playRetryTimer !== null) {
+      clearTimeout(this.#playRetryTimer)
+      this.#playRetryTimer = null
+    }
+  }
+
+  #schedulePlayRetry() {
+    if (this.#playRetryTimer !== null || this.#playRetryAttempts >= 8) return
+    this.#playRetryAttempts += 1
+    const delay = Math.min(400 * this.#playRetryAttempts, 2000)
+    this.#playRetryTimer = setTimeout(() => {
+      this.#playRetryTimer = null
+      if (this.#pendingAutoplay) this.flushPendingAutoplay()
+    }, delay)
   }
 
   computeBufferedTime(): number {

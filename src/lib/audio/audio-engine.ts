@@ -4,25 +4,53 @@ import {
   type Quality,
   type CassetteType,
   type DeckType,
+  type DimensionCVariant,
+  type BiscuitFilterMode,
+  type BiscuitBrain,
+  type MidiverbMode,
   type AudioEngineState,
+  type PatchNodeId,
+  type PatchRoute,
   EQ_FREQUENCIES,
   EQ_PRESETS,
 } from './types.js'
 import { AudioStateManager } from './AudioStateManager.js'
-import { BitcrusherProcessor } from './BitcrusherProcessor.js'
-import { DelayProcessor } from './DelayProcessor.js'
+import { BiscuitProcessor } from './BiscuitProcessor.js'
+import { DimensionCProcessor } from './DimensionCProcessor.js'
+import { SpaceEchoProcessor } from './SpaceEchoProcessor.js'
+import { MidiverbProcessor } from './MidiverbProcessor.js'
 import { EqProcessor } from './EqProcessor.js'
 import { DeckProcessor } from './DeckProcessor.js'
 import { TapeProcessor } from './TapeProcessor.js'
-import { ReverbProcessor } from './ReverbProcessor.js'
-import { buildPluginChain } from './plugin-registry.js'
+import { createPlugins } from './plugin-registry.js'
+import { DEFAULT_PATCH_ROUTES } from './AudioStateManager.js'
 
-export type { ProfileFilter, EqPresetName, Quality, CassetteType, DeckType, AudioEngineState }
+export type {
+  ProfileFilter,
+  EqPresetName,
+  Quality,
+  CassetteType,
+  DeckType,
+  DimensionCVariant,
+  BiscuitFilterMode,
+  BiscuitBrain,
+  MidiverbMode,
+  AudioEngineState,
+  PatchNodeId,
+  PatchRoute,
+}
 export { EQ_FREQUENCIES }
 
 // ── Setter Config ──
 
-type ProcName = 'bitcrusherProc' | 'delayProc' | 'deckProc' | 'eqProc' | 'tapeProc' | 'reverbProc'
+type ProcName =
+  | 'biscuitProc'
+  | 'dimensionProc'
+  | 'spaceEchoProc'
+  | 'midiverbProc'
+  | 'deckProc'
+  | 'eqProc'
+  | 'tapeProc'
 type ClampSpec = [number, number] | 'boolean'
 
 type SetterSpec = {
@@ -42,25 +70,51 @@ const SETTER_SPECS: Record<string, SetterSpec> = {
   setTapeFlutter: { key: 'tapeFlutter', proc: 'deckProc', clamp: [0, 1] },
   setDeckMechanism: { key: 'deckMechanism', proc: 'deckProc' },
   setDolbyC: { key: 'dolbyC', proc: 'deckProc', clamp: 'boolean' },
-  setReverbEnabled: { key: 'reverbEnabled', proc: 'reverbProc', clamp: 'boolean' },
-  setReverbMix: { key: 'reverbMix', proc: 'reverbProc', clamp: [0, 1] },
-  setBitcrusherEnabled: { key: 'bitcrusherEnabled', proc: 'bitcrusherProc', clamp: 'boolean' },
-  setBitDepth: { key: 'bitDepth', proc: 'bitcrusherProc', clamp: [1, 24], round: true },
-  setReduction: { key: 'reduction', proc: 'bitcrusherProc', clamp: [1, 64], round: true },
-  setCombEnabled: { key: 'combEnabled', proc: 'delayProc', clamp: 'boolean' },
-  setCombDelayMs: { key: 'combDelayMs', proc: 'delayProc', clamp: [0.1, 100] },
-  setCombResonance: { key: 'combResonance', proc: 'delayProc', clamp: [0, 1] },
-  setChorusEnabled: { key: 'chorusEnabled', proc: 'delayProc', clamp: 'boolean' },
-  setChorusRate: { key: 'chorusRate', proc: 'delayProc', clamp: [0.1, 20] },
-  setChorusDepth: { key: 'chorusDepth', proc: 'delayProc', clamp: [0, 1] },
-  setChorusMix: { key: 'chorusMix', proc: 'delayProc', clamp: [0, 1] },
-  setDelayEnabled: { key: 'delayEnabled', proc: 'delayProc', clamp: 'boolean' },
-  setDelayTime: { key: 'delayTime', proc: 'delayProc', clamp: [0, 1] },
-  setDelayFeedback: { key: 'delayFeedback', proc: 'delayProc', clamp: [0, 1] },
-  setDelayMix: { key: 'delayMix', proc: 'delayProc', clamp: [0, 1] },
+
+  // Boss DC-2W
+  setDimensionCEnabled: { key: 'dimensionCEnabled', proc: 'dimensionProc', clamp: 'boolean' },
+  setDimensionCVariant: { key: 'dimensionCVariant', proc: 'dimensionProc' },
+  setDimensionCMode: { key: 'dimensionCMode', proc: 'dimensionProc', clamp: [0, 9], round: true },
+  setDimensionCLevel: { key: 'dimensionCLevel', proc: 'dimensionProc', clamp: [0, 1] },
+  setDimensionCDepth: { key: 'dimensionCDepth', proc: 'dimensionProc', clamp: [0, 1] },
+
+  // Roland RE-201
+  setSpaceEchoEnabled: { key: 'spaceEchoEnabled', proc: 'spaceEchoProc', clamp: 'boolean' },
+  setSpaceEchoMode: { key: 'spaceEchoMode', proc: 'spaceEchoProc', clamp: [1, 12], round: true },
+  setSpaceEchoRate: { key: 'spaceEchoRate', proc: 'spaceEchoProc', clamp: [0, 1] },
+  setSpaceEchoIntensity: { key: 'spaceEchoIntensity', proc: 'spaceEchoProc', clamp: [0, 1] },
+  setSpaceEchoBass: { key: 'spaceEchoBass', proc: 'spaceEchoProc', clamp: [0, 1] },
+  setSpaceEchoTreble: { key: 'spaceEchoTreble', proc: 'spaceEchoProc', clamp: [0, 1] },
+  setSpaceEchoEchoVolume: { key: 'spaceEchoEchoVolume', proc: 'spaceEchoProc', clamp: [0, 1] },
+  setSpaceEchoReverbVolume: { key: 'spaceEchoReverbVolume', proc: 'spaceEchoProc', clamp: [0, 1] },
+  setSpaceEchoStereo: { key: 'spaceEchoStereo', proc: 'spaceEchoProc', clamp: [0, 1] },
+
+  // Alesis Midiverb II
+  setMidiverbEnabled: { key: 'midiverbEnabled', proc: 'midiverbProc', clamp: 'boolean' },
+  setMidiverbMode: { key: 'midiverbMode', proc: 'midiverbProc' },
+  setMidiverbProgram: { key: 'midiverbProgram', proc: 'midiverbProc', clamp: [1, 99], round: true },
+  setMidiverbInput: { key: 'midiverbInput', proc: 'midiverbProc', clamp: [0, 1] },
+  setMidiverbMix: { key: 'midiverbMix', proc: 'midiverbProc', clamp: [0, 1] },
+  setMidiverbOutput: { key: 'midiverbOutput', proc: 'midiverbProc', clamp: [0, 1] },
+
+  // OTO Biscuit
+  setBiscuitEnabled: { key: 'biscuitEnabled', proc: 'biscuitProc', clamp: 'boolean' },
+  setBiscuitDrive: { key: 'biscuitDrive', proc: 'biscuitProc', clamp: [0, 1] },
+  setBiscuitClock: { key: 'biscuitClock', proc: 'biscuitProc', clamp: [0, 1] },
+  setBiscuitNaked: { key: 'biscuitNaked', proc: 'biscuitProc', clamp: [0, 1] },
+  setBiscuitDressed: { key: 'biscuitDressed', proc: 'biscuitProc', clamp: [0, 1] },
+  setBiscuitFreq: { key: 'biscuitFreq', proc: 'biscuitProc', clamp: [0, 1] },
+  setBiscuitQ: { key: 'biscuitQ', proc: 'biscuitProc', clamp: [0, 1] },
+  setBiscuitFilter: { key: 'biscuitFilter', proc: 'biscuitProc' },
+  setBiscuitBits: { key: 'biscuitBits', proc: 'biscuitProc', clamp: [0, 255], round: true },
+  setBiscuitInvert: { key: 'biscuitInvert', proc: 'biscuitProc', clamp: [0, 255], round: true },
+  setBiscuitBrain: { key: 'biscuitBrain', proc: 'biscuitProc' },
+  setBiscuitBrainOn: { key: 'biscuitBrainOn', proc: 'biscuitProc', clamp: 'boolean' },
+  setBiscuitBrainAmount: { key: 'biscuitBrainAmount', proc: 'biscuitProc', clamp: [0, 1] },
+  setBiscuitBrainRate: { key: 'biscuitBrainRate', proc: 'biscuitProc', clamp: [0, 1] },
 }
 
-const _gcAnchor = new Set<object>()
+const gcAnchor = new Set<object>()
 
 export class AudioEngine {
   private stateManager = new AudioStateManager()
@@ -71,18 +125,21 @@ export class AudioEngine {
   private initialized = false
   private graphBuilt = false
 
-  private bitcrusherProc!: BitcrusherProcessor
-  private delayProc!: DelayProcessor
+  private biscuitProc!: BiscuitProcessor
+  private dimensionProc!: DimensionCProcessor
+  private spaceEchoProc!: SpaceEchoProcessor
+  private midiverbProc!: MidiverbProcessor
   private eqProc!: EqProcessor
   private deckProc!: DeckProcessor
   private tapeProc!: TapeProcessor
-  private reverbProc!: ReverbProcessor
 
   private _killBypass: GainNode | null = null
   private normGain: GainNode | null = null
   private limiter: DynamicsCompressorNode | null = null
   private masterGain: GainNode | null = null
   private graphInput: GainNode | null = null
+  private rackOutput: GainNode | null = null
+  private patchConnections: { src: AudioNode; dst: AudioNode }[] = []
   private masterGainValue = 1
   private normGainValue = 1
   private _killSwitch = false
@@ -117,7 +174,8 @@ export class AudioEngine {
       }
       return this.ctx.state !== 'closed'
     }
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const AC =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     if (!AC) return false
     this.ctx = new AC()
     this.graphBuilt = false
@@ -163,7 +221,7 @@ export class AudioEngine {
     if (this.ctx && this.ctx.state !== 'closed') {
       this.ctx.close()
     }
-    _gcAnchor.clear()
+    gcAnchor.clear()
     this.resetRefs()
     this.initialized = false
     this.graphBuilt = false
@@ -175,18 +233,21 @@ export class AudioEngine {
     this.sourceConnected = false
     this._audioElement = null
 
-    this.bitcrusherProc?.resetRefs()
-    this.delayProc?.resetRefs()
+    this.biscuitProc?.resetRefs()
+    this.dimensionProc?.resetRefs()
+    this.spaceEchoProc?.resetRefs()
+    this.midiverbProc?.resetRefs()
     this.eqProc?.resetRefs()
     this.deckProc?.resetRefs()
     this.tapeProc?.resetRefs()
-    this.reverbProc?.resetRefs()
 
     this._killBypass = null
     this.normGain = null
     this.limiter = null
     this.masterGain = null
     this.graphInput = null
+    this.rackOutput = null
+    this.patchConnections = []
     this.graphBuilt = false
   }
 
@@ -207,12 +268,61 @@ export class AudioEngine {
     analyser.fftSize = 1024
     analyser.smoothingTimeConstant = 0.82
     this.masterGain.connect(analyser)
-    _gcAnchor.add(analyser)
+    gcAnchor.add(analyser)
     return {
       analyser,
       disconnect: () => {
-        try { analyser.disconnect() } catch { /* already detached */ }
-        _gcAnchor.delete(analyser)
+        try {
+          analyser.disconnect()
+        } catch {
+          /* already detached */
+        }
+        gcAnchor.delete(analyser)
+      },
+    }
+  }
+
+  // Meter tap for the RE-201 VU. Reads the device input (record level), which
+  // is what the hardware meter monitors. Inert until the DSP graph exists, so
+  // callers should retry after 'play'.
+  createSpaceEchoAnalyser(): { analyser: AnalyserNode; disconnect: () => void } | null {
+    const tap = this.spaceEchoProc?.inputNode
+    if (!this.ctx || this.ctx.state === 'closed' || !tap) return null
+    const analyser = this.ctx.createAnalyser()
+    analyser.fftSize = 1024
+    tap.connect(analyser)
+    gcAnchor.add(analyser)
+    return {
+      analyser,
+      disconnect: () => {
+        try {
+          analyser.disconnect()
+        } catch {
+          /* already detached */
+        }
+        gcAnchor.delete(analyser)
+      },
+    }
+  }
+
+  // Taps the Midiverb's wet DSP output, so the OVLD lamp reports processing
+  // overload rather than how hot the source or the INPUT trim happens to be.
+  createMidiverbAnalyser(): { analyser: AnalyserNode; disconnect: () => void } | null {
+    const tap = this.midiverbProc?.dspNode
+    if (!this.ctx || this.ctx.state === 'closed' || !tap) return null
+    const analyser = this.ctx.createAnalyser()
+    analyser.fftSize = 1024
+    tap.connect(analyser)
+    gcAnchor.add(analyser)
+    return {
+      analyser,
+      disconnect: () => {
+        try {
+          analyser.disconnect()
+        } catch {
+          /* already detached */
+        }
+        gcAnchor.delete(analyser)
       },
     }
   }
@@ -226,11 +336,18 @@ export class AudioEngine {
 
   private ensureGraphSync(): void {
     if (!this.ctx || this.graphBuilt || this.ctx.state === 'closed') return
-    _gcAnchor.clear()
+    gcAnchor.clear()
     this.buildGraph()
     this.graphBuilt = true
     this.syncAll()
-    void this.bitcrusherProc.preloadWorklet()
+    void this.primeHardwareWorklets()
+  }
+
+  private primeHardwareWorklets(): void {
+    void this.biscuitProc?.load()
+    void this.dimensionProc?.load()
+    void this.spaceEchoProc?.load()
+    void this.midiverbProc?.load()
   }
 
   private buildGraph(): void {
@@ -240,22 +357,32 @@ export class AudioEngine {
     this.graphInput.gain.value = 1
     this.attachSource()
 
-    // Build plugin chain via registry (processors register themselves)
-    const { output: pluginChainOut, plugins } = buildPluginChain(ctx, this.graphInput)
+    // Instantiate every processor without auto-chaining. The four hardware
+    // units are wired by the patch routes; the EQ, deck and tape stay fixed
+    // downstream of the rack.
+    const plugins = createPlugins(ctx)
 
-    // Assign processor refs from built plugins for backward compat
     for (const p of plugins) {
-      if (p instanceof BitcrusherProcessor) this.bitcrusherProc = p
-      else if (p instanceof DelayProcessor) this.delayProc = p
+      if (p instanceof BiscuitProcessor) this.biscuitProc = p
+      else if (p instanceof DimensionCProcessor) this.dimensionProc = p
+      else if (p instanceof SpaceEchoProcessor) this.spaceEchoProc = p
+      else if (p instanceof MidiverbProcessor) this.midiverbProc = p
       else if (p instanceof EqProcessor) this.eqProc = p
       else if (p instanceof DeckProcessor) this.deckProc = p
       else if (p instanceof TapeProcessor) this.tapeProc = p
-      else if (p instanceof ReverbProcessor) this.reverbProc = p
     }
+
+    this.rackOutput = ctx.createGain()
+    this.rackOutput.gain.value = 1
+
+    let fixedOut: AudioNode = this.rackOutput
+    fixedOut = this.eqProc.connect(fixedOut)
+    fixedOut = this.deckProc.connect(fixedOut)
+    fixedOut = this.tapeProc.connect(fixedOut)
 
     this._killBypass = ctx.createGain()
     this._killBypass.gain.value = 1
-    pluginChainOut.connect(this._killBypass)
+    fixedOut.connect(this._killBypass)
 
     this.normGain = ctx.createGain()
     this.normGain.gain.value = 1
@@ -274,25 +401,131 @@ export class AudioEngine {
     this.limiter.connect(this.masterGain)
     this.masterGain.connect(ctx.destination)
 
-    _gcAnchor.add(ctx)
+    gcAnchor.add(ctx)
     for (const p of plugins) {
-      p.collectNodes(_gcAnchor)
+      p.collectNodes(gcAnchor)
     }
 
     const extraNodes: (AudioNode | null)[] = [
-      this.source, this.graphInput,
-      this._killBypass, this.normGain, this.limiter, this.masterGain,
+      this.source,
+      this.graphInput,
+      this.rackOutput,
+      this._killBypass,
+      this.normGain,
+      this.limiter,
+      this.masterGain,
     ]
     for (const n of extraNodes) {
-      if (n) _gcAnchor.add(n)
+      if (n) gcAnchor.add(n)
     }
+
+    this.applyPatchRoutes()
+  }
+
+  // ── Patchable rack routing ──
+
+  get patchRoutes(): readonly PatchRoute[] {
+    return this.stateManager.state.patchRoutes
+  }
+
+  private resolvePatchOutput(node: PatchNodeId): AudioNode | null {
+    if (node === 'input') return this.graphInput
+    if (node === 'output') return null
+    if (node === 'biscuit') return this.biscuitProc?.outputNode ?? null
+    if (node === 'dimension') return this.dimensionProc?.outputNode ?? null
+    if (node === 'spaceEcho') return this.spaceEchoProc?.outputNode ?? null
+    return this.midiverbProc?.outputNode ?? null
+  }
+
+  private resolvePatchInput(node: PatchNodeId): AudioNode | null {
+    if (node === 'output') return this.rackOutput
+    if (node === 'input') return null
+    if (node === 'biscuit') return this.biscuitProc?.inputNode ?? null
+    if (node === 'dimension') return this.dimensionProc?.inputNode ?? null
+    if (node === 'spaceEcho') return this.spaceEchoProc?.inputNode ?? null
+    return this.midiverbProc?.inputNode ?? null
+  }
+
+  private applyPatchRoutes(): void {
+    for (const connection of this.patchConnections) {
+      try {
+        connection.src.disconnect(connection.dst)
+      } catch {
+        // The connection may already be gone after a graph rebuild.
+      }
+    }
+    this.patchConnections = []
+
+    if (!this.ctx || !this.graphInput || !this.rackOutput) return
+
+    const connected = new Set<string>()
+    for (const route of this.stateManager.state.patchRoutes) {
+      const key = `${route.from}->${route.to}`
+      if (connected.has(key)) continue
+      const src = this.resolvePatchOutput(route.from)
+      const dst = this.resolvePatchInput(route.to)
+      if (!src || !dst || src === dst) continue
+      try {
+        src.connect(dst)
+        connected.add(key)
+        this.patchConnections.push({ src, dst })
+      } catch (err) {
+        console.warn('Failed to apply patch route:', route, err)
+      }
+    }
+  }
+
+  connectPatch(from: PatchNodeId, to: PatchNodeId): boolean {
+    if (from === to || from === 'output' || to === 'input') return false
+    const routes = this.stateManager.state.patchRoutes
+    if (routes.some((route) => route.from === from && route.to === to)) return false
+    const route: PatchRoute = {
+      id: `patch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      from,
+      to,
+    }
+    this.stateManager.getRawState().patchRoutes = [...routes, route]
+    this.applyPatchRoutes()
+    this.emit()
+    return true
+  }
+
+  disconnectPatch(id: string): void {
+    const routes = this.stateManager.state.patchRoutes
+    const next = routes.filter((route) => route.id !== id)
+    if (next.length === routes.length) return
+    this.stateManager.getRawState().patchRoutes = next
+    this.applyPatchRoutes()
+    this.emit()
+  }
+
+  disconnectJack(node: PatchNodeId, side: 'in' | 'out'): void {
+    const routes = this.stateManager.state.patchRoutes
+    const next = routes.filter((route) => (side === 'out' ? route.from !== node : route.to !== node))
+    if (next.length === routes.length) return
+    this.stateManager.getRawState().patchRoutes = next
+    this.applyPatchRoutes()
+    this.emit()
+  }
+
+  clearPatchRoutes(): void {
+    if (this.stateManager.state.patchRoutes.length === 0) return
+    this.stateManager.getRawState().patchRoutes = []
+    this.applyPatchRoutes()
+    this.emit()
+  }
+
+  resetPatchRoutes(): void {
+    this.stateManager.getRawState().patchRoutes = DEFAULT_PATCH_ROUTES.map((route) => ({ ...route }))
+    this.applyPatchRoutes()
+    this.emit()
   }
 
   attachSource(): void {
     if (!this.ctx || !this._audioElement || !this.graphInput) return
     if (!this.source) {
       this.source = this.ctx.createMediaElementSource(this._audioElement)
-      _gcAnchor.add(this.source)
+      gcAnchor.add(this.source)
     }
     if (!this.sourceConnected) {
       this.source.connect(this.graphInput)
@@ -327,14 +560,30 @@ export class AudioEngine {
 
   // ── Tape ──
 
-  setTapeEnabled(enabled: boolean): void { this.setField('setTapeEnabled', enabled) }
-  setTapeSaturation(s: number): void { this.setField('setTapeSaturation', s) }
-  setCassetteType(type: CassetteType): void { this.setField('setCassetteType', type) }
-  setTapeBias(b: number): void { this.setField('setTapeBias', b) }
-  setTapeNoise(n: number): void { this.setField('setTapeNoise', n) }
-  setTapeWow(w: number): void { this.setField('setTapeWow', w) }
-  setTapeFlutter(f: number): void { this.setField('setTapeFlutter', f) }
-  setDeckMechanism(deck: DeckType): void { this.setField('setDeckMechanism', deck) }
+  setTapeEnabled(enabled: boolean): void {
+    this.setField('setTapeEnabled', enabled)
+  }
+  setTapeSaturation(s: number): void {
+    this.setField('setTapeSaturation', s)
+  }
+  setCassetteType(type: CassetteType): void {
+    this.setField('setCassetteType', type)
+  }
+  setTapeBias(b: number): void {
+    this.setField('setTapeBias', b)
+  }
+  setTapeNoise(n: number): void {
+    this.setField('setTapeNoise', n)
+  }
+  setTapeWow(w: number): void {
+    this.setField('setTapeWow', w)
+  }
+  setTapeFlutter(f: number): void {
+    this.setField('setTapeFlutter', f)
+  }
+  setDeckMechanism(deck: DeckType): void {
+    this.setField('setDeckMechanism', deck)
+  }
 
   setTanashinWear(w: number): void {
     const raw = this.stateManager.getRawState()
@@ -345,12 +594,123 @@ export class AudioEngine {
     this.emit()
   }
 
-  setDolbyC(enabled: boolean): void { this.setField('setDolbyC', enabled) }
+  setDolbyC(enabled: boolean): void {
+    this.setField('setDolbyC', enabled)
+  }
 
-  // ── Reverb ──
+  // ── Boss DC-2W ──
 
-  setReverbEnabled(enabled: boolean): void { this.setField('setReverbEnabled', enabled) }
-  setReverbMix(mix: number): void { this.setField('setReverbMix', mix) }
+  setDimensionCEnabled(enabled: boolean): void {
+    this.setField('setDimensionCEnabled', enabled)
+  }
+  setDimensionCVariant(variant: DimensionCVariant): void {
+    this.setField('setDimensionCVariant', variant)
+  }
+  setDimensionCMode(mode: number): void {
+    this.setField('setDimensionCMode', mode)
+  }
+  setDimensionCLevel(level: number): void {
+    this.setField('setDimensionCLevel', level)
+  }
+  setDimensionCDepth(depth: number): void {
+    this.setField('setDimensionCDepth', depth)
+  }
+
+  // ── Roland RE-201 Space Echo ──
+
+  setSpaceEchoEnabled(enabled: boolean): void {
+    this.setField('setSpaceEchoEnabled', enabled)
+  }
+  setSpaceEchoMode(mode: number): void {
+    this.setField('setSpaceEchoMode', mode)
+  }
+  setSpaceEchoRate(rate: number): void {
+    this.setField('setSpaceEchoRate', rate)
+  }
+  setSpaceEchoIntensity(intensity: number): void {
+    this.setField('setSpaceEchoIntensity', intensity)
+  }
+  setSpaceEchoBass(bass: number): void {
+    this.setField('setSpaceEchoBass', bass)
+  }
+  setSpaceEchoTreble(treble: number): void {
+    this.setField('setSpaceEchoTreble', treble)
+  }
+  setSpaceEchoEchoVolume(volume: number): void {
+    this.setField('setSpaceEchoEchoVolume', volume)
+  }
+  setSpaceEchoReverbVolume(volume: number): void {
+    this.setField('setSpaceEchoReverbVolume', volume)
+  }
+  setSpaceEchoStereo(width: number): void {
+    this.setField('setSpaceEchoStereo', width)
+  }
+
+  // ── Alesis Midiverb II ──
+
+  setMidiverbEnabled(enabled: boolean): void {
+    this.setField('setMidiverbEnabled', enabled)
+  }
+  setMidiverbMode(mode: MidiverbMode): void {
+    this.setField('setMidiverbMode', mode === 'convol' ? 'convol' : 'algo')
+  }
+  setMidiverbProgram(program: number): void {
+    this.setField('setMidiverbProgram', program)
+  }
+  setMidiverbInput(input: number): void {
+    this.setField('setMidiverbInput', input)
+  }
+  setMidiverbMix(mix: number): void {
+    this.setField('setMidiverbMix', mix)
+  }
+  setMidiverbOutput(output: number): void {
+    this.setField('setMidiverbOutput', output)
+  }
+
+  // ── OTO Biscuit ──
+
+  setBiscuitEnabled(enabled: boolean): void {
+    this.setField('setBiscuitEnabled', enabled)
+  }
+  setBiscuitDrive(drive: number): void {
+    this.setField('setBiscuitDrive', drive)
+  }
+  setBiscuitClock(clock: number): void {
+    this.setField('setBiscuitClock', clock)
+  }
+  setBiscuitNaked(naked: number): void {
+    this.setField('setBiscuitNaked', naked)
+  }
+  setBiscuitDressed(dressed: number): void {
+    this.setField('setBiscuitDressed', dressed)
+  }
+  setBiscuitFreq(freq: number): void {
+    this.setField('setBiscuitFreq', freq)
+  }
+  setBiscuitQ(q: number): void {
+    this.setField('setBiscuitQ', q)
+  }
+  setBiscuitFilter(filter: BiscuitFilterMode): void {
+    this.setField('setBiscuitFilter', filter)
+  }
+  setBiscuitBits(bits: number): void {
+    this.setField('setBiscuitBits', bits)
+  }
+  setBiscuitInvert(invert: number): void {
+    this.setField('setBiscuitInvert', invert)
+  }
+  setBiscuitBrain(brain: BiscuitBrain): void {
+    this.setField('setBiscuitBrain', brain)
+  }
+  setBiscuitBrainOn(enabled: boolean): void {
+    this.setField('setBiscuitBrainOn', enabled)
+  }
+  setBiscuitBrainAmount(amount: number): void {
+    this.setField('setBiscuitBrainAmount', amount)
+  }
+  setBiscuitBrainRate(rate: number): void {
+    this.setField('setBiscuitBrainRate', rate)
+  }
 
   // ── Quality ──
 
@@ -362,32 +722,6 @@ export class AudioEngine {
     raw.quality = q
     this.emit()
   }
-
-  // ── Bitcrusher ──
-
-  setBitcrusherEnabled(enabled: boolean): void { this.setField('setBitcrusherEnabled', enabled) }
-  setBitDepth(bits: number): void { this.setField('setBitDepth', bits) }
-  setReduction(r: number): void { this.setField('setReduction', r) }
-
-  // ── Comb ──
-
-  setCombEnabled(enabled: boolean): void { this.setField('setCombEnabled', enabled) }
-  setCombDelayMs(ms: number): void { this.setField('setCombDelayMs', ms) }
-  setCombResonance(r: number): void { this.setField('setCombResonance', r) }
-
-  // ── Chorus ──
-
-  setChorusEnabled(enabled: boolean): void { this.setField('setChorusEnabled', enabled) }
-  setChorusRate(rate: number): void { this.setField('setChorusRate', rate) }
-  setChorusDepth(depth: number): void { this.setField('setChorusDepth', depth) }
-  setChorusMix(mix: number): void { this.setField('setChorusMix', mix) }
-
-  // ── Delay ──
-
-  setDelayEnabled(enabled: boolean): void { this.setField('setDelayEnabled', enabled) }
-  setDelayTime(t: number): void { this.setField('setDelayTime', t) }
-  setDelayFeedback(f: number): void { this.setField('setDelayFeedback', f) }
-  setDelayMix(mix: number): void { this.setField('setDelayMix', mix) }
 
   setNormalizationMode(mode: 'standard' | 'loud' | 'off'): void {
     const raw = this.stateManager.getRawState()
@@ -502,7 +836,8 @@ export class AudioEngine {
         }
       }
       if (typeof saved.tapeEnabled === 'boolean') state.tapeEnabled = saved.tapeEnabled
-      if (typeof saved.tapeSaturation === 'number') state.tapeSaturation = Math.max(0, Math.min(1, saved.tapeSaturation))
+      if (typeof saved.tapeSaturation === 'number')
+        state.tapeSaturation = Math.max(0, Math.min(1, saved.tapeSaturation))
       if (saved.cassetteType) state.cassetteType = saved.cassetteType as CassetteType
       if (typeof saved.tapeBias === 'number') state.tapeBias = Math.max(0, Math.min(1, saved.tapeBias))
       if (typeof saved.tapeNoise === 'number') state.tapeNoise = Math.max(0, Math.min(1, saved.tapeNoise))
@@ -511,43 +846,128 @@ export class AudioEngine {
       if (saved.deckMechanism) state.deckMechanism = saved.deckMechanism as DeckType
       if (typeof saved.tanashinWear === 'number') state.tanashinWear = Math.max(0, Math.min(1, saved.tanashinWear))
       if (typeof saved.dolbyC === 'boolean') state.dolbyC = saved.dolbyC
-      if (typeof saved.reverbEnabled === 'boolean') state.reverbEnabled = saved.reverbEnabled
-      if (typeof saved.reverbMix === 'number') state.reverbMix = Math.max(0, Math.min(1, saved.reverbMix))
       if (saved.quality) state.quality = saved.quality as Quality
-      if (typeof saved.bitcrusherEnabled === 'boolean') state.bitcrusherEnabled = saved.bitcrusherEnabled
-      if (typeof saved.bitDepth === 'number') state.bitDepth = Math.max(1, Math.min(24, Math.round(saved.bitDepth)))
-      if (typeof saved.reduction === 'number') state.reduction = Math.max(1, Math.min(64, Math.round(saved.reduction)))
-      // Migration: older builds faked the "quality" presets with the bitcrusher
-      // and persisted that crushed state. If the stored bitcrush params exactly
-      // match a legacy quality preset, clear it — real quality now comes from
-      // the stream, and the bitcrusher is an explicit Effects-tab effect only.
-      const legacyBitcrush: Partial<Record<Quality, [number, number]>> = {
+
+      if (Array.isArray(saved.patchRoutes)) {
+        const nodes = new Set<PatchNodeId>(['input', 'output', 'biscuit', 'dimension', 'spaceEcho', 'midiverb'])
+        const seen = new Set<string>()
+        const routes: PatchRoute[] = []
+        for (const candidate of saved.patchRoutes) {
+          if (!candidate || typeof candidate !== 'object') continue
+          const route = candidate as Partial<PatchRoute>
+          if (
+            typeof route.id !== 'string' ||
+            !nodes.has(route.from as PatchNodeId) ||
+            !nodes.has(route.to as PatchNodeId) ||
+            route.from === 'output' ||
+            route.to === 'input' ||
+            route.from === route.to
+          ) {
+            continue
+          }
+          const key = `${route.from}->${route.to}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          routes.push({ id: route.id, from: route.from as PatchNodeId, to: route.to as PatchNodeId })
+        }
+        state.patchRoutes = routes
+      }
+
+      const num = (v: unknown, lo: number, hi: number, fallback: number): number =>
+        typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback
+      const int = (v: unknown, lo: number, hi: number, fallback: number): number =>
+        typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : fallback
+
+      // Legacy bitcrusher state is reused for migration below, unless it was
+      // merely the old fake "quality" preset.
+      let legacyBitcrush = saved.bitcrusherEnabled === true
+      const legacyQualityBitcrush: Partial<Record<Quality, [number, number]>> = {
         extreme_lobit: [4, 8],
         low: [8, 4],
         medium: [12, 2],
       }
       if (
-        state.bitcrusherEnabled
-        && typeof saved.bitDepth === 'number' && typeof saved.reduction === 'number'
-        && legacyBitcrush[state.quality]?.[0] === saved.bitDepth
-        && legacyBitcrush[state.quality]?.[1] === saved.reduction
+        legacyBitcrush &&
+        typeof saved.bitDepth === 'number' &&
+        typeof saved.reduction === 'number' &&
+        legacyQualityBitcrush[state.quality]?.[0] === saved.bitDepth &&
+        legacyQualityBitcrush[state.quality]?.[1] === saved.reduction
       ) {
-        state.bitcrusherEnabled = false
-        state.bitDepth = 8
-        state.reduction = 2
+        legacyBitcrush = false
       }
-      if (typeof saved.combEnabled === 'boolean') state.combEnabled = saved.combEnabled
-      if (typeof saved.combDelayMs === 'number') state.combDelayMs = Math.max(0.1, Math.min(100, saved.combDelayMs))
-      if (typeof saved.combResonance === 'number') state.combResonance = Math.max(0, Math.min(1, saved.combResonance))
-      if (typeof saved.chorusEnabled === 'boolean') state.chorusEnabled = saved.chorusEnabled
-      if (typeof saved.chorusRate === 'number') state.chorusRate = Math.max(0.1, Math.min(20, saved.chorusRate))
-      if (typeof saved.chorusDepth === 'number') state.chorusDepth = Math.max(0, Math.min(1, saved.chorusDepth))
-      if (typeof saved.chorusMix === 'number') state.chorusMix = Math.max(0, Math.min(1, saved.chorusMix))
-      if (typeof saved.delayEnabled === 'boolean') state.delayEnabled = saved.delayEnabled
-      if (typeof saved.delayTime === 'number') state.delayTime = Math.max(0, Math.min(1, saved.delayTime))
-      if (typeof saved.delayFeedback === 'number') state.delayFeedback = Math.max(0, Math.min(1, saved.delayFeedback))
-      if (typeof saved.delayMix === 'number') state.delayMix = Math.max(0, Math.min(1, saved.delayMix))
-      if (typeof saved.normalizationMode === 'string' && ['standard', 'loud', 'off'].includes(saved.normalizationMode)) {
+
+      // Boss DC-2W
+      if (typeof saved.dimensionCEnabled === 'boolean') state.dimensionCEnabled = saved.dimensionCEnabled
+      if (saved.dimensionCVariant === 's' || saved.dimensionCVariant === 'sdd')
+        state.dimensionCVariant = saved.dimensionCVariant
+      state.dimensionCMode = int(saved.dimensionCMode, 0, 9, state.dimensionCMode)
+      state.dimensionCLevel = num(saved.dimensionCLevel, 0, 1, state.dimensionCLevel)
+      state.dimensionCDepth = num(saved.dimensionCDepth, 0, 1, state.dimensionCDepth)
+
+      // Roland RE-201
+      if (typeof saved.spaceEchoEnabled === 'boolean') state.spaceEchoEnabled = saved.spaceEchoEnabled
+      state.spaceEchoMode = int(saved.spaceEchoMode, 1, 12, state.spaceEchoMode)
+      state.spaceEchoRate = num(saved.spaceEchoRate, 0, 1, state.spaceEchoRate)
+      state.spaceEchoIntensity = num(saved.spaceEchoIntensity, 0, 1, state.spaceEchoIntensity)
+      state.spaceEchoBass = num(saved.spaceEchoBass, 0, 1, state.spaceEchoBass)
+      state.spaceEchoTreble = num(saved.spaceEchoTreble, 0, 1, state.spaceEchoTreble)
+      state.spaceEchoEchoVolume = num(saved.spaceEchoEchoVolume, 0, 1, state.spaceEchoEchoVolume)
+      state.spaceEchoReverbVolume = num(saved.spaceEchoReverbVolume, 0, 1, state.spaceEchoReverbVolume)
+      state.spaceEchoStereo = num(saved.spaceEchoStereo, 0, 1, state.spaceEchoStereo)
+
+      // Alesis Midiverb II
+      if (typeof saved.midiverbEnabled === 'boolean') state.midiverbEnabled = saved.midiverbEnabled
+      const savedMode = saved.midiverbMode === 'larp' ? 'algo' : saved.midiverbMode; if (savedMode === 'algo' || savedMode === 'convol') state.midiverbMode = savedMode
+      state.midiverbProgram = int(saved.midiverbProgram, 1, 99, state.midiverbProgram)
+      state.midiverbInput = num(saved.midiverbInput, 0, 1, state.midiverbInput)
+      state.midiverbMix = num(saved.midiverbMix, 0, 1, state.midiverbMix)
+      state.midiverbOutput = num(saved.midiverbOutput, 0, 1, state.midiverbOutput)
+
+      // OTO Biscuit
+      if (typeof saved.biscuitEnabled === 'boolean') state.biscuitEnabled = saved.biscuitEnabled
+      state.biscuitDrive = num(saved.biscuitDrive, 0, 1, state.biscuitDrive)
+      state.biscuitClock = num(saved.biscuitClock, 0, 1, state.biscuitClock)
+      state.biscuitNaked = num(saved.biscuitNaked, 0, 1, state.biscuitNaked)
+      state.biscuitDressed = num(saved.biscuitDressed, 0, 1, state.biscuitDressed)
+      state.biscuitFreq = num(saved.biscuitFreq, 0, 1, state.biscuitFreq)
+      state.biscuitQ = num(saved.biscuitQ, 0, 1, state.biscuitQ)
+      if (saved.biscuitFilter === 'lp' || saved.biscuitFilter === 'bp' || saved.biscuitFilter === 'hp')
+        state.biscuitFilter = saved.biscuitFilter
+      state.biscuitBits = int(saved.biscuitBits, 0, 255, state.biscuitBits)
+      state.biscuitInvert = int(saved.biscuitInvert, 0, 255, state.biscuitInvert)
+      if (['wave', 'delay', 'pitch', 'step'].includes(saved.biscuitBrain))
+        state.biscuitBrain = saved.biscuitBrain as BiscuitBrain
+      if (typeof saved.biscuitBrainOn === 'boolean') state.biscuitBrainOn = saved.biscuitBrainOn
+      state.biscuitBrainAmount = num(saved.biscuitBrainAmount, 0, 1, state.biscuitBrainAmount)
+      state.biscuitBrainRate = num(saved.biscuitBrainRate, 0, 1, state.biscuitBrainRate)
+
+      // Migration from the old generic effects, applied once when the new
+      // device keys are not present in storage.
+      if (saved.dimensionCEnabled === undefined && typeof saved.chorusEnabled === 'boolean') {
+        state.dimensionCEnabled = saved.chorusEnabled
+        state.dimensionCDepth = num(saved.chorusDepth, 0, 1, state.dimensionCDepth)
+        state.dimensionCLevel = num(saved.chorusMix, 0.2, 1, state.dimensionCLevel)
+      }
+      if (saved.spaceEchoEnabled === undefined && typeof saved.delayEnabled === 'boolean') {
+        state.spaceEchoEnabled = saved.delayEnabled
+        state.spaceEchoRate = 1 - num(saved.delayTime, 0, 1, 0.55)
+        state.spaceEchoIntensity = num(saved.delayFeedback, 0, 1, state.spaceEchoIntensity)
+        state.spaceEchoEchoVolume = num(saved.delayMix, 0, 1, state.spaceEchoEchoVolume)
+      }
+      if (saved.midiverbEnabled === undefined && typeof saved.reverbEnabled === 'boolean') {
+        state.midiverbEnabled = saved.reverbEnabled
+        state.midiverbMix = num(saved.reverbMix, 0, 1, state.midiverbMix)
+      }
+      if (saved.biscuitEnabled === undefined && legacyBitcrush) {
+        state.biscuitEnabled = true
+        const bits = int(saved.bitDepth, 1, 8, 8)
+        state.biscuitBits = (1 << bits) - 1
+        state.biscuitClock = num(1 - (int(saved.reduction, 1, 64, 2) - 1) / 32, 0.08, 1, 0.9)
+      }
+      if (
+        typeof saved.normalizationMode === 'string' &&
+        ['standard', 'loud', 'off'].includes(saved.normalizationMode)
+      ) {
         state.normalizationMode = saved.normalizationMode as 'standard' | 'loud' | 'off'
       } else if (typeof saved.normalizationEnabled === 'boolean') {
         // Migrate legacy boolean setting
@@ -562,18 +982,18 @@ export class AudioEngine {
     const spec = SETTER_SPECS[name]
     const raw = this.stateManager.getRawState()
     if (spec.clamp === 'boolean') {
-      (raw as Record<string, unknown>)[spec.key] = Boolean(val)
+      ;(raw as Record<string, unknown>)[spec.key] = Boolean(val)
     } else if (spec.clamp) {
-      let v = Math.max(spec.clamp[0], Math.min(spec.clamp[1], val as number));
-      if (spec.round) v = Math.round(v);
-      (raw as Record<string, unknown>)[spec.key] = v
+      let v = Math.max(spec.clamp[0], Math.min(spec.clamp[1], val as number))
+      if (spec.round) v = Math.round(v)
+      ;(raw as Record<string, unknown>)[spec.key] = v
     } else {
-      (raw as Record<string, unknown>)[spec.key] = val
+      ;(raw as Record<string, unknown>)[spec.key] = val
     }
     const procs = Array.isArray(spec.proc) ? spec.proc : [spec.proc]
     if (this.graphBuilt) {
       for (const p of procs) {
-        (this as unknown as { [k: string]: { sync(raw: unknown): void } })[p].sync(raw)
+        ;(this as unknown as { [k: string]: { sync(raw: unknown): void } })[p].sync(raw)
       }
     }
     this.emit()
@@ -584,15 +1004,16 @@ export class AudioEngine {
     this.eqProc.sync(raw)
     this.deckProc.sync(raw)
     this.tapeProc.sync(raw)
-    this.reverbProc.sync(raw)
-    this.bitcrusherProc.sync(raw)
-    this.delayProc.sync(raw)
+    this.biscuitProc.sync(raw)
+    this.dimensionProc.sync(raw)
+    this.spaceEchoProc.sync(raw)
+    this.midiverbProc.sync(raw)
   }
 }
 
-let _instance: AudioEngine | null = null
+let instance: AudioEngine | null = null
 
 export function getAudioEngine(): AudioEngine {
-  if (!_instance) _instance = new AudioEngine()
-  return _instance
+  if (!instance) instance = new AudioEngine()
+  return instance
 }

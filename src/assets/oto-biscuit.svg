@@ -1,0 +1,480 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 723" width="1024" height="723">
+  <defs>
+    
+    <radialGradient id="bg-studio" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#f5f4f2" />
+      <stop offset="60%" stop-color="#eceae6" />
+      <stop offset="100%" stop-color="#dfddd8" />
+    </radialGradient>
+
+    
+    <filter id="chassis-drop" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="30" stdDeviation="24" flood-color="#1c1a18" flood-opacity="0.22" />
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#0f0e0d" flood-opacity="0.28" />
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+
+    
+    <linearGradient id="metal-body" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#353431" />
+      <stop offset="1.5%" stop-color="#22211f" />
+      <stop offset="25%" stop-color="#1e1d1b" />
+      <stop offset="85%" stop-color="#191816" />
+      <stop offset="98.5%" stop-color="#141312" />
+      <stop offset="100%" stop-color="#0d0c0b" />
+    </linearGradient>
+
+    
+    <filter id="brushed-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02 0.85" numOctaves="3" seed="14" result="noise" />
+      <feColorMatrix type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.12  0 0 0 0 0.11  0 0 0 0.09 0" in="noise" result="coloredNoise" />
+      <feComposite operator="in" in="coloredNoise" in2="SourceGraphic" result="grainClipped" />
+      <feBlend mode="screen" in="SourceGraphic" in2="grainClipped" />
+    </filter>
+
+    
+    <linearGradient id="edge-left" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#575551" />
+      <stop offset="45%" stop-color="#292826" />
+      <stop offset="100%" stop-color="#1c1b19" />
+    </linearGradient>
+    <linearGradient id="edge-right" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1a1917" />
+      <stop offset="55%" stop-color="#2b2a28" />
+      <stop offset="100%" stop-color="#4d4b48" />
+    </linearGradient>
+
+    
+    <linearGradient id="hex-nut-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6b6d70" />
+      <stop offset="14%" stop-color="#cfd1d4" />
+      <stop offset="28%" stop-color="#87898c" />
+      <stop offset="32%" stop-color="#4e5052" />
+      <stop offset="36%" stop-color="#d8dadd" />
+      <stop offset="52%" stop-color="#f2f4f7" />
+      <stop offset="68%" stop-color="#9a9c9f" />
+      <stop offset="72%" stop-color="#4a4c4e" />
+      <stop offset="76%" stop-color="#c4c6c9" />
+      <stop offset="90%" stop-color="#7c7e82" />
+      <stop offset="100%" stop-color="#525457" />
+    </linearGradient>
+
+    <linearGradient id="washer-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7c7e80" />
+      <stop offset="25%" stop-color="#e4e6e8" />
+      <stop offset="50%" stop-color="#9fa1a4" />
+      <stop offset="75%" stop-color="#eef0f2" />
+      <stop offset="100%" stop-color="#686a6c" />
+    </linearGradient>
+
+    <linearGradient id="bushing-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#626466" />
+      <stop offset="20%" stop-color="#d5d7da" />
+      <stop offset="48%" stop-color="#8d8f92" />
+      <stop offset="72%" stop-color="#ebedef" />
+      <stop offset="92%" stop-color="#6b6d70" />
+      <stop offset="100%" stop-color="#9fa1a4" />
+    </linearGradient>
+
+    
+    <radialGradient id="pot-skirt" cx="44%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#3a3937" />
+      <stop offset="62%" stop-color="#22211f" />
+      <stop offset="90%" stop-color="#141312" />
+      <stop offset="100%" stop-color="#0c0b0a" />
+    </radialGradient>
+
+    <radialGradient id="pot-top" cx="40%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#42413e" />
+      <stop offset="55%" stop-color="#292826" />
+      <stop offset="88%" stop-color="#1c1b19" />
+      <stop offset="100%" stop-color="#121110" />
+    </radialGradient>
+
+    <filter id="pot-shadow" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.5" flood-color="#000000" flood-opacity="0.72" />
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.85" />
+    </filter>
+
+    
+    <radialGradient id="silicone-green" cx="48%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#9effab" />
+      <stop offset="38%" stop-color="#5ce872" />
+      <stop offset="78%" stop-color="#34bd4b" />
+      <stop offset="94%" stop-color="#218c33" />
+      <stop offset="100%" stop-color="#145920" />
+    </radialGradient>
+    <filter id="led-bloom-green" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5.5" result="blur" />
+      <feComponentTransfer in="blur" result="softBlur">
+        <feFuncA type="linear" slope="0.65" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="softBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <radialGradient id="silicone-off" cx="44%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#eae8e4" />
+      <stop offset="55%" stop-color="#d2d0cc" />
+      <stop offset="88%" stop-color="#b2b0ac" />
+      <stop offset="100%" stop-color="#878582" />
+    </radialGradient>
+
+    
+    <radialGradient id="pad-warm-white" cx="50%" cy="48%" r="58%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#fffdf7" />
+      <stop offset="86%" stop-color="#f3ebd8" />
+      <stop offset="96%" stop-color="#dfd4bc" />
+      <stop offset="100%" stop-color="#bfb399" />
+    </radialGradient>
+    <filter id="led-bloom-white" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4.5" result="blur" />
+      <feComponentTransfer in="blur" result="softBlur">
+        <feFuncA type="linear" slope="0.55" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="softBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <radialGradient id="pad-red-orange" cx="50%" cy="48%" r="60%">
+      <stop offset="0%" stop-color="#ff947d" />
+      <stop offset="45%" stop-color="#ff583d" />
+      <stop offset="84%" stop-color="#e33519" />
+      <stop offset="95%" stop-color="#bd240c" />
+      <stop offset="100%" stop-color="#8f1806" />
+    </radialGradient>
+    <filter id="led-bloom-red" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="5.5" result="blur" />
+      <feComponentTransfer in="blur" result="softBlur">
+        <feFuncA type="linear" slope="0.65" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="softBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <linearGradient id="pad-grey-off" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#dad8d4" />
+      <stop offset="12%" stop-color="#cfcdc9" />
+      <stop offset="88%" stop-color="#bebcb8" />
+      <stop offset="100%" stop-color="#a3a19d" />
+    </linearGradient>
+
+    
+    <g id="biscuit-knob">
+      
+      <circle cx="0" cy="0" r="27.2" fill="url(#pot-skirt)" stroke="#0d0c0b" stroke-width="0.9" />
+      
+      <g fill="#262523" stroke="#121110" stroke-width="0.75">
+        <circle cx="0" cy="-21.4" r="6.3" />
+        <circle cx="18.53" cy="-10.7" r="6.3" />
+        <circle cx="18.53" cy="10.7" r="6.3" />
+        <circle cx="0" cy="21.4" r="6.3" />
+        <circle cx="-18.53" cy="10.7" r="6.3" />
+        <circle cx="-18.53" cy="-10.7" r="6.3" />
+      </g>
+      
+      <g fill="none" stroke="#454441" stroke-width="0.5" opacity="0.7">
+        <path d="M -4.2,-24.5 A 6,6 0 0,1 4.2,-24.5" />
+        <path d="M 14.5,-15.2 A 6,6 0 0,1 22.2,-11.5" />
+        <path d="M -22.2,-11.5 A 6,6 0 0,1 -14.5,-15.2" />
+      </g>
+      
+      <circle cx="0" cy="0" r="20.6" fill="url(#pot-top)" stroke="#141312" stroke-width="0.8" />
+      
+      <circle cx="0" cy="0" r="16.8" fill="none" stroke="#161514" stroke-width="1.3" />
+      <circle cx="0" cy="0" r="16.0" fill="none" stroke="#474643" stroke-width="0.55" />
+    </g>
+
+    
+    <g id="guitar-jack-boss">
+      
+      <rect x="-15.5" y="-2.2" width="31" height="2.2" rx="0.4" fill="url(#washer-grad)" stroke="#4a4b4d" stroke-width="0.45" />
+      
+      <rect x="-14.5" y="-7.6" width="29" height="5.4" rx="0.6" fill="url(#hex-nut-grad)" stroke="#47484a" stroke-width="0.5" />
+      
+      <line x1="-5.2" y1="-7.6" x2="-5.2" y2="-2.2" stroke="#424345" stroke-width="0.65" />
+      <line x1="5.2" y1="-7.6" x2="5.2" y2="-2.2" stroke="#424345" stroke-width="0.65" />
+      
+      <line x1="-14" y1="-7.2" x2="14" y2="-7.2" stroke="#f0f2f5" stroke-width="0.45" opacity="0.7" />
+      
+      <rect x="-10.2" y="-12.2" width="20.4" height="4.6" rx="0.7" fill="url(#bushing-grad)" stroke="#4d4e50" stroke-width="0.5" />
+      
+      <line x1="-10.2" y1="-9.8" x2="10.2" y2="-9.8" stroke="#5c5e61" stroke-width="0.6" />
+      <rect x="-9.2" y="-13.6" width="18.4" height="1.4" rx="0.5" fill="#d4d6d9" stroke="#595b5e" stroke-width="0.4" />
+    </g>
+  </defs>
+
+  
+  
+  
+  <g transform="translate(0, 180)">
+    <use href="#guitar-jack-boss" x="297" y="0" />
+    <use href="#guitar-jack-boss" x="351.5" y="0" />
+    <use href="#guitar-jack-boss" x="406" y="0" />
+    <use href="#guitar-jack-boss" x="460.5" y="0" />
+    
+    <rect x="719" y="-4.5" width="29" height="4.5" rx="1.2" fill="#262523" stroke="#11100f" stroke-width="0.5" />
+    <rect x="723" y="-6.2" width="21" height="1.7" rx="0.5" fill="#363532" />
+  </g>
+
+  
+  <g filter="url(#chassis-drop)">
+    <rect x="198" y="180" width="627" height="363" rx="2.5" fill="url(#metal-body)" />
+    
+    <rect x="198" y="180" width="627" height="363" rx="2.5" fill="#22211f" filter="url(#brushed-grain)" opacity="0.65" />
+    
+    <rect x="198" y="180" width="4.2" height="363" rx="1" fill="url(#edge-left)" />
+    <rect x="820.8" y="180" width="4.2" height="363" rx="1" fill="url(#edge-right)" />
+    
+    <line x1="199" y1="181" x2="824" y2="181" stroke="#5c5a56" stroke-width="1.1" />
+    
+    <line x1="199" y1="541.8" x2="824" y2="541.8" stroke="#090807" stroke-width="1.8" />
+  </g>
+
+  
+  <g fill="none" stroke="#dad8d2" stroke-width="1.35" stroke-linecap="butt" stroke-linejoin="miter" opacity="0.88">
+    
+    <polyline points="303.2,181 303.2,273 317,273" />
+    <polyline points="306.2,181 306.2,270 318,270" />
+
+    
+    <polyline points="407.2,181 407.2,270 395,270" />
+    <polyline points="410.2,181 410.2,270 421,270" />
+    <line x1="395" y1="273" x2="421" y2="273" />
+
+    
+    <polyline points="510.2,181 510.2,270 499,270" />
+    <polyline points="513.2,181 513.2,270 524,270" />
+    <line x1="499" y1="273" x2="524" y2="273" />
+
+    
+    <line x1="602" y1="270" x2="628" y2="270" />
+    <line x1="602" y1="273" x2="628" y2="273" />
+
+    
+    <circle cx="356" cy="271.5" r="39" />
+    <circle cx="356" cy="271.5" r="35.6" />
+
+    <circle cx="460" cy="271.5" r="39" />
+    <circle cx="460" cy="271.5" r="35.6" />
+
+    <circle cx="563" cy="271.5" r="39" />
+    <circle cx="563" cy="271.5" r="35.6" />
+
+    <circle cx="667" cy="271.5" r="39" />
+    <circle cx="667" cy="271.5" r="35.6" />
+
+    
+    <circle cx="615" cy="360" r="39" />
+    <circle cx="615" cy="360" r="35.6" />
+
+    <circle cx="718" cy="360" r="27" />
+    <circle cx="718" cy="360" r="23.6" />
+
+    
+    <line x1="646.2" y1="305.2" x2="634.2" y2="325.2" />
+    <line x1="649.0" y1="307.0" x2="637.0" y2="327.0" />
+
+    <line x1="687.0" y1="305.0" x2="704.0" y2="336.0" />
+    <line x1="689.8" y1="303.2" x2="706.8" y2="334.2" />
+
+    
+    <line x1="654" y1="358.5" x2="691" y2="358.5" />
+    <line x1="654" y1="361.5" x2="691" y2="361.5" />
+  </g>
+
+  
+  <g transform="translate(696.5, 204)">
+    
+    <rect x="0" y="0" width="43.5" height="19" rx="9.5" fill="#e6e4de" />
+    <text x="21.75" y="13.2" font-family="&#39;DIN Alternate&#39;, &#39;Bahnschrift&#39;, &#39;Arial Narrow&#39;, &#39;Roboto Condensed&#39;, sans-serif" font-size="10.2" font-weight="700" fill="#1c1b19" text-anchor="middle" letter-spacing="0.35" textLength="35.5" lengthAdjust="spacingAndGlyphs">BISCUIT</text>
+    
+    <g transform="translate(48.5, 0)">
+      <rect x="0" y="0" width="43.5" height="19" rx="9.5" fill="none" stroke="#e6e4de" stroke-width="1.55" />
+      
+      <circle cx="10.4" cy="9.5" r="5.7" fill="none" stroke="#e6e4de" stroke-width="1.55" />
+      <circle cx="10.4" cy="9.5" r="1.9" fill="#e6e4de" />
+      
+      <line x1="21.75" y1="4.0" x2="21.75" y2="15.0" stroke="#e6e4de" stroke-width="1.75" />
+      <line x1="17.3" y1="4.4" x2="26.2" y2="4.4" stroke="#e6e4de" stroke-width="1.75" />
+      
+      <circle cx="33.1" cy="9.5" r="5.7" fill="none" stroke="#e6e4de" stroke-width="1.55" />
+      <circle cx="33.1" cy="9.5" r="1.9" fill="#e6e4de" />
+    </g>
+  </g>
+
+  
+  <g fill="#dad8d2" font-family="&#39;DIN Condensed&#39;, &#39;DIN Alternate&#39;, &#39;Bahnschrift&#39;, &#39;Arial Narrow&#39;, &#39;Roboto Condensed&#39;, sans-serif" font-size="10.4" font-weight="600" text-anchor="middle" letter-spacing="0.45" opacity="0.9">
+    <text x="356" y="324.5">DRIVE</text>
+    <text x="460" y="324.5">NAKED</text>
+    <text x="563" y="324.5">DRESSED</text>
+    <text x="667" y="324.5">Q</text>
+
+    <text x="305" y="396.5">BYPASS</text>
+    <text x="408" y="407.5">CLOCK</text>
+    <text x="512" y="396.5">BRAIN</text>
+    <text x="615" y="413.5">FREQ</text>
+    <text x="718" y="401.5">FILTER</text>
+  </g>
+
+  
+  
+  <g id="dc-knob-drive" class="dc-knob" transform="translate(356, 271.5)" filter="url(#pot-shadow)" role="slider" tabindex="0" aria-label="Drive" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><circle cx="0" cy="0" r="27.2" fill="url(#pot-skirt)" stroke="#0d0c0b" stroke-width="0.9" /><g class="dc-knob-rot"><g fill="#262523" stroke="#121110" stroke-width="0.75"><circle cx="0" cy="-21.4" r="6.3" /><circle cx="18.53" cy="-10.7" r="6.3" /><circle cx="18.53" cy="10.7" r="6.3" /><circle cx="0" cy="21.4" r="6.3" /><circle cx="-18.53" cy="10.7" r="6.3" /><circle cx="-18.53" cy="-10.7" r="6.3" /></g></g><g fill="none" stroke="#454441" stroke-width="0.5" opacity="0.7"><path d="M -4.2,-24.5 A 6,6 0 0,1 4.2,-24.5" /><path d="M 14.5,-15.2 A 6,6 0 0,1 22.2,-11.5" /><path d="M -22.2,-11.5 A 6,6 0 0,1 -14.5,-15.2" /></g><circle cx="0" cy="0" r="20.6" fill="url(#pot-top)" stroke="#141312" stroke-width="0.8" /><circle cx="0" cy="0" r="16.8" fill="none" stroke="#161514" stroke-width="1.3" /><circle cx="0" cy="0" r="16.0" fill="none" stroke="#474643" stroke-width="0.55" /><g class="dc-knob-rot"><circle cx="0" cy="-19.2" r="2.2" fill="#ebe9e4" /></g></g>
+
+  
+  <g id="dc-knob-naked" class="dc-knob" transform="translate(460, 271.5)" filter="url(#pot-shadow)" role="slider" tabindex="0" aria-label="Naked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><circle cx="0" cy="0" r="27.2" fill="url(#pot-skirt)" stroke="#0d0c0b" stroke-width="0.9" /><g class="dc-knob-rot"><g fill="#262523" stroke="#121110" stroke-width="0.75"><circle cx="0" cy="-21.4" r="6.3" /><circle cx="18.53" cy="-10.7" r="6.3" /><circle cx="18.53" cy="10.7" r="6.3" /><circle cx="0" cy="21.4" r="6.3" /><circle cx="-18.53" cy="10.7" r="6.3" /><circle cx="-18.53" cy="-10.7" r="6.3" /></g></g><g fill="none" stroke="#454441" stroke-width="0.5" opacity="0.7"><path d="M -4.2,-24.5 A 6,6 0 0,1 4.2,-24.5" /><path d="M 14.5,-15.2 A 6,6 0 0,1 22.2,-11.5" /><path d="M -22.2,-11.5 A 6,6 0 0,1 -14.5,-15.2" /></g><circle cx="0" cy="0" r="20.6" fill="url(#pot-top)" stroke="#141312" stroke-width="0.8" /><circle cx="0" cy="0" r="16.8" fill="none" stroke="#161514" stroke-width="1.3" /><circle cx="0" cy="0" r="16.0" fill="none" stroke="#474643" stroke-width="0.55" /><g class="dc-knob-rot"><circle cx="0" cy="-19.2" r="2.2" fill="#ebe9e4" /></g></g>
+
+  
+  <g id="dc-knob-dressed" class="dc-knob" transform="translate(563, 271.5)" filter="url(#pot-shadow)" role="slider" tabindex="0" aria-label="Dressed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><circle cx="0" cy="0" r="27.2" fill="url(#pot-skirt)" stroke="#0d0c0b" stroke-width="0.9" /><g class="dc-knob-rot"><g fill="#262523" stroke="#121110" stroke-width="0.75"><circle cx="0" cy="-21.4" r="6.3" /><circle cx="18.53" cy="-10.7" r="6.3" /><circle cx="18.53" cy="10.7" r="6.3" /><circle cx="0" cy="21.4" r="6.3" /><circle cx="-18.53" cy="10.7" r="6.3" /><circle cx="-18.53" cy="-10.7" r="6.3" /></g></g><g fill="none" stroke="#454441" stroke-width="0.5" opacity="0.7"><path d="M -4.2,-24.5 A 6,6 0 0,1 4.2,-24.5" /><path d="M 14.5,-15.2 A 6,6 0 0,1 22.2,-11.5" /><path d="M -22.2,-11.5 A 6,6 0 0,1 -14.5,-15.2" /></g><circle cx="0" cy="0" r="20.6" fill="url(#pot-top)" stroke="#141312" stroke-width="0.8" /><circle cx="0" cy="0" r="16.8" fill="none" stroke="#161514" stroke-width="1.3" /><circle cx="0" cy="0" r="16.0" fill="none" stroke="#474643" stroke-width="0.55" /><g class="dc-knob-rot"><circle cx="0" cy="-19.2" r="2.2" fill="#ebe9e4" /></g></g>
+
+  
+  <g id="dc-knob-q" class="dc-knob" transform="translate(667, 271.5)" filter="url(#pot-shadow)" role="slider" tabindex="0" aria-label="Q" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><circle cx="0" cy="0" r="27.2" fill="url(#pot-skirt)" stroke="#0d0c0b" stroke-width="0.9" /><g class="dc-knob-rot"><g fill="#262523" stroke="#121110" stroke-width="0.75"><circle cx="0" cy="-21.4" r="6.3" /><circle cx="18.53" cy="-10.7" r="6.3" /><circle cx="18.53" cy="10.7" r="6.3" /><circle cx="0" cy="21.4" r="6.3" /><circle cx="-18.53" cy="10.7" r="6.3" /><circle cx="-18.53" cy="-10.7" r="6.3" /></g></g><g fill="none" stroke="#454441" stroke-width="0.5" opacity="0.7"><path d="M -4.2,-24.5 A 6,6 0 0,1 4.2,-24.5" /><path d="M 14.5,-15.2 A 6,6 0 0,1 22.2,-11.5" /><path d="M -22.2,-11.5 A 6,6 0 0,1 -14.5,-15.2" /></g><circle cx="0" cy="0" r="20.6" fill="url(#pot-top)" stroke="#141312" stroke-width="0.8" /><circle cx="0" cy="0" r="16.8" fill="none" stroke="#161514" stroke-width="1.3" /><circle cx="0" cy="0" r="16.0" fill="none" stroke="#474643" stroke-width="0.55" /><g class="dc-knob-rot"><circle cx="0" cy="-19.2" r="2.2" fill="#ebe9e4" /></g></g>
+
+  
+  <g id="dc-knob-clock" class="dc-knob" transform="translate(408, 354)" filter="url(#pot-shadow)" role="slider" tabindex="0" aria-label="Clock" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><circle cx="0" cy="0" r="27.2" fill="url(#pot-skirt)" stroke="#0d0c0b" stroke-width="0.9" /><g class="dc-knob-rot"><g fill="#262523" stroke="#121110" stroke-width="0.75"><circle cx="0" cy="-21.4" r="6.3" /><circle cx="18.53" cy="-10.7" r="6.3" /><circle cx="18.53" cy="10.7" r="6.3" /><circle cx="0" cy="21.4" r="6.3" /><circle cx="-18.53" cy="10.7" r="6.3" /><circle cx="-18.53" cy="-10.7" r="6.3" /></g></g><g fill="none" stroke="#454441" stroke-width="0.5" opacity="0.7"><path d="M -4.2,-24.5 A 6,6 0 0,1 4.2,-24.5" /><path d="M 14.5,-15.2 A 6,6 0 0,1 22.2,-11.5" /><path d="M -22.2,-11.5 A 6,6 0 0,1 -14.5,-15.2" /></g><circle cx="0" cy="0" r="20.6" fill="url(#pot-top)" stroke="#141312" stroke-width="0.8" /><circle cx="0" cy="0" r="16.8" fill="none" stroke="#161514" stroke-width="1.3" /><circle cx="0" cy="0" r="16.0" fill="none" stroke="#474643" stroke-width="0.55" /><g class="dc-knob-rot"><circle cx="0" cy="-19.2" r="2.2" fill="#ebe9e4" /></g></g>
+
+  
+  <g id="dc-knob-freq" class="dc-knob" transform="translate(615, 360)" filter="url(#pot-shadow)" role="slider" tabindex="0" aria-label="Freq" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><circle cx="0" cy="0" r="27.2" fill="url(#pot-skirt)" stroke="#0d0c0b" stroke-width="0.9" /><g class="dc-knob-rot"><g fill="#262523" stroke="#121110" stroke-width="0.75"><circle cx="0" cy="-21.4" r="6.3" /><circle cx="18.53" cy="-10.7" r="6.3" /><circle cx="18.53" cy="10.7" r="6.3" /><circle cx="0" cy="21.4" r="6.3" /><circle cx="-18.53" cy="10.7" r="6.3" /><circle cx="-18.53" cy="-10.7" r="6.3" /></g></g><g fill="none" stroke="#454441" stroke-width="0.5" opacity="0.7"><path d="M -4.2,-24.5 A 6,6 0 0,1 4.2,-24.5" /><path d="M 14.5,-15.2 A 6,6 0 0,1 22.2,-11.5" /><path d="M -22.2,-11.5 A 6,6 0 0,1 -14.5,-15.2" /></g><circle cx="0" cy="0" r="20.6" fill="url(#pot-top)" stroke="#141312" stroke-width="0.8" /><circle cx="0" cy="0" r="16.8" fill="none" stroke="#161514" stroke-width="1.3" /><circle cx="0" cy="0" r="16.0" fill="none" stroke="#474643" stroke-width="0.55" /><g class="dc-knob-rot"><circle cx="0" cy="-19.2" r="2.2" fill="#ebe9e4" /></g></g>
+
+  
+  
+  <g id="dc-btn-bypass" transform="translate(305, 360)" role="switch" tabindex="0" aria-label="Biscuit bypass and power" aria-checked="false" aria-pressed="false">
+    <circle cx="0" cy="0" r="21.6" fill="#0e0d0c" />
+    <circle cx="0" cy="0" r="20.1" fill="url(#silicone-green)" filter="url(#led-bloom-green)" />
+    <circle cx="0" cy="0" r="19.8" fill="none" stroke="#b8ffc4" stroke-width="0.5" opacity="0.4" />
+  </g>
+
+  
+  <g id="dc-btn-brain" transform="translate(512, 360)" role="button" tabindex="0" aria-label="Brain effect" aria-checked="false" aria-pressed="false">
+    <circle cx="0" cy="0" r="21.6" fill="#0e0d0c" />
+    <circle cx="0" cy="0" r="20.1" fill="url(#silicone-off)" />
+    <circle cx="0" cy="0" r="19.6" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.35" />
+  </g>
+
+  
+  <g id="dc-btn-filter" transform="translate(718, 360)" role="button" tabindex="0" aria-label="Filter type" aria-checked="false" aria-pressed="false">
+    <circle cx="0" cy="0" r="21.6" fill="#0e0d0c" />
+    <circle cx="0" cy="0" r="20.1" fill="url(#silicone-green)" filter="url(#led-bloom-green)" />
+    <circle cx="0" cy="0" r="19.8" fill="none" stroke="#b8ffc4" stroke-width="0.5" opacity="0.4" />
+  </g>
+
+  
+  <g transform="translate(0, 434)">
+    
+    <g id="dc-step-1" transform="translate(283, 0)" role="button" tabindex="0" aria-label="Bit 1 TAP" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-warm-white)" filter="url(#led-bloom-white)" />
+      <rect x="0.5" y="0.5" width="43" height="61" rx="2.8" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.6" />
+    </g>
+
+    
+    <g id="dc-step-2" transform="translate(342, 0)" role="button" tabindex="0" aria-label="Bit 2 -/F1" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-warm-white)" filter="url(#led-bloom-white)" />
+      <rect x="0.5" y="0.5" width="43" height="61" rx="2.8" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.6" />
+    </g>
+
+    
+    <g id="dc-step-3" transform="translate(401, 0)" role="button" tabindex="0" aria-label="Bit 3 +/F2" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-warm-white)" filter="url(#led-bloom-white)" />
+      <rect x="0.5" y="0.5" width="43" height="61" rx="2.8" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.6" />
+    </g>
+
+    
+    <g id="dc-step-4" transform="translate(460, 0)" role="button" tabindex="0" aria-label="Bit 4 F3" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-red-orange)" filter="url(#led-bloom-red)" />
+      <rect x="0.5" y="0.5" width="43" height="61" rx="2.8" fill="none" stroke="#ffbaa8" stroke-width="0.5" opacity="0.45" />
+    </g>
+
+    
+    <g id="dc-step-5" transform="translate(519, 0)" role="button" tabindex="0" aria-label="Bit 5 WAVE" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-warm-white)" filter="url(#led-bloom-white)" />
+      <rect x="0.5" y="0.5" width="43" height="61" rx="2.8" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.6" />
+    </g>
+
+    
+    <g id="dc-step-6" transform="translate(578, 0)" role="button" tabindex="0" aria-label="Bit 6 DELAY" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-red-orange)" filter="url(#led-bloom-red)" />
+      <rect x="0.5" y="0.5" width="43" height="61" rx="2.8" fill="none" stroke="#ffbaa8" stroke-width="0.5" opacity="0.45" />
+    </g>
+
+    
+    <g id="dc-step-7" transform="translate(637, 0)" role="button" tabindex="0" aria-label="Bit 7 PITCH" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-grey-off)" />
+      <line x1="1" y1="0.8" x2="43" y2="0.8" stroke="#eceae6" stroke-width="0.8" opacity="0.6" />
+    </g>
+
+    
+    <g id="dc-step-8" transform="translate(696, 0)" role="button" tabindex="0" aria-label="Bit 8 STEP" aria-pressed="false">
+      <rect x="-1.6" y="-1.6" width="47.2" height="65.2" rx="4.2" fill="#0c0b0a" />
+      <rect x="0" y="0" width="44" height="62" rx="3.2" fill="url(#pad-warm-white)" filter="url(#led-bloom-white)" />
+      <rect x="0.5" y="0.5" width="43" height="61" rx="2.8" fill="none" stroke="#ffffff" stroke-width="0.6" opacity="0.6" />
+    </g>
+  </g>
+
+  
+  <g transform="translate(0, 511.5)" fill="#dad8d2" font-family="&#39;DIN Condensed&#39;, &#39;DIN Alternate&#39;, &#39;Bahnschrift&#39;, &#39;Arial Narrow&#39;, &#39;Roboto Condensed&#39;, sans-serif" font-size="9.8" font-weight="600" letter-spacing="0.4" opacity="0.9">
+    
+    <text x="284.5" y="0" text-anchor="start">1</text>
+    <text x="325.5" y="0" text-anchor="end" textLength="22" lengthAdjust="spacingAndGlyphs">TAP</text>
+    <line x1="283" y1="4" x2="327" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="283" y1="6.4" x2="327" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+
+    
+    <text x="343.5" y="0" text-anchor="start">2</text>
+    <text x="384.5" y="0" text-anchor="end" textLength="26" lengthAdjust="spacingAndGlyphs">-/F1</text>
+    <line x1="342" y1="4" x2="386" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="342" y1="6.4" x2="386" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+
+    
+    <text x="402.5" y="0" text-anchor="start">3</text>
+    <text x="443.5" y="0" text-anchor="end" textLength="26" lengthAdjust="spacingAndGlyphs">+/F2</text>
+    <line x1="401" y1="4" x2="445" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="401" y1="6.4" x2="445" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+
+    
+    <text x="461.5" y="0" text-anchor="start">4</text>
+    <text x="502.5" y="0" text-anchor="end" textLength="17" lengthAdjust="spacingAndGlyphs">F3</text>
+    <line x1="460" y1="4" x2="504" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="460" y1="6.4" x2="504" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+
+    
+    <text x="520.5" y="0" text-anchor="start">5</text>
+    <text x="561.5" y="0" text-anchor="end" textLength="29" lengthAdjust="spacingAndGlyphs">WAVE</text>
+    <line x1="519" y1="4" x2="563" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="519" y1="6.4" x2="563" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+
+    
+    <text x="579.5" y="0" text-anchor="start">6</text>
+    <text x="620.5" y="0" text-anchor="end" textLength="33" lengthAdjust="spacingAndGlyphs">DELAY</text>
+    <line x1="578" y1="4" x2="622" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="578" y1="6.4" x2="622" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+
+    
+    <text x="638.5" y="0" text-anchor="start">7</text>
+    <text x="679.5" y="0" text-anchor="end" textLength="31" lengthAdjust="spacingAndGlyphs">PITCH</text>
+    <line x1="637" y1="4" x2="681" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="637" y1="6.4" x2="681" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+
+    
+    <text x="697.5" y="0" text-anchor="start">8</text>
+    <text x="738.5" y="0" text-anchor="end" textLength="27" lengthAdjust="spacingAndGlyphs">STEP</text>
+    <line x1="696" y1="4" x2="740" y2="4" stroke="#dad8d2" stroke-width="0.95" />
+    <line x1="696" y1="6.4" x2="740" y2="6.4" stroke="#dad8d2" stroke-width="0.95" />
+  </g>
+</svg>

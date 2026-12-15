@@ -1,5 +1,5 @@
-import { For, Show, createMemo, createResource, onCleanup, onMount } from 'solid-js'
-import { getRadioState } from '@/lib/api/radio'
+import { For, Show, createMemo, createResource, createSignal, onCleanup, onMount } from 'solid-js'
+import { getRadioState, toggleRadioLike } from '@/lib/api/radio'
 import { usePlayer } from '@/features/player/usePlayer'
 import { SkeletonBlock } from '@/components/skeleton'
 import type { Lang, RadioState } from '@/types/content'
@@ -20,8 +20,10 @@ function radioStateEquals(a: RadioState, b: RadioState): boolean {
     a.streamUrl !== b.streamUrl ||
     a.trackCount !== b.trackCount ||
     a.regeneratedAt !== b.regeneratedAt ||
+    a.mode !== b.mode ||
     a.schedule.length !== b.schedule.length
-  ) return false
+  )
+    return false
   for (let i = 0; i < a.schedule.length; i++) {
     const s1 = a.schedule[i]
     const s2 = b.schedule[i]
@@ -57,11 +59,11 @@ function fmtTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-export function RadioPage(props: {
-  lang: Lang
-}) {
+export function RadioPage(props: { lang: Lang }) {
   const player = usePlayer()
   const [state, { refetch }] = createResource(getRadioStateStable)
+  const [likeState, setLikeState] = createSignal<{ trackKey: string; liked: boolean; likes: number } | null>(null)
+  const [liking, setLiking] = createSignal(false)
 
   onMount(() => {
     const id = window.setInterval(() => refetch(), 3000)
@@ -88,6 +90,27 @@ export function RadioPage(props: {
 
   const isPlaying = () => player.state.radioActive && player.state.playing
   const nowPlaying = () => player.state.radioTrack
+  const likeInfo = () => {
+    const np = nowPlaying()
+    if (!np?.trackKey) return null
+    const local = likeState()
+    if (local && local.trackKey === np.trackKey) return local
+    return { trackKey: np.trackKey, liked: Boolean(np.liked), likes: np.likes ?? 0 }
+  }
+  const canLike = () => Boolean(likeInfo() && !nowPlaying()?.isStationId && !nowPlaying()?.trackKey?.startsWith('sys:'))
+  const handleLike = async () => {
+    const info = likeInfo()
+    if (!info || liking()) return
+    setLiking(true)
+    try {
+      const result = await toggleRadioLike(info.trackKey)
+      setLikeState({ trackKey: info.trackKey, liked: result.liked, likes: result.likes })
+    } catch {
+      /* the next poll reconciles */
+    } finally {
+      setLiking(false)
+    }
+  }
   const progressPct = () => {
     const np = nowPlaying()
     if (!np || np.duration <= 0) return 0
@@ -105,21 +128,33 @@ export function RadioPage(props: {
 
       <div class="radio-player">
         <button class="shop-btn radio-play-btn" onClick={toggle}>
-          {isPlaying() ? (props.lang === 'ru' ? 'стоп' : 'stop') : (props.lang === 'ru' ? 'слушать' : 'listen')}
+          {isPlaying() ? (props.lang === 'ru' ? 'стоп' : 'stop') : props.lang === 'ru' ? 'слушать' : 'listen'}
         </button>
-        <Show when={state.latest} fallback={
+        <Show
+          when={state.latest}
+          fallback={
+            <div class="radio-info">
+              <SkeletonBlock height="11px" width="96px" class="radio-listeners" />
+            </div>
+          }
+        >
           <div class="radio-info">
-            <SkeletonBlock height="11px" width="96px" class="radio-listeners" />
-          </div>
-        }>
-          <div class="radio-info">
-            <p class="radio-listeners">{props.lang === 'ru' ? 'слушателей' : 'listeners'}: {state.latest!.listeners}</p>
+            <p class="radio-listeners">
+              {props.lang === 'ru' ? 'слушателей' : 'listeners'}: {state.latest!.listeners}
+            </p>
+            <Show when={state.latest!.mode}>
+              <p class="radio-mode">
+                {state.latest!.mode === 'night'
+                  ? props.lang === 'ru' ? 'ночной блок' : 'night block'
+                  : props.lang === 'ru' ? 'дневная ротация' : 'day rotation'}
+              </p>
+            </Show>
           </div>
         </Show>
       </div>
 
       <Show when={nowPlaying()}>
-        <div class="radio-now-playing">
+        <div class="radio-now-playing" classList={{ 'radio-now-station-id': nowPlaying()!.isStationId }}>
           <Show when={nowPlaying()!.coverUrl}>
             <img
               class="radio-now-cover"
@@ -131,15 +166,47 @@ export function RadioPage(props: {
           </Show>
           <div class="radio-now-info">
             <p class="radio-now-track">{nowPlaying()!.title}</p>
-            <p class="radio-now-artist">{nowPlaying()!.artist}{isPlaying() ? '' : props.lang === 'ru' ? ' · пауза' : ' · paused'}</p>
-            <p class="radio-now-album">{nowPlaying()!.album}</p>
-            <div class="radio-now-progress">
-              <span class="radio-now-elapsed">{fmtTime(nowPlaying()!.elapsed || 0)}</span>
-              <div class="radio-now-bar" role="progressbar" aria-valuemin={0} aria-valuemax={nowPlaying()!.duration || 0} aria-valuenow={nowPlaying()!.elapsed || 0} aria-label="Live position">
-                <span class="radio-now-bar-fill" style={{ width: `${progressPct()}%` }} />
+            <p class="radio-now-artist">
+              {nowPlaying()!.artist}
+              {isPlaying() ? '' : props.lang === 'ru' ? ' · пауза' : ' · paused'}
+            </p>
+            <p class="radio-now-album">
+              {nowPlaying()!.album}
+              <Show when={nowPlaying()!.year}>
+                <span class="radio-now-year"> · {nowPlaying()!.year}</span>
+              </Show>
+            </p>
+            <Show when={!nowPlaying()!.isStationId && (nowPlaying()!.duration || 0) > 0}>
+              <div class="radio-now-progress">
+                <span class="radio-now-elapsed">{fmtTime(nowPlaying()!.elapsed || 0)}</span>
+                <div
+                  class="radio-now-bar"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={nowPlaying()!.duration || 0}
+                  aria-valuenow={nowPlaying()!.elapsed || 0}
+                  aria-label="Live position"
+                >
+                  <span class="radio-now-bar-fill" style={{ width: `${progressPct()}%` }} />
+                </div>
+                <span class="radio-now-duration">{fmtTime(nowPlaying()!.duration || 0)}</span>
               </div>
-              <span class="radio-now-duration">{fmtTime(nowPlaying()!.duration || 0)}</span>
-            </div>
+            </Show>
+            <Show when={canLike()}>
+              <button
+                class="shop-btn shop-btn-secondary radio-like-btn"
+                classList={{ 'radio-like-btn-active': likeInfo()!.liked }}
+                onClick={handleLike}
+                disabled={liking()}
+                aria-pressed={likeInfo()!.liked}
+              >
+                {likeInfo()!.liked ? '♥' : '♡'}{' '}
+                {props.lang === 'ru' ? 'айди трека' : 'track id'}
+                <Show when={(likeInfo()!.likes || 0) > 0}>
+                  <span class="radio-like-count"> {likeInfo()!.likes}</span>
+                </Show>
+              </button>
+            </Show>
           </div>
         </div>
       </Show>
@@ -151,7 +218,9 @@ export function RadioPage(props: {
             {(slot) => (
               <div class="radio-schedule-slot">
                 <span class="radio-schedule-day">{slot.day}</span>
-                <span class="radio-schedule-time">{slot.start} – {slot.end}</span>
+                <span class="radio-schedule-time">
+                  {slot.start} – {slot.end}
+                </span>
                 <span class="radio-schedule-label">{slot.label}</span>
               </div>
             )}

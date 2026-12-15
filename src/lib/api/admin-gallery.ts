@@ -20,7 +20,11 @@ export function createAdminGallery(data: { title: string; date?: string; tags?: 
   })
 }
 
-export function uploadAdminGalleryImagesWithProgress(slug: string, files: FileList | File[], onProgress?: (loaded: number, total: number) => void): Promise<{ ok: boolean; files: string[] }> {
+export function uploadAdminGalleryImagesWithProgress(
+  slug: string,
+  files: FileList | File[],
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<{ ok: boolean; files: string[] }> {
   return new Promise((resolve, reject) => {
     const fd = new FormData()
     for (const file of files) fd.append('file', file)
@@ -36,7 +40,9 @@ export function uploadAdminGalleryImagesWithProgress(slug: string, files: FileLi
         const payload = JSON.parse(xhr.responseText)
         if (xhr.status >= 200 && xhr.status < 300) resolve(payload)
         else reject(new Error(payload.error || 'Upload failed'))
-      } catch { reject(new Error('Invalid response')) }
+      } catch {
+        reject(new Error('Invalid response'))
+      }
     }
     xhr.onerror = () => reject(new Error('Network error'))
     xhr.send(fd)
@@ -58,8 +64,11 @@ export function deleteAdminGallery(slug: string) {
 }
 
 export function deleteAdminGalleryImage(slug: string, filename: string) {
-  return apiFetchJson<{ ok: boolean }>(`/api/admin/gallery/${encodeURIComponent(slug)}/images/${encodeURIComponent(filename)}`, {
-    method: 'DELETE',
-    body: JSON.stringify({}),
-  })
+  return apiFetchJson<{ ok: boolean }>(
+    `/api/admin/gallery/${encodeURIComponent(slug)}/images/${encodeURIComponent(filename)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    },
+  )
 }

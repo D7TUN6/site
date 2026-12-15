@@ -1,7 +1,14 @@
 import { For, Show, createMemo } from 'solid-js'
 import type Hls from 'hls.js'
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings } from 'lucide-solid'
-import { isFullscreen, requestFullscreen, exitFullscreen, videoElementFullscreen, type WebkitDocument, type WebkitElement } from '@/lib/fullscreen'
+import {
+  isFullscreen,
+  requestFullscreen,
+  exitFullscreen,
+  videoElementFullscreen,
+  type WebkitDocument,
+  type WebkitElement,
+} from '@/lib/fullscreen'
 
 function fmtTime(seconds: number | null): string {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return '0:00'
@@ -72,7 +79,11 @@ export function VideoControls(props: {
   function onSeekDown(event: PointerEvent) {
     if (typeof event.button === 'number' && event.button !== 0) return
     const target = event.currentTarget as HTMLElement
-    try { target.setPointerCapture(event.pointerId) } catch { console.warn('Failed to set pointer capture on seek bar') }
+    try {
+      target.setPointerCapture(event.pointerId)
+    } catch {
+      console.warn('Failed to set pointer capture on seek bar')
+    }
     const ratio = clamp01(ratioFromPointer(event, target))
     props.setSeekRatio(ratio)
     if (props.videoRef) props.videoRef.currentTime = ratio * (props.videoRef.duration || 0)
@@ -90,7 +101,11 @@ export function VideoControls(props: {
   function onSeekUp(event: PointerEvent) {
     if (props.seekRatio() == null) return
     const target = event.currentTarget as HTMLElement
-    try { target.releasePointerCapture(event.pointerId) } catch { console.warn('Failed to release pointer capture on seek bar') }
+    try {
+      target.releasePointerCapture(event.pointerId)
+    } catch {
+      console.warn('Failed to release pointer capture on seek bar')
+    }
     props.setSeekRatio(null)
   }
 
@@ -153,7 +168,9 @@ export function VideoControls(props: {
     if (!props.videoRef) return
     props.videoRef.muted = !props.videoRef.muted
     props.setMuted(props.videoRef.muted)
-    try { localStorage.setItem('video-muted', String(props.videoRef.muted)) } catch {}
+    try {
+      localStorage.setItem('video-muted', String(props.videoRef.muted))
+    } catch {}
   }
 
   function onVolumeChange(e: Event) {
@@ -161,11 +178,15 @@ export function VideoControls(props: {
     const v = parseFloat((e.target as HTMLInputElement).value)
     props.videoRef.volume = v
     props.setVolume(v)
-    try { localStorage.setItem('video-volume', String(v)) } catch {}
+    try {
+      localStorage.setItem('video-volume', String(v))
+    } catch {}
     if (v > 0 && props.videoRef.muted) {
       props.videoRef.muted = false
       props.setMuted(false)
-      try { localStorage.setItem('video-muted', 'false') } catch {}
+      try {
+        localStorage.setItem('video-muted', 'false')
+      } catch {}
     }
   }
 
@@ -215,17 +236,24 @@ export function VideoControls(props: {
         onTouchCancel={onTouchSeekEnd}
         onKeyDown={onSeekKeyDown}
       >
-        <div class="custom-video-buffer" style={{ width: `${bufferedPct()}%` }} />
-        <div class="custom-video-fill" style={{ width: `${progress()}%` }} />
-        <div class="custom-video-knob" style={{ left: `${progress()}%` }} />
+        <div class="custom-video-buffer" style={{ '--progress': `${bufferedPct()}%` }} />
+        <div class="custom-video-fill" style={{ '--progress': `${progress()}%` }} />
+        <div class="custom-video-knob" style={{ '--progress': `${progress()}%` }} />
       </div>
       <div class="custom-video-controls-row">
-        <button type="button" class="custom-video-btn" onClick={() => props.onPlayPause()} aria-label={props.playing() ? 'Pause' : 'Play'}>
+        <button
+          type="button"
+          class="custom-video-btn"
+          onClick={() => props.onPlayPause()}
+          aria-label={props.playing() ? 'Pause' : 'Play'}
+        >
           <Show when={props.playing()} fallback={<Play size={16} aria-hidden="true" />}>
             <Pause size={16} aria-hidden="true" />
           </Show>
         </button>
-        <span class="custom-video-time">{displayTime()} / {fmtTime(props.duration())}</span>
+        <span class="custom-video-time">
+          {displayTime()} / {fmtTime(props.duration())}
+        </span>
         <div class="custom-video-spacer" />
         <Show when={props.hlsLevels().length > 0}>
           <div class="custom-video-quality-wrapper">
@@ -245,7 +273,9 @@ export function VideoControls(props: {
                   aria-checked={props.currentLevel() === -1}
                   class={`custom-video-quality-option${props.currentLevel() === -1 ? ' is-active' : ''}`}
                   onClick={() => selectQuality(-1)}
-                  onKeyDown={(e) => { if (e.key === 'Escape') props.setQualityOpen(false) }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') props.setQualityOpen(false)
+                  }}
                 >
                   Auto
                 </button>
@@ -257,7 +287,9 @@ export function VideoControls(props: {
                       aria-checked={props.currentLevel() === level.index}
                       class={`custom-video-quality-option${props.currentLevel() === level.index ? ' is-active' : ''}`}
                       onClick={() => selectQuality(level.index)}
-                      onKeyDown={(e) => { if (e.key === 'Escape') props.setQualityOpen(false) }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') props.setQualityOpen(false)
+                      }}
                     >
                       {level.label}
                     </button>
@@ -280,12 +312,19 @@ export function VideoControls(props: {
         <input
           type="range"
           class="custom-video-volume"
-          min="0" max="1" step="0.05"
+          min="0"
+          max="1"
+          step="0.05"
           value={props.muted() ? 0 : props.volume()}
           aria-label="Volume"
           onInput={onVolumeChange}
         />
-        <button type="button" class="custom-video-btn" onClick={toggleFullscreen} aria-label={props.fullscreen() ? 'Exit fullscreen' : 'Fullscreen'}>
+        <button
+          type="button"
+          class="custom-video-btn"
+          onClick={toggleFullscreen}
+          aria-label={props.fullscreen() ? 'Exit fullscreen' : 'Fullscreen'}
+        >
           <Show when={props.fullscreen()} fallback={<Maximize size={16} aria-hidden="true" />}>
             <Minimize size={16} aria-hidden="true" />
           </Show>

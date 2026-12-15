@@ -27,7 +27,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
     'soundtrack',
   ],
   sub: {
-    'electronic': [
+    electronic: [
       'techno',
       'house',
       'trance',
@@ -84,7 +84,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'speedcore',
       'extratone',
     ],
-    'rock': [
+    rock: [
       'alternative',
       'indie',
       'post-rock',
@@ -113,7 +113,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'new wave',
       'no wave',
     ],
-    'pop': [
+    pop: [
       'synthpop',
       'indie pop',
       'dream pop',
@@ -148,16 +148,8 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'jazz rap',
       'instrumental hip hop',
     ],
-    'r&b': [
-      'neo soul',
-      'contemporary r&b',
-      'alternative r&b',
-      'funk',
-      'disco',
-      'quiet storm',
-      'new jack swing',
-    ],
-    'jazz': [
+    'r&b': ['neo soul', 'contemporary r&b', 'alternative r&b', 'funk', 'disco', 'quiet storm', 'new jack swing'],
+    jazz: [
       'bebop',
       'cool jazz',
       'free jazz',
@@ -171,7 +163,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'nu jazz',
       'jazz rap',
     ],
-    'classical': [
+    classical: [
       'orchestral',
       'chamber music',
       'opera',
@@ -183,7 +175,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'film score',
       'soundtrack',
     ],
-    'metal': [
+    metal: [
       'heavy metal',
       'thrash metal',
       'death metal',
@@ -203,7 +195,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'atmospheric black metal',
       'dungeon synth',
     ],
-    'punk': [
+    punk: [
       'hardcore punk',
       'post-punk',
       'pop punk',
@@ -218,7 +210,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'folk punk',
       'cyberpunk',
     ],
-    'folk': [
+    folk: [
       'indie folk',
       'folk rock',
       'celtic folk',
@@ -230,7 +222,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'freak folk',
       'neofolk',
     ],
-    'country': [
+    country: [
       'outlaw country',
       'alternative country',
       'alt-country',
@@ -241,34 +233,10 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'country pop',
       'nashville sound',
     ],
-    'blues': [
-      'delta blues',
-      'chicago blues',
-      'electric blues',
-      'blues rock',
-      'boogie',
-      'jump blues',
-    ],
-    'reggae': [
-      'roots reggae',
-      'dub',
-      'ska',
-      'rocksteady',
-      'dancehall',
-      'ragga',
-    ],
-    'latin': [
-      'salsa',
-      'bossa nova',
-      'samba',
-      'reggaeton',
-      'cumbia',
-      'tango',
-      'merengue',
-      'bachata',
-      'latin pop',
-    ],
-    'ambient': [
+    blues: ['delta blues', 'chicago blues', 'electric blues', 'blues rock', 'boogie', 'jump blues'],
+    reggae: ['roots reggae', 'dub', 'ska', 'rocksteady', 'dancehall', 'ragga'],
+    latin: ['salsa', 'bossa nova', 'samba', 'reggaeton', 'cumbia', 'tango', 'merengue', 'bachata', 'latin pop'],
+    ambient: [
       'dark ambient',
       'space ambient',
       'drone',
@@ -280,7 +248,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'ambient house',
       'new age',
     ],
-    'experimental': [
+    experimental: [
       'avant-garde',
       'noise',
       'musique concrète',
@@ -296,7 +264,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'harsh noise',
       'Japanoise',
     ],
-    'industrial': [
+    industrial: [
       'industrial rock',
       'industrial metal',
       'industrial dance',
@@ -308,7 +276,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'death industrial',
       'Japanoise',
     ],
-    'noise': [
+    noise: [
       'harsh noise',
       'harsh noise wall',
       'power electronics',
@@ -319,7 +287,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'glitch',
       'drone',
     ],
-    'world': [
+    world: [
       'african',
       'asian',
       'middle eastern',
@@ -333,7 +301,7 @@ const GENRE_TAXONOMY: GenreTaxonomy = {
       'korean',
       'chinese',
     ],
-    'soundtrack': [
+    soundtrack: [
       'film score',
       'video game music',
       'anime soundtrack',

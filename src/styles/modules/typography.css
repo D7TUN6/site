@@ -5,7 +5,7 @@ h4 {
   color: var(--text-color);
   font-family: var(--font-display);
   letter-spacing: 0.02em;
-  margin: 10px 0 6px;
+  margin: var(--space-10) 0 var(--space-6);
 }
 
 h1 {
@@ -17,7 +17,7 @@ h1 {
 }
 
 h2 {
-  font-size: 1.6rem;
+  font-size: var(--font-size-16);
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -25,7 +25,7 @@ h2 {
 }
 
 h3 {
-  font-size: 1.2rem;
+  font-size: var(--font-size-12);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -39,14 +39,14 @@ h4 {
 }
 
 p {
-  font-size: 1.15rem;
+  font-size: var(--font-size-115);
   font-weight: 400;
   line-height: 1.55;
-  margin: 10px 0;
+  margin: var(--space-10) 0;
 }
 
 .markdown-content {
-  font-size: 1.08rem;
+  font-size: var(--font-size-108);
 }
 
 .markdown-content img {
@@ -54,35 +54,37 @@ p {
   width: min(202px, 100%);
   height: auto;
   border: 1px solid var(--ui-border);
-  margin: 11px 0 16px;
+  margin: var(--space-11) 0 var(--space-16);
 }
 
 .music-track {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  margin: 12px 0;
-  padding: 11px;
+  margin: var(--space-12) 0;
+  padding: var(--space-11);
 }
 
 audio {
-  border-radius: 0;
-  margin-top: 6px;
+  border-radius: var(--radius-none);
+  margin-top: var(--space-6);
   width: 100%;
 }
 
 ul:not(.main-nav ul) {
   list-style-position: inside;
-  margin: 10px 0;
-  padding-left: 19px;
+  margin: var(--space-10) 0;
+  padding-left: var(--space-19);
 }
 
 li {
-  font-size: 1rem;
+  font-size: var(--font-size-1);
   line-height: 1.55;
-  margin: 5px 0;
+  margin: var(--space-5) 0;
 }
 
-a:not(.main-nav a):not(.control-btn):not(.site-title-link):not(.stream-badge-image-link):not(.content-link-plain):not(.shop-card-link) {
+a:not(.main-nav a):not(.control-btn):not(.site-title-link):not(.stream-badge-image-link):not(.content-link-plain):not(
+    .shop-card-link
+  ) {
   color: var(--accent-color);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -97,14 +99,14 @@ a:not(.main-nav a):not(.control-btn):not(.site-title-link):not(.stream-badge-ima
   cursor: var(--cursor-link-select);
   display: inline-flex;
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   font-style: normal;
-  gap: 6px;
+  gap: var(--space-6);
   letter-spacing: 0.08em;
   line-height: 1;
-  margin: 2px 0 11px;
-  min-height: 26px;
-  padding: 5px 10px;
+  margin: var(--space-2) 0 var(--space-11);
+  min-height: 44px;
+  padding: var(--space-5) var(--space-10);
   text-decoration: none;
   text-transform: uppercase;
   transition:
@@ -120,4 +122,11 @@ a:not(.main-nav a):not(.control-btn):not(.site-title-link):not(.stream-badge-ima
   border-color: var(--invert-border);
   color: var(--invert-text);
   outline: none;
+}
+
+/* Standalone contact links in prose are targets, not sentence-internal links. */
+.markdown-content a[href^='mailto:'] {
+  align-items: center;
+  display: inline-flex;
+  min-height: 44px;
 }

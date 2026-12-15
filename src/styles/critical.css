@@ -3,6 +3,8 @@
 @import "./modules/layout.css";
 @import "./modules/typography.css";
 @import "./modules/status.css";
+@import "./modules/admin.css";
+@import "./modules/ui-kit.css";
 @import "./modules/skeleton.css";
 
 .sr-only {
@@ -10,7 +12,7 @@
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: calc(var(--space-1) * -1);
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -22,13 +24,16 @@
   top: -100%;
   left: 6px;
   z-index: 10000;
+  align-items: center;
   background: var(--accent-hot);
-  color: #000;
+  color: var(--color-black);
+  display: inline-flex;
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: var(--font-size-095);
   font-weight: 700;
   letter-spacing: 0.08em;
-  padding: 10px 14px;
+  min-height: 44px;
+  padding: var(--space-10) var(--space-14);
   text-decoration: none;
   text-transform: uppercase;
   transition: top 0.18s ease;
@@ -43,16 +48,16 @@
 }
 
 .page-banners {
-  margin-bottom: 13px;
+  margin-bottom: var(--space-13);
 }
 
 .page-banner {
-  padding: 11px 13px;
-  margin-bottom: 8px;
-  background: rgba(183, 166, 255, 0.15);
-  border: 1px solid rgba(183, 166, 255, 0.4);
+  padding: var(--space-11) var(--space-13);
+  margin-bottom: var(--space-8);
+  background: rgba(var(--color-accent-rgb), 0.15);
+  border: 1px solid rgba(var(--color-accent-rgb), 0.4);
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: var(--font-size-09);
   letter-spacing: 0.04em;
   line-height: 1.4;
   white-space: pre-wrap;

@@ -4,11 +4,7 @@ import { getArtists, type ArtistSummary } from '@/lib/api/artists'
 import { SkeletonBlock } from '@/components/skeleton'
 import type { Lang } from '@/types/content'
 
-export function ArtistFilterSwitcher(props: {
-  lang: Lang
-  selectedSlug: string
-  onChange: (slug: string) => void
-}) {
+export function ArtistFilterSwitcher(props: { lang: Lang; selectedSlug: string; onChange: (slug: string) => void }) {
   const [data] = createResource(getArtists)
 
   const options = (): UiSelectOption[] => {

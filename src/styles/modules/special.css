@@ -2,18 +2,18 @@
 
 .special-page {
   display: grid;
-  gap: 28px;
+  gap: var(--space-28);
 }
 
 .special-section {
   display: grid;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .special-title {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 0.82rem;
+  font-size: var(--font-size-082);
   letter-spacing: 0.14em;
   text-transform: lowercase;
   color: var(--accent-color);
@@ -23,13 +23,13 @@
   margin: 0;
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
 }
 
 /* ── section A: profile ── */
 .special-profile {
   display: flex;
-  gap: 18px;
+  gap: var(--space-18);
   align-items: flex-start;
 }
 
@@ -61,16 +61,16 @@
 .special-nick {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 2rem;
+  font-size: var(--font-size-2);
   letter-spacing: 0.04em;
   color: var(--text-color);
 }
 
 .special-role {
-  margin: 4px 0 10px;
+  margin: var(--space-4) 0 var(--space-10);
   color: var(--accent-hot);
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   letter-spacing: 0.08em;
 }
 
@@ -85,24 +85,26 @@
 .special-thanks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .special-thanks-card {
   display: flex;
-  gap: 12px;
-  padding: 12px;
+  gap: var(--space-12);
+  padding: var(--space-12);
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
 }
 
 .special-thanks-link {
   color: inherit;
   text-decoration: none;
   cursor: var(--cursor-link-select);
-  transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
+  transition:
+    border-color var(--transition-speed),
+    box-shadow var(--transition-speed);
 }
 
 .special-thanks-link:hover {
@@ -123,20 +125,20 @@
   background: var(--ui-surface);
   image-rendering: pixelated;
   font-family: var(--font-ui);
-  font-size: 1.6rem;
+  font-size: var(--font-size-16);
   color: var(--accent-color);
 }
 
 .special-thanks-body {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
   min-width: 0;
 }
 
 .special-thanks-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: baseline;
 }
 
@@ -148,7 +150,7 @@
 
 .special-thanks-role {
   font-family: var(--font-ui);
-  font-size: 0.72rem;
+  font-size: var(--font-size-072);
   letter-spacing: 0.06em;
   color: var(--muted-color);
 }
@@ -163,7 +165,7 @@
 /* ── section C: 88x31 banner ── */
 .special-banner {
   display: flex;
-  gap: 16px;
+  gap: var(--space-16);
   align-items: flex-start;
   flex-wrap: wrap;
 }
@@ -175,7 +177,7 @@
 
 .special-embed {
   display: grid;
-  gap: 6px;
+  gap: var(--space-6);
   flex: 1 1 320px;
   min-width: 0;
 }
@@ -184,17 +186,17 @@
   margin: 0;
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.78rem;
+  font-size: var(--font-size-078);
 }
 
 .special-embed-code {
   margin: 0;
-  padding: 10px;
-  background: #0b0b0d;
-  color: #d6ffd6;
+  padding: var(--space-10);
+  background: var(--color-near-black);
+  color: var(--color-mint);
   border: 1px solid var(--ui-border);
   overflow-x: auto;
-  font-size: 0.78rem;
+  font-size: var(--font-size-078);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -206,7 +208,7 @@
 /* ── section D: webring ── */
 .special-webring-nav {
   display: flex;
-  gap: 8px;
+  gap: var(--space-8);
   flex-wrap: wrap;
 }
 
@@ -219,20 +221,20 @@
   margin: 0;
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.75rem;
+  font-size: var(--font-size-075);
 }
 
 .special-webring-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .special-webring-item {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  padding: 8px;
+  gap: var(--space-4);
+  padding: var(--space-8);
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
   cursor: pointer;
@@ -251,27 +253,27 @@
 
 .special-webring-name {
   font-family: var(--font-ui);
-  font-size: 0.72rem;
+  font-size: var(--font-size-072);
   color: var(--text-color);
 }
 
 /* ── admin: /special editor ── */
 .admin-special {
   display: grid;
-  gap: 20px;
+  gap: var(--space-20);
 }
 
 .admin-special-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .admin-special-block {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--space-10);
+  padding: var(--space-12);
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
 }
@@ -288,25 +290,25 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .admin-special-row {
   display: grid;
-  gap: 8px;
-  padding: 10px;
+  gap: var(--space-8);
+  padding: var(--space-10);
   border: 1px dashed var(--ui-border-strong);
 }
 
 .admin-special-row-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .admin-special-row-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 @media (max-width: 600px) {

@@ -21,7 +21,9 @@ describe('renderSimpleMarkdown', () => {
   })
 
   it('renders multiple paragraphs separated by blank lines', () => {
-    expect(renderSimpleMarkdown('First paragraph\n\nSecond paragraph')).toBe('<p>First paragraph</p>\n<p>Second paragraph</p>')
+    expect(renderSimpleMarkdown('First paragraph\n\nSecond paragraph')).toBe(
+      '<p>First paragraph</p>\n<p>Second paragraph</p>',
+    )
   })
 
   it('renders unordered list', () => {
@@ -44,7 +46,9 @@ describe('renderSimpleMarkdown', () => {
   })
 
   it('renders inline links', () => {
-    expect(renderSimpleMarkdown('Click [here](https://example.com)')).toBe('<p>Click <a href="https://example.com" target="_blank" rel="noopener noreferrer">here</a></p>')
+    expect(renderSimpleMarkdown('Click [here](https://example.com)')).toBe(
+      '<p>Click <a href="https://example.com" target="_blank" rel="noopener noreferrer">here</a></p>',
+    )
   })
 
   it('renders bold inside list items', () => {
@@ -70,7 +74,9 @@ describe('renderSimpleMarkdown', () => {
   })
 
   it('adds target=_blank to raw HTML links when openLinksInNewTab is set', () => {
-    const result = renderSimpleMarkdown('<p>watch <a href="https://t.me/x/1022">on tg</a></p>', { openLinksInNewTab: true })
+    const result = renderSimpleMarkdown('<p>watch <a href="https://t.me/x/1022">on tg</a></p>', {
+      openLinksInNewTab: true,
+    })
     expect(result).toContain('<a href="https://t.me/x/1022" target="_blank" rel="noopener noreferrer">')
   })
 
@@ -84,7 +90,9 @@ describe('renderSimpleMarkdown', () => {
   })
 
   it('leaves existing target attributes untouched', () => {
-    const result = renderSimpleMarkdown('<a href="https://example.com" target="_self">x</a>', { openLinksInNewTab: true })
+    const result = renderSimpleMarkdown('<a href="https://example.com" target="_self">x</a>', {
+      openLinksInNewTab: true,
+    })
     expect(result).toBe('<a href="https://example.com" target="_self">x</a>')
   })
 

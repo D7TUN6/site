@@ -136,7 +136,10 @@ export class BitcrusherProcessor {
         }
       } else if (this.bitcrusherNode) {
         // Already have worklet – ensure params are synced
-        this.bitcrusherNode.port.postMessage({ reduction: this._decimatorState.reduction, bits: this._decimatorState.bits })
+        this.bitcrusherNode.port.postMessage({
+          reduction: this._decimatorState.reduction,
+          bits: this._decimatorState.bits,
+        })
       }
     } catch {
       console.warn('AudioWorklet not available — will use ScriptProcessorNode')
@@ -147,7 +150,7 @@ export class BitcrusherProcessor {
           this.bcScriptProcessor = fallback
           this.bcScriptGate.connect(fallback)
           fallback.connect(this.bcDecimatorSum)
-          this._activeDecimator = (fallback === this.bitcrusherNode) ? 'worklet' : 'script'
+          this._activeDecimator = fallback === this.bitcrusherNode ? 'worklet' : 'script'
         }
       }
     }
@@ -219,9 +222,15 @@ export class BitcrusherProcessor {
 
   collectNodes(target: Set<object>): void {
     const nodes: (AudioNode | null)[] = [
-      this.bcInput, this.bcBypass, this.bcWaveShaper,
-      this.bcDirectGate, this.bcScriptGate, this.bcDecimatorSum,
-      this.bcOutput, this.bcScriptProcessor, this.bitcrusherNode,
+      this.bcInput,
+      this.bcBypass,
+      this.bcWaveShaper,
+      this.bcDirectGate,
+      this.bcScriptGate,
+      this.bcDecimatorSum,
+      this.bcOutput,
+      this.bcScriptProcessor,
+      this.bitcrusherNode,
     ]
     for (const n of nodes) {
       if (n) target.add(n)
@@ -229,4 +238,7 @@ export class BitcrusherProcessor {
   }
 }
 
-registerPlugin('bitcrusher', BitcrusherProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin)
+registerPlugin(
+  'bitcrusher',
+  BitcrusherProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+)

@@ -1,121 +1,91 @@
-import { Elysia } from 'elysia'
-import type { DatabaseSync } from '../lib/sqlite.js'
+import express from 'express'
+import type { DatabaseSync } from 'node:sqlite'
 import { requireUser } from '../middleware/require-auth.js'
-import { createSessionPlugin } from '../middleware/session.js'
 
 const validtypes = new Set(['artist_registration', 'release', 'media_photo', 'media_video', 'shop_product'])
 
-export function createSubmissionsRouter({ db }: { db: DatabaseSync }) {
-  return new Elysia({ prefix: '/api/submissions' })
-    .use(createSessionPlugin({ db }))
+export function createsubmissionsrouter({ db }: { db: DatabaseSync }) {
+  const router = express.Router()
 
-    .post('/', ({ body, set, user }) => {
-      try {
-        const b = (body || {}) as Record<string, unknown>
-        const type = typeof b.type === 'string' ? b.type : ''
-        if (!validtypes.has(type)) {
-          set.status = 400
-          return { error: 'invalid submission type' }
+  router.post('/', requireUser, (req, res) => {
+    try {
+      const type = typeof req.body?.type === 'string' ? req.body.type : ''
+      if (!validtypes.has(type)) return res.status(400).json({ error: 'invalid submission type' })
+
+      const data = typeof req.body?.data === 'object' && req.body?.data !== null ? req.body.data : {}
+      const now = Date.now()
+
+      const result = db.prepare(
+        "insert into submissions (user_id, type, status, data, feedback, created_at) values (?, ?, 'pending', ?, '', ?)"
+      ).run(req.user!.id, type, JSON.stringify(data), now)
+
+      return res.status(201).json({ ok: true, id: Number(result.lastInsertRowid) })
+    } catch (err) {
+      console.error('submissions create failed', err)
+      return res.status(500).json({ error: 'failed to create submission' })
+    }
+  })
+
+  router.get('/:id', requireUser, (req, res) => {
+    try {
+      const id = Number(req.params.id)
+      if (!Number.isFinite(id)) return res.status(400).json({ error: 'invalid id' })
+
+      const row = db.prepare(
+        "select id, user_id, type, status, data, feedback, scheduled_at, created_at from submissions where id = ?"
+      ).get(id) as { id: number; user_id: number; type: string; status: string; data: string; feedback: string; scheduled_at: number | null; created_at: number } | undefined
+
+      if (!row) return res.status(404).json({ error: 'not found' })
+      if (row.user_id !== req.user!.id) return res.status(403).json({ error: 'forbidden' })
+
+      let parsed: unknown
+      try { parsed = JSON.parse(row.data) } catch { parsed = {} }
+
+      return res.json({
+        ok: true,
+        submission: {
+          id: row.id,
+          type: row.type,
+          status: row.status,
+          data: parsed,
+          feedback: row.feedback,
+          scheduledAt: row.scheduled_at,
+          createdAt: row.created_at,
         }
+      })
+    } catch (err) {
+      console.error('submissions get failed', err)
+      return res.status(500).json({ error: 'failed to get submission' })
+    }
+  })
 
-        const data = typeof b.data === 'object' && b.data !== null ? b.data : {}
-        const now = Date.now()
+  router.put('/:id', requireUser, (req, res) => {
+    try {
+      const id = Number(req.params.id)
+      if (!Number.isFinite(id)) return res.status(400).json({ error: 'invalid id' })
 
-        const result = db.prepare(
-          "insert into submissions (user_id, type, status, data, feedback, created_at) values (?, ?, 'pending', ?, '', ?)"
-        ).run(user!.id, type, JSON.stringify(data), now)
+      const row = db.prepare(
+        "select id, user_id, type, status from submissions where id = ?"
+      ).get(id) as { id: number; user_id: number; type: string; status: string } | undefined
 
-        set.status = 201
-        return { ok: true, id: Number(result.lastInsertRowid) }
-      } catch (err) {
-        console.error('submissions create failed', err)
-        set.status = 500
-        return { error: 'failed to create submission' }
-      }
-    }, { beforeHandle: requireUser })
+      if (!row) return res.status(404).json({ error: 'not found' })
+      if (row.user_id !== req.user!.id) return res.status(403).json({ error: 'forbidden' })
+      if (row.status !== 'rejected') return res.status(400).json({ error: 'can only update rejected submissions' })
 
-    .get('/:id', ({ params, set, user }) => {
-      try {
-        const id = Number(params.id)
-        if (!Number.isFinite(id)) {
-          set.status = 400
-          return { error: 'invalid id' }
-        }
+      const type = typeof req.body?.type === 'string' ? req.body.type : row.status
+      const data = typeof req.body?.data === 'object' && req.body?.data !== null ? req.body.data : {}
+      const now = Date.now()
 
-        const row = db.prepare(
-          "select id, user_id, type, status, data, feedback, scheduled_at, created_at from submissions where id = ?"
-        ).get(id) as { id: number; user_id: number; type: string; status: string; data: string; feedback: string; scheduled_at: number | null; created_at: number } | undefined
+      db.prepare(
+        "update submissions set type = ?, data = ?, status = 'pending', feedback = '', created_at = ? where id = ?"
+      ).run(type, JSON.stringify(data), now, id)
 
-        if (!row) {
-          set.status = 404
-          return { error: 'not found' }
-        }
-        if (row.user_id !== user!.id) {
-          set.status = 403
-          return { error: 'forbidden' }
-        }
+      return res.json({ ok: true })
+    } catch (err) {
+      console.error('submissions update failed', err)
+      return res.status(500).json({ error: 'failed to update submission' })
+    }
+  })
 
-        let parsed: unknown
-        try { parsed = JSON.parse(row.data) } catch { parsed = {} }
-
-        return {
-          ok: true,
-          submission: {
-            id: row.id,
-            type: row.type,
-            status: row.status,
-            data: parsed,
-            feedback: row.feedback,
-            scheduledAt: row.scheduled_at,
-            createdAt: row.created_at,
-          },
-        }
-      } catch (err) {
-        console.error('submissions get failed', err)
-        set.status = 500
-        return { error: 'failed to get submission' }
-      }
-    }, { beforeHandle: requireUser })
-
-    .put('/:id', ({ params, body, set, user }) => {
-      try {
-        const id = Number(params.id)
-        if (!Number.isFinite(id)) {
-          set.status = 400
-          return { error: 'invalid id' }
-        }
-
-        const row = db.prepare(
-          "select id, user_id, type, status from submissions where id = ?"
-        ).get(id) as { id: number; user_id: number; type: string; status: string } | undefined
-
-        if (!row) {
-          set.status = 404
-          return { error: 'not found' }
-        }
-        if (row.user_id !== user!.id) {
-          set.status = 403
-          return { error: 'forbidden' }
-        }
-        if (row.status !== 'rejected') {
-          set.status = 400
-          return { error: 'can only update rejected submissions' }
-        }
-
-        const b = (body || {}) as Record<string, unknown>
-        const type = typeof b.type === 'string' ? b.type : row.status
-        const data = typeof b.data === 'object' && b.data !== null ? b.data : {}
-        const now = Date.now()
-
-        db.prepare(
-          "update submissions set type = ?, data = ?, status = 'pending', feedback = '', created_at = ? where id = ?"
-        ).run(type, JSON.stringify(data), now, id)
-
-        return { ok: true }
-      } catch (err) {
-        console.error('submissions update failed', err)
-        set.status = 500
-        return { error: 'failed to update submission' }
-      }
-    }, { beforeHandle: requireUser })
+  return router
 }

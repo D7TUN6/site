@@ -7,9 +7,15 @@ import type { GlobalPlayerQueue } from '../types.js'
 
 function syncOrderPosition(state: PlayerStateManager, _engine: PlayerEngine) {
   if (!state.state.queue) return
-  if (!state.state.shuffleEnabled) { state.updateField('orderPos', state.state.currentIndex); return }
+  if (!state.state.shuffleEnabled) {
+    state.updateField('orderPos', state.state.currentIndex)
+    return
+  }
   const existingPos = state.state.playOrder.indexOf(state.state.currentIndex)
-  if (existingPos >= 0) { state.updateField('orderPos', existingPos); return }
+  if (existingPos >= 0) {
+    state.updateField('orderPos', existingPos)
+    return
+  }
   const order = buildShuffledOrder(state.state.queue.tracks.length, state.state.currentIndex)
   state.updateField('playOrder', order)
   state.updateField('orderPos', 0)
@@ -74,12 +80,10 @@ export function setQueue(state: PlayerStateManager, engine: PlayerEngine, nextQu
   if (prev && prev.queueKey === nextQueue.queueKey && queueSignature(prev) === queueSignature(nextQueue)) return
   // Same release but changed availability (e.g. pre-order flags flipped):
   // replace the stale queue and carry the current track over when still available.
-  const prevTrackIndex = prev && prev.queueKey === nextQueue.queueKey
-    ? prev.tracks[state.state.currentIndex]?.index
-    : undefined
-  const preservedPos = typeof prevTrackIndex === 'number'
-    ? nextQueue.tracks.findIndex((t) => t.index === prevTrackIndex)
-    : -1
+  const prevTrackIndex =
+    prev && prev.queueKey === nextQueue.queueKey ? prev.tracks[state.state.currentIndex]?.index : undefined
+  const preservedPos =
+    typeof prevTrackIndex === 'number' ? nextQueue.tracks.findIndex((t) => t.index === prevTrackIndex) : -1
 
   engine.pause()
   engine.hlsManager.destroy()
@@ -131,7 +135,8 @@ export function prevTrack(state: PlayerStateManager, engine: PlayerEngine) {
   }
   const prevPos = state.state.orderPos - 1
   if (prevPos >= 0) return loadByOrderPos(state, engine, prevPos, true)
-  if (state.state.repeatMode === 'all') return loadByOrderPos(state, engine, Math.max(0, state.state.playOrder.length - 1), true)
+  if (state.state.repeatMode === 'all')
+    return loadByOrderPos(state, engine, Math.max(0, state.state.playOrder.length - 1), true)
   engine.audioEngineManager.streamOffset = 0
   a.currentTime = 0
 }
@@ -143,7 +148,7 @@ export function seekByRatio(state: PlayerStateManager, engine: PlayerEngine, rat
   const track = state.state.queue?.tracks[state.state.currentIndex]
   const slug = state.state.queue?.queueKey
   const quality = getAudioEngine().state.quality
-  if (slug && track && quality !== 'medium' && quality !== 'superb') {
+  if (slug && track && quality !== 'superb') {
     engine.seekByQualityStream(slug, track, ratio, length, state.state.playing)
     state.setCurrentTime(engine.audioEngineManager.streamOffset)
     return

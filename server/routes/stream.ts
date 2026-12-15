@@ -1,9 +1,8 @@
-import { Readable } from 'node:stream'
+import { Router } from 'express'
+import { createReadStream, existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
-import { Elysia } from 'elysia'
-import { acquireFfmpegSlot, releaseFfmpegSlot } from '../lib/media/ffmpeg-pool.js'
 
 type Quality = 'extreme_lobit' | 'low' | 'medium' | 'high' | 'superb'
 
@@ -16,87 +15,119 @@ const QUALITIES: Record<Quality, { codec: string; bitrate: string | null; channe
 }
 
 export function createStreamRouter(manifestPath: string, publicDir: string) {
+  const router = Router()
   let manifest: { releases: Array<{ slug: string; sourceDirName: string; tracks: Array<{ index: number; title: string; sourceUrl: string | null }> }> } | null = null
-  let manifestMtimeMs = 0
+  let manifestMtimeMs = -1
 
-  async function loadManifest(): Promise<NonNullable<typeof manifest>> {
-    // Reload whenever the manifest file changes on disk (uploads/reorders
-    // rewrite it); otherwise tracks would 404 until the next server restart.
-    const mtime = await stat(manifestPath).then((s) => s.mtimeMs).catch(() => 0)
-    if (!manifest || mtime !== manifestMtimeMs) {
-      const raw = await readFile(manifestPath, 'utf-8')
-      manifest = JSON.parse(raw)
-      manifestMtimeMs = mtime
+  // Rebuilds rewrite the manifest in place. Cache it, but re-read whenever the
+  // file changes so a newly created/edited release is streamable without a
+  // process restart.
+  async function loadManifest(): Promise<typeof manifest> {
+    try {
+      const info = await stat(manifestPath)
+      if (!manifest || info.mtimeMs !== manifestMtimeMs) {
+        const raw = await readFile(manifestPath, 'utf-8')
+        manifest = JSON.parse(raw)
+        manifestMtimeMs = info.mtimeMs
+      }
+    } catch (err) {
+      console.error('Failed to load release manifest for streaming:', err)
     }
-    return manifest!
+    return manifest
   }
 
-  return new Elysia({ prefix: '/api' })
-    .get('/stream/:trackId', async ({ params, query, request, set }) => {
-      const trackId = params.trackId
-      const qualityParam = (typeof query.quality === 'string' ? query.quality : 'medium') as Quality
+  router.get('/stream/:trackId', async (req, res) => {
+    try {
+      const { trackId } = req.params
+      const qualityParam = (req.query.quality as string || 'medium') as Quality
 
       if (!QUALITIES[qualityParam]) {
-        set.status = 400
-        return { error: `Invalid quality. Use: ${Object.keys(QUALITIES).join(', ')}` }
+        res.status(400).json({ error: `Invalid quality. Use: ${Object.keys(QUALITIES).join(', ')}` })
+        return
       }
 
       const parts = trackId.split('::')
       if (parts.length !== 2) {
-        set.status = 400
-        return { error: 'Invalid trackId format. Use {slug}::{index}' }
+        res.status(400).json({ error: 'Invalid trackId format. Use {slug}::{index}' })
+        return
       }
 
       const [slug, indexStr] = parts
       const index = Number(indexStr)
       if (!Number.isInteger(index) || index < 1) {
-        set.status = 400
-        return { error: 'Invalid track index' }
+        res.status(400).json({ error: 'Invalid track index' })
+        return
       }
 
       const m = await loadManifest()
+      if (!m) { res.status(500).json({ error: 'Failed to load manifest' }); return }
       const release = m.releases.find(r => r.slug === slug)
       if (!release) {
-        set.status = 404
-        return { error: 'Release not found' }
+        res.status(404).json({ error: 'Release not found' })
+        return
       }
 
       const track = release.tracks.find(t => t.index === index)
       if (!track || !track.sourceUrl) {
-        set.status = 404
-        return { error: 'Track not found or no source file' }
+        res.status(404).json({ error: 'Track not found or no source file' })
+        return
       }
 
-      const sourcePath = path.resolve(path.join(publicDir, track.sourceUrl.replace(/^\//, '')))
-      if (!sourcePath.startsWith(path.resolve(publicDir) + path.sep)) {
-        set.status = 403
-        return { error: 'Forbidden' }
-      }
-      try {
-        await stat(sourcePath)
-      } catch {
-        set.status = 404
-        return { error: 'Source file not found on disk' }
+      const sourcePath = path.join(publicDir, track.sourceUrl.replace(/^\//, ''))
+      if (!existsSync(sourcePath)) {
+        res.status(404).json({ error: 'Source file not found on disk' })
+        return
       }
 
       const quality = QUALITIES[qualityParam]
-
-      const disposition = `inline; filename="${track.title}.${quality.ext}"`
+      const requestedStart = Number(req.query.start)
+      const start = Number.isFinite(requestedStart) && requestedStart > 0 ? requestedStart : 0
 
       if (qualityParam === 'superb') {
-        // Bun.file responses handle Range requests automatically.
-        set.headers['content-type'] = quality.mime
-        set.headers['content-disposition'] = disposition
-        set.headers['accept-ranges'] = 'bytes'
-        return new Response(Bun.file(sourcePath))
+        const fileInfo = await stat(sourcePath)
+        res.set('Content-Type', quality.mime)
+        res.set('Content-Disposition', `inline; filename="${track.title}.${quality.ext}"`)
+        res.set('Accept-Ranges', 'bytes')
+
+        const rangeHeader = req.headers.range
+        const rangeMatch = rangeHeader ? /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim()) : null
+        if (rangeMatch && (rangeMatch[1] || rangeMatch[2])) {
+          let start: number
+          let end: number
+          if (rangeMatch[1] === '') {
+            start = Math.max(fileInfo.size - Number(rangeMatch[2]), 0)
+            end = fileInfo.size - 1
+          } else {
+            start = Number(rangeMatch[1])
+            end = rangeMatch[2] ? Number(rangeMatch[2]) : fileInfo.size - 1
+          }
+          if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= fileInfo.size) {
+            res.status(416).set('Content-Range', `bytes */${fileInfo.size}`).end()
+            return
+          }
+          end = Math.min(end, fileInfo.size - 1)
+          res.status(206)
+          res.set('Content-Range', `bytes ${start}-${end}/${fileInfo.size}`)
+          res.set('Content-Length', String(end - start + 1))
+          const stream = createReadStream(sourcePath, { start, end })
+          stream.pipe(res)
+          stream.on('error', () => { if (!res.headersSent) res.status(500).end() })
+          return
+        }
+
+        res.set('Content-Length', String(fileInfo.size))
+        const stream = createReadStream(sourcePath)
+        stream.pipe(res)
+        stream.on('error', () => { if (!res.headersSent) res.status(500).end() })
+        return
       }
 
-      set.headers['content-type'] = quality.mime
-      set.headers['content-disposition'] = disposition
+      res.set('Content-Type', quality.mime)
+      res.set('Content-Disposition', `inline; filename="${track.title}.${quality.ext}"`)
 
       const ffArgs = [
         '-y',
-        ...(query.start != null && query.start !== '' ? ['-ss', String(Number(query.start) || 0)] : []),
+        ...(start > 0 ? ['-ss', String(start)] : []),
         '-i', sourcePath,
         '-map', '0:a:0',
         '-c:a', quality.codec,
@@ -107,25 +138,30 @@ export function createStreamRouter(manifestPath: string, publicDir: string) {
         'pipe:1',
       ]
 
-      await acquireFfmpegSlot()
       const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...ffArgs], { stdio: ['ignore', 'pipe', 'pipe'] })
 
-      const stdoutWeb = Readable.toWeb(ff.stdout) as unknown as ReadableStream<Uint8Array>
+      ff.stdout.pipe(res)
 
-      let slotReleased = false
-      ff.on('error', () => {
-        if (!slotReleased) { slotReleased = true; releaseFfmpegSlot() }
+      let stderr = ''
+      ff.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString() })
+
+      ff.on('error', (err) => {
+        if (!res.headersSent) res.status(500).json({ error: 'FFmpeg error', detail: err.message })
       })
-      ff.on('close', () => {
-        if (!slotReleased) { slotReleased = true; releaseFfmpegSlot() }
-      })
-      request.signal.addEventListener('abort', () => {
-        if (!ff.killed && ff.exitCode === null) {
-          ff.kill('SIGTERM')
+
+      ff.on('close', (code) => {
+        if (code !== 0 && !res.headersSent) {
+          res.status(500).json({ error: 'FFmpeg failed', code, detail: stderr })
         }
       })
 
-      set.headers['content-type'] = quality.mime
-      return new Response(stdoutWeb)
-    })
+      req.on('close', () => {
+        ff.kill('SIGTERM')
+      })
+    } catch (err) {
+      if (!res.headersSent) res.status(500).json({ error: err instanceof Error ? err.message : 'Internal error' })
+    }
+  })
+
+  return router
 }

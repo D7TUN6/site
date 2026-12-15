@@ -38,10 +38,11 @@ export function PlayheadShip(props: PlayheadShipProps) {
       return
     }
     const from = current && current !== 'none' ? current : NEUTRAL
-    idle = spriteRef.animate(
-      [{ transform: from }, { transform: NEUTRAL }],
-      { duration: 200, easing: 'ease-in-out', fill: 'forwards' },
-    )
+    idle = spriteRef.animate([{ transform: from }, { transform: NEUTRAL }], {
+      duration: 200,
+      easing: 'ease-in-out',
+      fill: 'forwards',
+    })
   }
 
   function runCycle() {
@@ -85,12 +86,7 @@ export function PlayheadShip(props: PlayheadShipProps) {
   }
 
   return (
-    <span
-      ref={rootRef}
-      class="now-playing-head"
-      style={{ transform: `translateX(${offsetX()}px)` }}
-      aria-hidden="true"
-    >
+    <span ref={rootRef} class="now-playing-head" style={{ transform: `translateX(${offsetX()}px)` }} aria-hidden="true">
       <span ref={spriteRef} class="now-playing-head-sprite">
         <img src="/media/image/logos/head.png" alt="" width="48" height="32" draggable={false} />
       </span>

@@ -1,6 +1,12 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
 import type { Lang } from '@/types/content'
-import { fetchSpecial, subscribeSpecial, type LocalizedSpecial, type LocalizedThanksCard, type WebringSite } from '@/lib/special'
+import {
+  fetchSpecial,
+  subscribeSpecial,
+  type LocalizedSpecial,
+  type LocalizedThanksCard,
+  type WebringSite,
+} from '@/lib/special'
 
 function copyFor(lang: Lang) {
   return lang === 'ru'
@@ -46,14 +52,19 @@ function ThanksCardInner(props: { card: LocalizedThanksCard }) {
   return (
     <>
       <div class="special-thanks-avatar">
-        <Show when={props.card.avatar} fallback={<span class="special-avatar-fallback">{props.card.name.slice(0, 1).toUpperCase()}</span>}>
+        <Show
+          when={props.card.avatar}
+          fallback={<span class="special-avatar-fallback">{props.card.name.slice(0, 1).toUpperCase()}</span>}
+        >
           <img src={props.card.avatar} alt={props.card.name} width="72" height="72" loading="lazy" />
         </Show>
       </div>
       <div class="special-thanks-body">
         <div class="special-thanks-head">
           <span class="special-thanks-name">{props.card.name}</span>
-          <Show when={props.card.role}><span class="special-thanks-role">{props.card.role}</span></Show>
+          <Show when={props.card.role}>
+            <span class="special-thanks-role">{props.card.role}</span>
+          </Show>
         </div>
         <p class="special-thanks-text">{props.card.text}</p>
       </div>
@@ -65,9 +76,19 @@ function ThanksCardEntry(props: { card: LocalizedThanksCard }) {
   return (
     <Show
       when={props.card.url}
-      fallback={<div class="special-thanks-card"><ThanksCardInner card={props.card} /></div>}
+      fallback={
+        <div class="special-thanks-card">
+          <ThanksCardInner card={props.card} />
+        </div>
+      }
     >
-      <a class="special-thanks-card special-thanks-link" href={props.card.url} target="_blank" rel="noopener noreferrer" title={props.card.url}>
+      <a
+        class="special-thanks-card special-thanks-link"
+        href={props.card.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={props.card.url}
+      >
         <ThanksCardInner card={props.card} />
       </a>
     </Show>
@@ -87,10 +108,23 @@ export function SpecialPage(props: { lang: Lang }) {
     setSpecial(null)
     setFailed(false)
     fetchSpecial(lang)
-      .then((data) => { if (!cancelled) { setSpecial(data); setFailed(false) } })
-      .catch(() => { if (!cancelled) setFailed(true) })
-    const unsubscribe = subscribeSpecial(lang, (data) => { setSpecial(data); setFailed(false) })
-    onCleanup(() => { cancelled = true; unsubscribe() })
+      .then((data) => {
+        if (!cancelled) {
+          setSpecial(data)
+          setFailed(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    const unsubscribe = subscribeSpecial(lang, (data) => {
+      setSpecial(data)
+      setFailed(false)
+    })
+    onCleanup(() => {
+      cancelled = true
+      unsubscribe()
+    })
   })
 
   const webring = () => special()?.webring ?? []
@@ -129,8 +163,15 @@ export function SpecialPage(props: { lang: Lang }) {
 
   return (
     <article class="special-page">
+      <h1 class="sr-only">{props.lang === 'ru' ? 'особое' : 'special'}</h1>
       <Show when={special()} fallback={<p class="special-status">{failed() ? c().error : c().loading}</p>}>
-        <a class="special-section special-profile special-profile-link" href={PROFILE_URL} target="_blank" rel="noopener noreferrer" aria-label="d7tun6">
+        <a
+          class="special-section special-profile special-profile-link"
+          href={PROFILE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="d7tun6"
+        >
           <div class="special-profile-avatar">
             <img src="/media/image/people/d7tun6.webp?v=2" alt="d7tun6" width="160" height="160" loading="lazy" />
           </div>
@@ -145,9 +186,7 @@ export function SpecialPage(props: { lang: Lang }) {
           <h2 class="special-title">[ {c().thanksTitle} ]</h2>
           <Show when={special()!.thanks.length > 0} fallback={<p class="special-status">{c().thanksEmpty}</p>}>
             <div class="special-thanks">
-              <For each={special()!.thanks}>
-                {(card) => <ThanksCardEntry card={card} />}
-              </For>
+              <For each={special()!.thanks}>{(card) => <ThanksCardEntry card={card} />}</For>
             </div>
           </Show>
         </section>
@@ -172,11 +211,15 @@ export function SpecialPage(props: { lang: Lang }) {
           <h2 class="special-title">[ {c().webringTitle} ]</h2>
           <Show when={webring().length > 0} fallback={<p class="special-status">{c().webringEmpty}</p>}>
             <div class="special-webring-nav">
-              <button type="button" class="shop-btn shop-btn-secondary" onClick={() => step(-1)}>← {c().prev}</button>
+              <button type="button" class="shop-btn shop-btn-secondary" onClick={() => step(-1)}>
+                ← {c().prev}
+              </button>
               <button type="button" class="shop-btn special-webring-current" onClick={randomSite}>
                 {currentSite()?.name ?? c().random}
               </button>
-              <button type="button" class="shop-btn shop-btn-secondary" onClick={() => step(1)}>{c().next} →</button>
+              <button type="button" class="shop-btn shop-btn-secondary" onClick={() => step(1)}>
+                {c().next} →
+              </button>
             </div>
             <p class="special-webring-hint">{c().webringHint}</p>
             <div class="special-webring-list">
@@ -185,8 +228,11 @@ export function SpecialPage(props: { lang: Lang }) {
                   <button
                     type="button"
                     class={`special-webring-item${index() === ringIndex() ? ' is-active' : ''}`}
-                    onClick={() => { setRingIndex(index()); openSite(site) }}
-                    title={site.owner ? `${site.name} — ${site.owner}` : site.name}
+                    onClick={() => {
+                      setRingIndex(index())
+                      openSite(site)
+                    }}
+                    title={site.owner ? `${site.name} // ${site.owner}` : site.name}
                   >
                     <Show when={site.badge}>
                       <img src={site.badge} alt={site.name} width="88" height="31" loading="lazy" />

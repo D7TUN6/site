@@ -40,6 +40,7 @@ export function applyTier(tier: DeviceTier): void {
 }
 
 export function getDeviceTier(): DeviceTier {
+  if (typeof document === 'undefined') return 3
   const cls = document.documentElement.className
   const match = /(?:^|\s)tier-([0-4])(?:\s|$)/.exec(cls)
   return match ? (Number(match[1]) as DeviceTier) : detectDeviceTier()

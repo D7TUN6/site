@@ -1,28 +1,28 @@
 .account {
   display: grid;
-  gap: 11px;
+  gap: var(--space-11);
   max-width: 980px;
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 .account-head {
   align-items: center;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
   justify-content: space-between;
-  padding: 13px;
+  padding: var(--space-13);
 }
 
 .account-email {
   color: var(--text-color);
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: var(--font-size-095);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -30,30 +30,30 @@
 .account-artist {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
-  padding: 13px;
+  padding: var(--space-13);
 }
 
 .account-artist h2 {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--font-size-12);
   font-weight: 900;
   letter-spacing: 0.12em;
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8);
   text-transform: uppercase;
 }
 
 .account-artist-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .account-artist-name {
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: var(--font-size-095);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   display: inline-flex;
@@ -63,12 +63,12 @@
 .account-support {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   display: grid;
-  gap: 8px;
-  padding: 13px;
+  gap: var(--space-8);
+  padding: var(--space-13);
 }
 
 .account-support-header {
@@ -76,12 +76,12 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .account-support h2 {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--font-size-12);
   font-weight: 900;
   letter-spacing: 0.12em;
   margin: 0;
@@ -90,12 +90,12 @@
 
 .support-form {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .support-ticket-list {
   display: grid;
-  gap: 5px;
+  gap: var(--space-5);
 }
 
 .support-ticket-card {
@@ -103,8 +103,8 @@
   border: 1px solid var(--ui-border);
   cursor: var(--cursor-link-select);
   display: grid;
-  gap: 3px;
-  padding: 8px 10px;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-10);
 }
 
 .support-ticket-card:hover {
@@ -113,16 +113,14 @@
   color: var(--invert-text);
 }
 
-.form-textarea {
-  resize: vertical;
+.account .form-textarea {
   min-height: 64px;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
 }
 
 .support-ticket-message {
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: var(--font-size-09);
   letter-spacing: 0.04em;
   line-height: 1.45;
   margin: 0;
@@ -133,29 +131,29 @@
   background: var(--ui-surface-dim);
   border: 1px solid var(--ui-border);
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   letter-spacing: 0.04em;
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-8);
 }
 
 .support-edit-form {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .account-orders h2,
 .account-order h2 {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--font-size-12);
   font-weight: 900;
   letter-spacing: 0.12em;
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8);
   text-transform: uppercase;
 }
 
 .order-list {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .order-card {
@@ -164,11 +162,11 @@
   color: var(--text-color);
   cursor: var(--cursor-link-select);
   display: grid;
-  gap: 5px;
-  padding: 8px 10px;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-10);
   text-align: left;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
 }
 
@@ -188,14 +186,14 @@
 .order-card-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
   justify-content: space-between;
 }
 
 .order-status {
   color: currentColor;
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -203,11 +201,11 @@
 .order-card-meta {
   color: currentColor;
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   letter-spacing: 0.04em;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
   justify-content: space-between;
   opacity: 0.72;
 }
@@ -215,133 +213,132 @@
 .order-details {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   display: grid;
-  gap: 8px;
-  padding: 13px;
+  gap: var(--space-8);
+  padding: var(--space-13);
 }
 
 .order-details-row {
   display: grid;
-  gap: 5px;
+  gap: var(--space-5);
 }
 
 .order-details-value {
   color: var(--text-color);
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: var(--font-size-095);
   letter-spacing: 0.04em;
 }
 
 .order-items,
 .order-events {
   margin: 0;
-  padding-left: 14px;
+  padding-left: var(--space-14);
 }
 
 .order-items li,
 .order-events li {
   color: var(--text-color);
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: var(--font-size-09);
   letter-spacing: 0.04em;
   line-height: 1.45;
-  margin: 3px 0;
+  margin: var(--space-3) 0;
 }
 
 .auth {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
   max-width: 540px;
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 .auth-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .auth-tabs .shop-btn.is-active {
   background: var(--ui-surface);
   border-color: var(--ui-border-strong);
   color: var(--text-color);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
 }
 
 :root[data-theme="light"] .auth-tabs .shop-btn.is-active {
-  background: rgba(248, 248, 250, 0.94);
+  background: rgba(var(--color-paper-soft-rgb), 0.94);
   color: var(--text-color);
 }
 
 :root[data-theme="light"] .auth-tabs .shop-btn-secondary {
-  background: rgba(0, 0, 0, 0.12);
-  border-color: rgba(0, 0, 0, 0.32);
-  color: rgba(10, 10, 14, 0.78);
+  background: rgba(var(--color-black-rgb), 0.12);
+  border-color: rgba(var(--color-black-rgb), 0.32);
+  color: rgba(var(--color-ink-rgb), 0.78);
   box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.42),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.16);
+    inset 1px 1px 0 rgba(var(--color-white-rgb), 0.42),
+    inset -1px -1px 0 rgba(var(--color-black-rgb), 0.16);
 }
 
 .auth-form {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   display: grid;
-  gap: 10px;
-  padding: 13px;
+  gap: var(--space-10);
+  padding: var(--space-13);
 }
 
 .auth-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .auth-code {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .admin {
   display: grid;
-  gap: 11px;
+  gap: var(--space-11);
   max-width: 980px;
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 .admin-orders {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .admin-order-card {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   display: grid;
-  gap: 8px;
-  padding: 13px;
+  gap: var(--space-8);
+  padding: var(--space-13);
 }
 
 .admin-order-edit {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
   grid-template-columns: 1fr 1fr;
 }
 
 .admin-order-edit .form-field-full {
   grid-column: 1 / -1;
 }
-
 
 .admin > h1,
 main.content > h1 {
@@ -359,41 +356,18 @@ main.content > h1 {
   white-space: nowrap;
 }
 
-.shop-btn-danger {
-  background: rgba(220, 38, 38, 0.14) !important;
-  border-color: rgba(220, 38, 38, 0.42) !important;
-  color: rgb(248, 113, 113) !important;
-  box-shadow:
-    inset 1px 1px 0 rgba(252, 165, 165, 0.12),
-    inset -1px -1px 0 rgba(127, 29, 29, 0.24) !important;
-}
-
-.shop-btn-danger:hover,
-.shop-btn-danger:focus-visible {
-  background: rgba(220, 38, 38, 0.22) !important;
-  border-color: rgba(220, 38, 38, 0.62) !important;
-  color: rgb(252, 165, 165) !important;
-}
-
-.shop-btn-danger:active {
-  background: rgba(220, 38, 38, 0.32) !important;
-  box-shadow:
-    inset 1px 1px 2px rgba(127, 29, 29, 0.42),
-    inset -1px -1px 0 rgba(252, 165, 165, 0.08) !important;
-}
-
 .cover-preview-container {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: flex-start;
-  margin: 6px 0;
+  margin: var(--space-6) 0;
 }
 
 .cover-preview {
   width: 192px;
   height: 192px;
   border: 1px solid var(--ui-border);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   display: block;
   object-fit: cover;
 }
@@ -407,7 +381,7 @@ main.content > h1 {
   align-items: center;
   justify-content: center;
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.5;
@@ -422,16 +396,16 @@ main.content > h1 {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 5px;
+  gap: var(--space-5);
 }
 
 .file-upload-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
-  padding: 5px 8px;
+  padding: var(--space-5) var(--space-8);
   cursor: move;
 }
 
@@ -442,7 +416,7 @@ main.content > h1 {
 
 .file-upload-drag-handle {
   font-family: var(--font-mono);
-  font-size: 1.1rem;
+  font-size: var(--font-size-11);
   color: var(--text-color);
   opacity: 0.5;
   cursor: grab;
@@ -459,10 +433,10 @@ main.content > h1 {
   border: none;
   color: var(--text-color);
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: var(--font-size-09);
   letter-spacing: 0.04em;
   outline: none;
-  padding: 3px 0;
+  padding: var(--space-3) 0;
 }
 
 .file-upload-item-input::placeholder {
@@ -473,10 +447,10 @@ main.content > h1 {
 .file-upload-remove-btn {
   background: transparent;
   border: none;
-  color: rgb(248, 113, 113);
+  color: rgba(var(--color-danger-light-rgb), 1);
   cursor: var(--cursor-link-select);
-  font-size: 1.1rem;
-  padding: 2px 5px;
+  font-size: var(--font-size-11);
+  padding: var(--space-2) var(--space-5);
   opacity: 0.7;
   transition: opacity 0.15s;
 }
@@ -489,55 +463,14 @@ main.content > h1 {
 
 .release-track-actions {
   display: flex;
-  gap: 3px;
+  gap: var(--space-3);
   align-items: center;
 }
 
 .release-track-actions .shop-btn {
-  padding: 2px 5px;
-  font-size: 0.75rem;
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--font-size-075);
   min-width: auto;
-}
-
-.confirm-overlay {
-  align-items: center;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  inset: 0;
-  justify-content: center;
-  position: fixed;
-  z-index: 2000;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-.confirm-dialog {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  min-width: 256px;
-  padding: 16px;
-}
-
-.confirm-text {
-  color: var(--text-color);
-  font-family: var(--font-ui);
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  margin: 0;
-  text-align: center;
-}
-
-.confirm-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
 }
 
 /* ── Lo-fi dropdown ── */
@@ -557,19 +490,19 @@ main.content > h1 {
 
 .lofi-dropdown-arrow {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  margin-left: 6px;
+  font-size: var(--font-size-07);
+  margin-left: var(--space-6);
   opacity: 0.6;
 }
 
 .lofi-dropdown-menu {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   left: 0;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   position: absolute;
   z-index: 500;
   width: 100%;
@@ -582,9 +515,9 @@ main.content > h1 {
   cursor: var(--cursor-link-select);
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   letter-spacing: 0.04em;
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-8);
   text-align: left;
   width: 100%;
 }
@@ -601,69 +534,32 @@ main.content > h1 {
   border-left: 3px solid var(--accent-hot);
 }
 
-.form-field {
-  display: grid;
-  gap: 3px;
+.account .form-field {
+  gap: var(--space-3);
 }
 
-.form-label {
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
+.account .form-label {
+  font-size: var(--font-size-08);
   letter-spacing: 0.1em;
   opacity: 0.7;
-  text-transform: uppercase;
-}
-
-.form-input {
-  -webkit-appearance: none;
-  appearance: none;
-  background: var(--ui-surface-2);
-  border: 1px solid var(--ui-border);
-  border-radius: 0;
-  color: var(--text-color);
-  font-family: var(--font-ui);
-  font-size: 0.9rem;
-  letter-spacing: 0.14em;
-  line-height: 1;
-  margin: 0;
-  min-height: 30px;
-  padding: 8px 10px;
-  width: 100%;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
-}
-
-select.form-input {
-  -webkit-appearance: none;
-  appearance: none;
-  background: var(--ui-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(246,246,255,0.72)'/%3E%3C/svg%3E") no-repeat right 10px center;
-  background-size: 10px 6px;
-  padding-right: 28px;
-  cursor: var(--cursor-link-select);
-}
-
-.form-input:focus {
-  border-color: var(--accent-hot);
-  outline: none;
 }
 
 /* ── lofi toggle ── */
 .lofi-toggle-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  font-family: monospace;
+  gap: var(--space-10);
+  margin-top: var(--space-8);
+  font-family: var(--font-mono);
 }
 
 .lofi-toggle-btn {
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
   color: var(--muted-color);
-  padding: 2px 6px;
+  padding: var(--space-2) var(--space-6);
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
   letter-spacing: 0.12em;
   cursor: var(--cursor-link-select);
 }
@@ -671,30 +567,18 @@ select.form-input {
 .lofi-toggle-btn[data-state="on"] {
   border-color: var(--danger-color);
   color: var(--danger-color);
-  background: rgba(255, 45, 85, 0.12);
+  background: rgba(var(--color-danger-rgb), 0.12);
 }
 
 .lofi-label {
-  font-family: monospace;
-  font-size: 0.8rem;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-08);
   letter-spacing: 0.1em;
   opacity: 0.7;
   text-transform: uppercase;
 }
 
 /* ── brute-force account input/textarea cleanup ── */
-.account input, .account textarea {
-  background: transparent !important;
-  border: 1px solid #333 !important;
-  color: #fff !important;
-  font-family: monospace !important;
-  border-radius: 0 !important;
-  outline: none !important;
-}
-
-.account input:focus, .account textarea:focus {
-  border-color: #fff !important;
-}
 
 .hidden-file-input {
   display: none !important;
@@ -703,20 +587,20 @@ select.form-input {
 /* ── tag input ── */
 .tag-input-wrap {
   display: grid;
-  gap: 3px;
+  gap: var(--space-3);
   position: relative;
 }
 .tag-input-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: var(--space-3);
   align-items: center;
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
-  padding: 4px 6px;
+  padding: var(--space-4) var(--space-6);
   min-height: 30px;
   max-width: 100%;
   box-sizing: border-box;
@@ -725,14 +609,14 @@ select.form-input {
 .tag-input-tag {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-3);
   background: rgba(var(--accent-hot-rgb), 0.14);
   border: 1px solid rgba(var(--accent-hot-rgb), 0.5);
   color: var(--accent-hot);
-  font-size: 0.75rem;
+  font-size: var(--font-size-075);
   font-weight: 700;
   letter-spacing: 0.06em;
-  padding: 2px 5px;
+  padding: var(--space-2) var(--space-5);
   text-transform: lowercase;
   white-space: nowrap;
   max-width: 100%;
@@ -744,8 +628,8 @@ select.form-input {
   border: none;
   color: inherit;
   cursor: pointer;
-  font-size: 0.85rem;
-  padding: 0 2px;
+  font-size: var(--font-size-085);
+  padding: 0 var(--space-2);
   opacity: 0.6;
   line-height: 1;
 }
@@ -759,11 +643,12 @@ select.form-input {
   border: none;
   color: var(--text-color);
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: var(--font-size-09);
   letter-spacing: 0.14em;
   line-height: 1;
+  min-height: 44px;
   outline: none;
-  padding: 2px 0;
+  padding: var(--space-2) 0;
 }
 .tag-input-field::placeholder {
   color: var(--muted-color);
@@ -771,16 +656,16 @@ select.form-input {
 }
 .tag-input-suggestions {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   background: var(--ui-surface);
   border: 1px solid var(--ui-border-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   box-sizing: border-box;
   max-height: 210px;
   overflow-y: auto;
-  padding: 3px;
+  padding: var(--space-3);
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
@@ -793,9 +678,9 @@ select.form-input {
   color: var(--text-color);
   cursor: pointer;
   font-family: var(--font-ui);
-  font-size: 0.75rem;
+  font-size: var(--font-size-075);
   letter-spacing: 0.06em;
-  padding: 4px 6px;
+  padding: var(--space-4) var(--space-6);
   text-align: left;
   text-transform: lowercase;
   transition: background var(--transition-speed);
@@ -810,7 +695,7 @@ select.form-input {
 }
 .tag-input-hint {
   font-family: var(--font-ui);
-  font-size: 0.7rem;
+  font-size: var(--font-size-07);
   color: var(--muted-color);
   opacity: 0.6;
 }

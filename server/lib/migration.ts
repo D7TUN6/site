@@ -1,14 +1,13 @@
-import type { DatabaseSync } from './sqlite.js'
+import type { DatabaseSync } from 'node:sqlite'
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
 
 const root = process.cwd()
-import { syncManifestToDb } from './manifest-sync.js'
+const manifestpath = path.join(root, 'src', 'generated', 'release-manifest.json')
 const gallerydir = path.join(root, 'public', 'media', 'gallery')
 const videodir = path.join(root, 'public', 'media', 'video')
 const shopdir = path.join(root, 'public', 'media', 'shop')
-const manifestpath = path.join(root, 'src', 'generated', 'release-manifest.json')
 
 function ismigrationrun(db: DatabaseSync, key: string): boolean {
   const row = db.prepare("select value from site_config where key = ?").get(key) as { value: string } | undefined
@@ -51,7 +50,7 @@ export async function runmigration(db: DatabaseSync) {
     if (existing) {
       artistid = existing.id
     } else {
-      const result = db.prepare("insert into artists (user_id, name, slug, bio, avatar_url, status, feedback_message, created_at) values (null, 'D7TUN6', 'd7tun6', '', '', 'approved', '', ?)").run(now)
+      const result = db.prepare("insert into artists (user_id, name, slug, bio, avatar_url, status, feedback_message, created_at) values (null, 'd7tun6', 'd7tun6', '', '', 'approved', '', ?)").run(now)
       artistid = Number(result.lastInsertRowid)
     }
 
@@ -90,7 +89,7 @@ export async function runmigration(db: DatabaseSync) {
 
     try {
       let dirs: import('node:fs').Dirent[]
-      try { dirs = await readdir(gallerydir, { withFileTypes: true }) } catch (err) { console.error('migration readdir gallery failed', err); dirs = [] }
+      try { dirs = await readdir(gallerydir, { withFileTypes: true }) } catch { dirs = [] }
       for (const dirent of dirs) {
         if (!dirent.isDirectory()) continue
         const slug = dirent.name
@@ -106,7 +105,7 @@ export async function runmigration(db: DatabaseSync) {
             JSON.stringify(Array.isArray(a.tags) ? a.tags : []),
             String(a.cover ?? ''), JSON.stringify(Array.isArray(a.images) ? a.images : []), now, now
           )
-        } catch (err) { console.error('migration gallery dir failed', err) }
+        } catch {}
       }
     } catch (err) {
       console.error('migration 001: failed to import gallery', err)
@@ -114,7 +113,7 @@ export async function runmigration(db: DatabaseSync) {
 
     try {
       let dirs: import('node:fs').Dirent[]
-      try { dirs = await readdir(videodir, { withFileTypes: true }) } catch (err) { console.error('migration readdir video failed', err); dirs = [] }
+      try { dirs = await readdir(videodir, { withFileTypes: true }) } catch { dirs = [] }
       for (const dirent of dirs) {
         if (!dirent.isDirectory()) continue
         const slug = dirent.name
@@ -131,7 +130,7 @@ export async function runmigration(db: DatabaseSync) {
             typeof a.duration === 'number' ? a.duration : null,
             String(a.thumbnail ?? ''), String(a.description || body || ''), now, now
           )
-        } catch (err) { console.error('migration video dir failed', err) }
+        } catch {}
       }
     } catch (err) {
       console.error('migration 001: failed to import videos', err)
@@ -139,7 +138,7 @@ export async function runmigration(db: DatabaseSync) {
 
     try {
       let dirs: import('node:fs').Dirent[]
-      try { dirs = await readdir(shopdir, { withFileTypes: true }) } catch (err) { console.error('migration readdir shop failed', err); dirs = [] }
+      try { dirs = await readdir(shopdir, { withFileTypes: true }) } catch { dirs = [] }
       for (const dirent of dirs) {
         if (!dirent.isDirectory()) continue
         const slug = dirent.name
@@ -160,14 +159,14 @@ export async function runmigration(db: DatabaseSync) {
             JSON.stringify(imgs.map((f: string) => `/media/shop/${slug}/images/${f}`)),
             cov ? `/media/shop/${slug}/images/${cov}` : '', now, now
           )
-        } catch (err) { console.error('migration shop product failed', err) }
+        } catch {}
       }
     } catch (err) {
       console.error('migration 001: failed to import shop products', err)
     }
 
     markmigrationdone(db, 'migration_001')
-    console.info('migration 001: default artist and content tables populated')
+    console.error('migration 001: default artist and content tables populated')
   }
 
   // — migration 002: link artist to actual user (d7tun6) —
@@ -191,7 +190,7 @@ export async function runmigration(db: DatabaseSync) {
           "insert into users (email, password_hash, email_verified, role, created_at, updated_at) values (?, ?, 1, 'artist', ?, ?)"
         ).run(adminemail.trim().toLowerCase(), hash, created, created)
         userid = Number(result.lastInsertRowid)
-        console.info('migration 002: created user for', adminemail)
+        console.error('migration 002: created user for', adminemail)
       }
     }
 
@@ -200,78 +199,18 @@ export async function runmigration(db: DatabaseSync) {
       db.prepare("update artists set user_id = ? where slug = 'd7tun6'").run(userid)
       // also set role to artist on the user if not already
       db.prepare("update users set role = 'artist' where id = ? and role = 'user'").run(userid)
-      console.info('migration 002: linked artist d7tun6 to user', userid)
+      console.error('migration 002: linked artist d7tun6 to user', userid)
     }
 
     markmigrationdone(db, 'migration_002')
-    console.info('migration 002: artist-user linkage complete')
+    console.error('migration 002: artist-user linkage complete')
   }
 
   // — migration 003: add verified column to artists —
   if (!ismigrationrun(db, 'migration_003')) {
-    db.exec("alter table artists add column verified integer not null default 0")
+    try { db.exec("alter table artists add column verified integer not null default 0") } catch (err) { if (!String(err).includes("duplicate column name")) throw err }
     db.prepare("update artists set verified = 1 where status = 'approved'").run()
     markmigrationdone(db, 'migration_003')
-    console.info('migration 003: verified column added to artists')
-  }
-
-  // — migration 004: add loudness columns to tracks —
-  if (!ismigrationrun(db, 'migration_004')) {
-    const trackInfo = db.prepare("PRAGMA table_info('tracks')").all() as Array<{ name: string }>
-    const trackCols = new Set(trackInfo.map((c) => c.name))
-    if (!trackCols.has('track_loudness')) db.exec("ALTER TABLE tracks ADD COLUMN track_loudness REAL")
-    if (!trackCols.has('album_loudness')) db.exec("ALTER TABLE tracks ADD COLUMN album_loudness REAL")
-    markmigrationdone(db, 'migration_004')
-    console.info('migration 004: loudness columns added to tracks')
-  }
-
-  // — migration 005: allow video likes (rebuild likes table if CHECK lacks 'video') —
-  if (!ismigrationrun(db, 'migration_005')) {
-    const likesTable = db.prepare("select sql from sqlite_master where type = 'table' and name = 'likes'").get() as { sql: string } | undefined
-    if (!likesTable?.sql.includes("'video'")) {
-      db.exec('PRAGMA foreign_keys = OFF')
-      try {
-        db.exec('BEGIN')
-        db.exec('DROP INDEX IF EXISTS likes_target_slug_idx')
-        db.exec('DROP INDEX IF EXISTS likes_user_id_idx')
-        db.exec('DROP INDEX IF EXISTS likes_session_id_idx')
-        db.exec(`
-          CREATE TABLE likes_new (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-            session_id TEXT,
-            target_type TEXT NOT NULL CHECK(target_type IN ('album', 'track', 'video')),
-            target_slug TEXT NOT NULL,
-            track_index INTEGER,
-            created_at INTEGER NOT NULL
-          )
-        `)
-        db.exec(`
-          INSERT INTO likes_new (id, user_id, session_id, target_type, target_slug, track_index, created_at)
-          SELECT id, user_id, session_id, target_type, target_slug, track_index, created_at FROM likes
-        `)
-        db.exec('DROP TABLE likes')
-        db.exec('ALTER TABLE likes_new RENAME TO likes')
-        db.exec('CREATE INDEX likes_target_slug_idx ON likes(target_slug)')
-        db.exec('CREATE INDEX likes_user_id_idx ON likes(user_id)')
-        db.exec('CREATE INDEX likes_session_id_idx ON likes(session_id)')
-        db.exec('COMMIT')
-        console.info('migration 005: likes CHECK updated to allow video likes')
-      } catch (err) {
-        db.exec('ROLLBACK')
-        throw err
-      } finally {
-        db.exec('PRAGMA foreign_keys = ON')
-      }
-    } else {
-      console.info('migration 005: likes table already allows video likes')
-    }
-    markmigrationdone(db, 'migration_005')
-  }
-
-  // — manifest sync: ensure all manifest releases exist in DB (runs every startup) —
-  const inserted = await syncManifestToDb(db)
-    if (inserted > 0) {
-      console.info(`manifest sync: inserted ${inserted} missing releases`)
+    console.error('migration 003: verified column added to artists')
   }
 }

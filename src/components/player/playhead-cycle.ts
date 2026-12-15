@@ -23,7 +23,11 @@ export function buildHeadCycle(random: () => number = Math.random): HeadCycle {
       { transform: NEUTRAL, easing: 'ease-out', offset: 0 },
       { transform: `translateY(${-lift}px) rotate(${angle}deg)`, easing: 'ease-in-out', offset: d1 / duration },
       { transform: NEUTRAL, easing: 'ease-out', offset: (d1 + d2) / duration },
-      { transform: `translateY(${-lift}px) rotate(${-angle}deg)`, easing: 'ease-in-out', offset: (d1 + d2 + d3) / duration },
+      {
+        transform: `translateY(${-lift}px) rotate(${-angle}deg)`,
+        easing: 'ease-in-out',
+        offset: (d1 + d2 + d3) / duration,
+      },
       { transform: NEUTRAL, offset: 1 },
     ],
     duration,

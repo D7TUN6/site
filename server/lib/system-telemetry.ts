@@ -10,15 +10,10 @@ type NixosBuild = {
 function readNixosBuild(): NixosBuild {
   // /run/current-system is a symlink into the nix store:
   //   /nix/store/<hash>-nixos-system-<host>-<version>.<date>.<rev>
-  // (with an optional trailing /sw or similar segment). The <rev> tail is the
-  // nixpkgs revision, the store <hash> identifies the built system (which
-  // incorporates the config flake's locked inputs), so both are useful as the
-  // "current system build hash".
   try {
     const fullStorePath = readlinkSync('/run/current-system')
     const match = fullStorePath.match(/\/([a-z0-9]{32})-nixos-system-(.+?)(?:\/|$)/)
     const label = match ? match[2] : fullStorePath.split('/').pop() || fullStorePath
-    // Short readable build: "<store8>-<label>"
     const hash = match ? `${match[1].slice(0, 8)}-${label}` : null
     return { label, hash, fullStorePath }
   } catch {
@@ -29,13 +24,14 @@ function readNixosBuild(): NixosBuild {
 function readMemInfoMb(): { totalMb: number; availableMb: number; usedMb: number; usedPercent: number } {
   const total = totalmem()
   const free = freemem()
-  // Prefer MemAvailable (modern, accounts for reclaimable cache).
+  // Prefer MemAvailable (accounts for reclaimable cache).
   let available = total - free
   try {
     const data = readFileSync('/proc/meminfo', 'utf8')
     const line = data.split('\n').find((l) => l.startsWith('MemAvailable:'))
     if (line) available = Number(line.split(/\s+/)[1]) * 1024
-  } catch { /* keep fallback */
+  } catch {
+    /* keep fallback */
   }
   const used = Math.max(0, total - available)
   return {
@@ -52,8 +48,7 @@ function cpuModel(): string {
 }
 
 // True instantaneous CPU usage: delta over a short /proc/stat sample. loadavg
-// is a run-queue length, not percent utilisation — using it for the bar made
-// an idle box read as 100%.
+// is a run-queue length, not percent utilisation.
 function parseCpuTick(line: string): { total: number; idle: number } {
   const parts = line.trim().split(/\s+/).slice(1).map(Number)
   const idle = (parts[3] ?? 0) + (parts[4] ?? 0) // idle + iowait

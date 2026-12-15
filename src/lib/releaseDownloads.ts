@@ -1,4 +1,11 @@
-import type { ReleaseEntry, AudioFormat, AudioBitDepth, AudioChannels, AudioResampler, AudioBitrateMode } from '@/types/content'
+import type {
+  ReleaseEntry,
+  AudioFormat,
+  AudioBitDepth,
+  AudioChannels,
+  AudioResampler,
+  AudioBitrateMode,
+} from '@/types/content'
 
 export type DownloadFormatArgs = {
   format: AudioFormat
@@ -24,7 +31,12 @@ function parseDownloadFileName(contentDisposition: string | null, fallbackName: 
   if (!contentDisposition) return fallbackName
   const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i)
   if (utf8Match?.[1]) {
-    try { return decodeURIComponent(utf8Match[1]) } catch { console.warn('Failed to decode download filename'); return utf8Match[1] }
+    try {
+      return decodeURIComponent(utf8Match[1])
+    } catch {
+      console.warn('Failed to decode download filename')
+      return utf8Match[1]
+    }
   }
   const simpleMatch = contentDisposition.match(/filename="([^"]+)"/i)
   if (simpleMatch?.[1]) return simpleMatch[1]
@@ -74,7 +86,9 @@ function awaitJobDone(
         } else if (event.type === 'error') {
           settleFailure(new Error(event.error))
         }
-      } catch { console.warn('Failed to parse release download progress event') }
+      } catch {
+        console.warn('Failed to parse release download progress event')
+      }
     }
 
     // Browser EventSource auto-reconnects on transient errors.
@@ -92,12 +106,16 @@ function awaitJobDone(
       }
     }
     // Clear the timeout when a message arrives (connection recovered)
-    es.addEventListener('message', () => {
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer)
-        reconnectTimer = null
-      }
-    }, { once: false })
+    es.addEventListener(
+      'message',
+      () => {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer)
+          reconnectTimer = null
+        }
+      },
+      { once: false },
+    )
 
     if (signal) {
       if (signal.aborted) {
@@ -109,7 +127,10 @@ function awaitJobDone(
   })
 }
 
-async function downloadFromJob(jobId: string, signal?: AbortSignal): Promise<{ blob: Blob; contentDisposition: string | null }> {
+async function downloadFromJob(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; contentDisposition: string | null }> {
   const fileResp = await fetch(`/api/download/job/${encodeURIComponent(jobId)}`, {
     cache: 'no-store',
     signal,

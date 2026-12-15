@@ -1,4 +1,4 @@
-import type { DatabaseSync } from './sqlite.js'
+import type { DatabaseSync } from 'node:sqlite'
 
 export type Lang = 'en' | 'ru'
 export type LocalizedText = { en: string; ru: string }
@@ -49,12 +49,63 @@ export const DEFAULT_SPECIAL: SpecialData = {
     'fullstack-программист и андеграунд-музыкант. пишу код, делаю шум и держу этот архив онлайн.',
   ),
   thanks: [
-    { id: 'emily', name: 'emily', role: t('developer', 'разработчица'), avatar: 'emily.webp', url: 'https://github.com/emilumiq', text: t('helped with bugs on the site, rewrote the frontend to solidjs', 'помогала с багами на сайте, переписала фронт на solidjs') },
-    { id: 'ilja', name: 'ilja', role: t('anykey, gamer', 'эникей, геймер'), avatar: 'ilja.webp', url: 'https://t.me/sobiratelPeca', text: t('provided financial support for the whole infrastructure', 'помогал всей инфраструктуре финансово') },
-    { id: 'toffo', name: 'toffo', role: t('musician, designer', 'музыкантша, дизайнер'), avatar: 'toffo.webp', url: 'https://cultoffoil.bandcamp.com/', text: t('helped fix english translation errors', 'помогала с ошибками перевода на английский') },
-    { id: 'okroshka7', name: 'okroshka7', role: t('anykey, technologies enjoyer', 'эникей, любитель технологий'), avatar: 'okroshka7.webp', url: 'https://t.me/okroshka7p', text: t('helped fix english translation errors', 'помогал с ошибками перевода на английский') },
-    { id: 'matbeq', name: 'matbeq', role: t('anykey, d7tun6 music enjoyer', 'эникей, любитель музыки d7tun6'), avatar: 'matbeq.webp', url: 'https://t.me/matbeq332', text: t('helped hunt bugs, provided analog release formats as extras for the site, supported the vpn infrastructure', 'помогал с поиском багов, поставлял аналоговые версии релизов как дополнение на сайт, поддерживал инфраструктуру (оплата vpn)') },
-    { id: 'therest', name: 'the rest', role: t('everyone else', 'все остальные'), avatar: 'therest.webp', url: '', text: t('even if i forgot someone — you are all awesome, thanks for everything', 'даже если я кого-то забыл — все прекрасны и спасибо за всё') },
+    {
+      id: 'emily',
+      name: 'emily',
+      role: t('developer', 'разработчица'),
+      avatar: 'emily.webp',
+      url: 'https://github.com/emilumiq',
+      text: t(
+        'helped with bugs on the site, rewrote the frontend to solidjs',
+        'помогала с багами на сайте, переписала фронт на solidjs',
+      ),
+    },
+    {
+      id: 'ilja',
+      name: 'ilja',
+      role: t('anykey, gamer', 'эникей, геймер'),
+      avatar: 'ilja.webp',
+      url: 'https://t.me/sobiratelPeca',
+      text: t('provided financial support for the whole infrastructure', 'помогал всей инфраструктуре финансово'),
+    },
+    {
+      id: 'toffo',
+      name: 'toffo',
+      role: t('musician, designer', 'музыкантша, дизайнер'),
+      avatar: 'toffo.webp',
+      url: 'https://cultoffoil.bandcamp.com/',
+      text: t('helped fix english translation errors', 'помогала с ошибками перевода на английский'),
+    },
+    {
+      id: 'okroshka7',
+      name: 'okroshka7',
+      role: t('anykey, technologies enjoyer', 'эникей, любитель технологий'),
+      avatar: 'okroshka7.webp',
+      url: 'https://t.me/okroshka7p',
+      text: t('helped fix english translation errors', 'помогал с ошибками перевода на английский'),
+    },
+    {
+      id: 'matbeq',
+      name: 'matbeq',
+      role: t('anykey, d7tun6 music enjoyer', 'эникей, любитель музыки d7tun6'),
+      avatar: 'matbeq.webp',
+      url: 'https://t.me/matbeq332',
+      text: t(
+        'helped hunt bugs, provided analog release formats as extras for the site, supported the vpn infrastructure',
+        'помогал с поиском багов, поставлял аналоговые версии релизов как дополнение на сайт, поддерживал инфраструктуру (оплата vpn)',
+      ),
+    },
+    {
+      id: 'therest',
+      name: 'the rest',
+      role: t('everyone else', 'все остальные'),
+      avatar: 'therest.webp',
+      url: '',
+      text: t(
+        'even if i forgot someone: you are all awesome, thanks for everything',
+        'даже если я кого-то забыл: все прекрасны и спасибо за всё',
+      ),
+    },
   ],
   webring: [
     {
@@ -91,7 +142,10 @@ function safeAvatar(value: unknown): string {
   const raw = typeof value === 'string' ? value.trim() : ''
   if (!raw) return ''
   if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw.slice(0, 300)
-  return raw.replace(/[^a-zA-Z0-9._-]/g, '').replace(/^\.+/, '').slice(0, 120)
+  return raw
+    .replace(/[^a-zA-Z0-9._-]/g, '')
+    .replace(/^\.+/, '')
+    .slice(0, 120)
 }
 
 function safeUrl(value: unknown, max = 500): string {
@@ -139,7 +193,8 @@ export function sanitizeSpecial(input: unknown): SpecialData {
 
 export function getSpecialData(db: DatabaseSync): SpecialData {
   try {
-    const row = db.prepare('SELECT value FROM site_config WHERE key = ?').get(CONFIG_KEY) as { value?: string } | undefined
+    const row = db.prepare('SELECT value FROM site_config WHERE key = ?').get(CONFIG_KEY) as
+      { value?: string } | undefined
     if (!row?.value) return structuredClone(DEFAULT_SPECIAL)
     return sanitizeSpecial(JSON.parse(row.value))
   } catch {
@@ -149,8 +204,9 @@ export function getSpecialData(db: DatabaseSync): SpecialData {
 
 export function saveSpecialData(db: DatabaseSync, data: SpecialData): SpecialData {
   const clean = sanitizeSpecial(data)
-  db.prepare('INSERT INTO site_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
-    .run(CONFIG_KEY, JSON.stringify(clean))
+  db.prepare(
+    'INSERT INTO site_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+  ).run(CONFIG_KEY, JSON.stringify(clean))
   return clean
 }
 

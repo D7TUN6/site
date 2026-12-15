@@ -38,6 +38,14 @@ export class EqProcessor {
     this.eqBands = eqBands
   }
 
+  get inputNode(): AudioNode {
+    return this.preAmp
+  }
+
+  get outputNode(): AudioNode {
+    return this.eqBands[9]
+  }
+
   connect(prev: AudioNode): AudioNode {
     prev.connect(this.preAmp)
     return this.eqBands[9]

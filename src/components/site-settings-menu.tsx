@@ -18,6 +18,7 @@ export function SiteSettingsMenu(props: {
   onClose: () => void
 }) {
   let rootRef: HTMLDivElement | undefined
+  const effectsLocked = () => props.settings.a11y || props.settings.tier <= 1
 
   onMount(() => {
     function onPointerDown(event: PointerEvent) {
@@ -116,10 +117,14 @@ export function SiteSettingsMenu(props: {
             <button
               type="button"
               role="switch"
-              aria-checked={props.settings.effects}
+              aria-checked={!effectsLocked() && props.settings.effects}
               aria-label={props.copy.settingsEffects}
-              class={`audio-settings-toggle${props.settings.effects ? ' is-on' : ''}`}
-              onClick={() => props.onPatch({ effects: !props.settings.effects })}
+              class={`audio-settings-toggle${!effectsLocked() && props.settings.effects ? ' is-on' : ''}`}
+              disabled={effectsLocked()}
+              onClick={() => {
+                if (effectsLocked()) return
+                props.onPatch({ effects: !props.settings.effects })
+              }}
             >
               <span class="audio-settings-toggle-knob" />
             </button>

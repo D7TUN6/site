@@ -1,0 +1,21 @@
+# Build output
+dist/
+.lighthouseci/
+tmp/
+logs/
+
+# Dependencies and generated manifests
+node_modules/
+.bun/
+src/generated/
+server/generated/
+bun.lock
+
+# Static assets and user content
+public/
+content/
+radio/
+
+# Third-party / generated code
+worker/
+packages/admin/dist/

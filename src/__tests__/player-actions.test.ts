@@ -13,7 +13,7 @@ function makeTrack(index: number) {
     sourceUrl: null,
     previewUrl: null,
     duration: 60 * index,
-    links: { spotify: null, yandexMusic: null, bandcamp: null, soundcloud: null },
+    links: { bandcamp: null, soundcloud: null },
   }
 }
 
@@ -57,7 +57,14 @@ describe('setQueue stale-queue handling', () => {
     const state = new PlayerStateManager()
     const engine = makeEngineStub()
     // Old full queue (everything unlocked): user is on track index 8 → position 7.
-    setQueue(state, engine, makeQueue('rel', Array.from({ length: 32 }, (_, i) => i + 1)))
+    setQueue(
+      state,
+      engine,
+      makeQueue(
+        'rel',
+        Array.from({ length: 32 }, (_, i) => i + 1),
+      ),
+    )
     state.setState({ currentIndex: 7 })
     expect(state.state.queue?.tracks[7].index).toBe(8)
 

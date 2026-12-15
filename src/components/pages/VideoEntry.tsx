@@ -12,7 +12,10 @@ export function VideoEntryPage(props: {
   navigate: (href: string, event?: MouseEvent) => void
   back: string
 }) {
-  const [data] = createResource(() => props.slug, (s) => getVideoEntry(s))
+  const [data] = createResource(
+    () => props.slug,
+    (s) => getVideoEntry(s),
+  )
   const [stats, setStats] = createSignal<{ totalViews: number; totalLikes: number; userLiked: boolean } | null>(null)
   const [allEntries] = createResource(() => getVideoEntries())
   const [liked, setLiked] = createSignal(false)
@@ -22,11 +25,13 @@ export function VideoEntryPage(props: {
   createEffect(() => {
     const d = data()
     if (!d) return
-    getVideoStats(d.entry.slug).then((s) => {
-      setStats(s)
-      setLiked(s.userLiked)
-      setLikeCount(s.totalLikes)
-    }).catch(() => {})
+    getVideoStats(d.entry.slug)
+      .then((s) => {
+        setStats(s)
+        setLiked(s.userLiked)
+        setLikeCount(s.totalLikes)
+      })
+      .catch(() => {})
   })
 
   createEffect(() => {
@@ -53,7 +58,9 @@ export function VideoEntryPage(props: {
       const res = await toggleVideoLike(d.entry.slug)
       setLiked(res.liked)
       setLikeCount((c) => c + (res.liked ? 1 : -1))
-    } catch { console.warn('Failed to toggle video like') }
+    } catch {
+      console.warn('Failed to toggle video like')
+    }
   }
 
   function handleDownload() {
@@ -75,43 +82,64 @@ export function VideoEntryPage(props: {
   }
 
   return (
-    <Show when={data()} fallback={
-      <div class="video-entry-page">
-        <div class="video-entry-main">
-          <a class="content-link-plain" href={`/${props.lang}/video`} onClick={(e) => props.navigate(`/${props.lang}/video`, e)}>{props.back}</a>
-          <div class="video-player-wrap">
-            <SkeletonBlock height="0" style={{ 'padding-bottom': '56.25%' }} />
-          </div>
-          <div class="video-entry-info">
-            <SkeletonBlock height="24px" width="60%" style={{ 'margin-bottom': '8px' }} />
-            <div style={{ display: 'flex', gap: '8px', 'align-items': 'center' }}>
-              <SkeletonBlock height="14px" width="80px" />
-              <SkeletonBlock height="14px" width="100px" />
+    <Show
+      when={data()}
+      fallback={
+        <div class="video-entry-page">
+          <div class="video-entry-main">
+            <a
+              class="content-link-plain"
+              href={`/${props.lang}/video`}
+              onClick={(e) => props.navigate(`/${props.lang}/video`, e)}
+            >
+              {props.back}
+            </a>
+            <div class="video-player-wrap">
+              <SkeletonBlock height="0" class="sk-cover-56" />
+            </div>
+            <div class="video-entry-info">
+              <SkeletonBlock height="24px" width="60%" class="sk-mb-8" />
+              <div class="sk-row sk-gap-8 sk-items-center">
+                <SkeletonBlock height="14px" width="80px" />
+                <SkeletonBlock height="14px" width="100px" />
+              </div>
+            </div>
+            <div class="sk-col sk-gap-6 sk-mt-11">
+              <SkeletonBlock height="12px" width="100%" />
+              <SkeletonBlock height="12px" width="80%" />
             </div>
           </div>
-          <div style={{ 'margin-top': '11px', display: 'flex', 'flex-direction': 'column', gap: '6px' }}>
-            <SkeletonBlock height="12px" width="100%" />
-            <SkeletonBlock height="12px" width="80%" />
-          </div>
         </div>
-      </div>
-    }>
+      }
+    >
       {(d) => {
         const entry = () => d().entry
         return (
           <div class="video-entry-page">
             <div class="video-entry-main">
-              <a class="content-link-plain" href={`/${props.lang}/video`} onClick={(e) => props.navigate(`/${props.lang}/video`, e)}>{props.back}</a>
+              <a
+                class="content-link-plain"
+                href={`/${props.lang}/video`}
+                onClick={(e) => props.navigate(`/${props.lang}/video`, e)}
+              >
+                {props.back}
+              </a>
               <Show when={entry().sources.length > 0}>
                 <div class="video-player-wrap">
-                  <CustomVideoPlayer sources={entry().sources} poster={entry().thumbnail || undefined} onTimeUpdate={handleTimeUpdate} />
+                  <CustomVideoPlayer
+                    sources={entry().sources}
+                    poster={entry().thumbnail || undefined}
+                    onTimeUpdate={handleTimeUpdate}
+                  />
                 </div>
               </Show>
 
               <div class="video-entry-info">
                 <h1 class="video-entry-title">{entry().title}</h1>
                 <div class="video-entry-metrics">
-                  <span class="video-entry-views">{stats()?.totalViews ?? 0} {props.lang === 'ru' ? 'просмотров' : 'views'}</span>
+                  <span class="video-entry-views">
+                    {stats()?.totalViews ?? 0} {props.lang === 'ru' ? 'просмотров' : 'views'}
+                  </span>
                   <span class="video-entry-sep">&bull;</span>
                   <span class="video-entry-date">{entry().date}</span>
                   <div class="video-entry-spacer" />
@@ -145,7 +173,12 @@ export function VideoEntryPage(props: {
             </div>
 
             <Show when={allEntries()}>
-              <VideoRecommendations entries={allEntries()!.entries} currentSlug={entry().slug} lang={props.lang} navigate={props.navigate} />
+              <VideoRecommendations
+                entries={allEntries()!.entries}
+                currentSlug={entry().slug}
+                lang={props.lang}
+                navigate={props.navigate}
+              />
             </Show>
           </div>
         )

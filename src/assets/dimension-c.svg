@@ -1,0 +1,475 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%">
+  <defs>
+    
+    <filter id="powderCoat" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" seed="11" result="noise" />
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.032 0" in="noise" result="coloredNoise" />
+      <feComposite operator="in" in="coloredNoise" in2="SourceGraphic" result="clippedNoise" />
+      <feBlend mode="multiply" in="SourceGraphic" in2="clippedNoise" />
+    </filter>
+
+    <filter id="rubberGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="5" result="noise" />
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.025 0" in="noise" result="lightNoise" />
+      <feComposite operator="in" in="lightNoise" in2="SourceGraphic" result="clippedNoise" />
+      <feBlend mode="screen" in="SourceGraphic" in2="clippedNoise" />
+    </filter>
+
+    
+    <linearGradient id="chassisBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9e92db" />
+      <stop offset="3.5%" stop-color="#b4a8f0" />
+      <stop offset="50%" stop-color="#b7abf2" />
+      <stop offset="96.5%" stop-color="#b2a6ee" />
+      <stop offset="100%" stop-color="#988cd5" />
+    </linearGradient>
+
+    <linearGradient id="topLipGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#cfc5fc" />
+      <stop offset="55%" stop-color="#b9adf3" />
+      <stop offset="100%" stop-color="#9f93dc" />
+    </linearGradient>
+
+    <linearGradient id="midBridgeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#988bd5" />
+      <stop offset="35%" stop-color="#c6bbf9" />
+      <stop offset="100%" stop-color="#b4a8f0" />
+    </linearGradient>
+
+    <linearGradient id="bottomSkirtGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a296df" />
+      <stop offset="30%" stop-color="#b9adf4" />
+      <stop offset="78%" stop-color="#9d90da" />
+      <stop offset="100%" stop-color="#877ac4" />
+    </linearGradient>
+
+    
+    <linearGradient id="controlPlateGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1d1d21" />
+      <stop offset="100%" stop-color="#141418" />
+    </linearGradient>
+
+    
+    <linearGradient id="keyCapFace" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e5e7ed" />
+      <stop offset="15%" stop-color="#d8dbe3" />
+      <stop offset="85%" stop-color="#cfd3dc" />
+      <stop offset="100%" stop-color="#b9bec9" />
+    </linearGradient>
+
+    <linearGradient id="keyCapBottomBevel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8b909c" />
+      <stop offset="100%" stop-color="#585c66" />
+    </linearGradient>
+
+    
+    <radialGradient id="checkLedRed" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff8a84" />
+      <stop offset="32%" stop-color="#ea1c1c" />
+      <stop offset="80%" stop-color="#a80808" />
+      <stop offset="100%" stop-color="#690303" />
+    </radialGradient>
+
+    
+    <radialGradient id="chromeKnob" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="38%" stop-color="#cfd4de" />
+      <stop offset="78%" stop-color="#7c818e" />
+      <stop offset="100%" stop-color="#484b54" />
+    </radialGradient>
+
+    
+    <linearGradient id="rubberPadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#323237" />
+      <stop offset="8%" stop-color="#2a2a2f" />
+      <stop offset="92%" stop-color="#242428" />
+      <stop offset="100%" stop-color="#1b1b1f" />
+    </linearGradient>
+
+    <linearGradient id="rubberBevelTop" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#47474f" />
+      <stop offset="100%" stop-color="#2b2b30" />
+    </linearGradient>
+
+    <linearGradient id="rubberBevelBottom" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#232328" />
+      <stop offset="100%" stop-color="#131316" />
+    </linearGradient>
+
+    
+    <linearGradient id="jackHexNut" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#696d77" />
+      <stop offset="18%" stop-color="#d5d9e2" />
+      <stop offset="35%" stop-color="#8b909c" />
+      <stop offset="50%" stop-color="#eef1f7" />
+      <stop offset="68%" stop-color="#7c818c" />
+      <stop offset="85%" stop-color="#c5cad4" />
+      <stop offset="100%" stop-color="#545861" />
+    </linearGradient>
+
+    <linearGradient id="jackWasher" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7f848f" />
+      <stop offset="25%" stop-color="#e3e7ef" />
+      <stop offset="52%" stop-color="#9da2ae" />
+      <stop offset="80%" stop-color="#d0d5df" />
+      <stop offset="100%" stop-color="#5d616b" />
+    </linearGradient>
+
+    <linearGradient id="jackBlackCollar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#18191c" />
+      <stop offset="30%" stop-color="#42454d" />
+      <stop offset="65%" stop-color="#1f2024" />
+      <stop offset="100%" stop-color="#0e0e11" />
+    </linearGradient>
+
+    
+    <linearGradient id="screwBarrel" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6e727c" />
+      <stop offset="22%" stop-color="#cfd4de" />
+      <stop offset="48%" stop-color="#eef1f7" />
+      <stop offset="76%" stop-color="#989da8" />
+      <stop offset="100%" stop-color="#5c6069" />
+    </linearGradient>
+
+    <linearGradient id="screwCap" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#747882" />
+      <stop offset="35%" stop-color="#dcdfe8" />
+      <stop offset="65%" stop-color="#a8adb8" />
+      <stop offset="100%" stop-color="#585c66" />
+    </linearGradient>
+  </defs>
+
+  
+  
+  
+  <g id="side-jacks-profile">
+    
+    <g transform="translate(242, 355)">
+      
+      <rect x="20" y="0" width="6" height="98" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      
+      <rect x="8" y="3" width="12" height="92" rx="2" fill="url(#jackHexNut)" stroke="#484b54" stroke-width="1" />
+      <line x1="8" y1="27" x2="20" y2="27" stroke="#484b54" stroke-width="1.2" />
+      <line x1="8" y1="71" x2="20" y2="71" stroke="#484b54" stroke-width="1.2" />
+      
+      <rect x="6" y="4" width="14" height="33" rx="2" fill="url(#jackBlackCollar)" />
+      
+      <rect x="0" y="25" width="8" height="48" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      <line x1="3" y1="26" x2="3" y2="72" stroke="#5b5f69" stroke-width="0.9" />
+      <line x1="5.5" y1="26" x2="5.5" y2="72" stroke="#5b5f69" stroke-width="0.9" />
+    </g>
+
+    
+    <g transform="translate(242, 463)">
+      <rect x="20" y="0" width="6" height="94" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      <rect x="8" y="3" width="12" height="88" rx="2" fill="url(#jackHexNut)" stroke="#484b54" stroke-width="1" />
+      <line x1="8" y1="26" x2="20" y2="26" stroke="#484b54" stroke-width="1.2" />
+      <line x1="8" y1="68" x2="20" y2="68" stroke="#484b54" stroke-width="1.2" />
+      <rect x="1" y="24" width="7" height="46" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      <line x1="4" y1="25" x2="4" y2="69" stroke="#5b5f69" stroke-width="0.9" />
+    </g>
+
+    
+    <g transform="translate(732, 355)">
+      <rect x="0" y="0" width="6" height="98" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      <rect x="6" y="3" width="12" height="92" rx="2" fill="url(#jackHexNut)" stroke="#484b54" stroke-width="1" />
+      <line x1="6" y1="27" x2="18" y2="27" stroke="#484b54" stroke-width="1.2" />
+      <line x1="6" y1="71" x2="18" y2="71" stroke="#484b54" stroke-width="1.2" />
+      <rect x="6" y="4" width="14" height="33" rx="2" fill="url(#jackBlackCollar)" />
+      <rect x="18" y="25" width="8" height="48" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      <line x1="21" y1="26" x2="21" y2="72" stroke="#5b5f69" stroke-width="0.9" />
+      <line x1="23.5" y1="26" x2="23.5" y2="72" stroke="#5b5f69" stroke-width="0.9" />
+    </g>
+
+    
+    <g transform="translate(732, 463)">
+      <rect x="0" y="0" width="6" height="94" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      <rect x="6" y="3" width="12" height="88" rx="2" fill="url(#jackHexNut)" stroke="#484b54" stroke-width="1" />
+      <line x1="6" y1="26" x2="18" y2="26" stroke="#484b54" stroke-width="1.2" />
+      <line x1="6" y1="68" x2="18" y2="68" stroke="#484b54" stroke-width="1.2" />
+      <rect x="18" y="24" width="7" height="46" rx="1.5" fill="url(#jackWasher)" stroke="#484b54" stroke-width="0.9" />
+      <line x1="21" y1="25" x2="21" y2="69" stroke="#5b5f69" stroke-width="0.9" />
+    </g>
+  </g>
+
+  
+  <g id="bottom-thumbscrew">
+    
+    <rect x="481" y="902" width="38" height="14" fill="#897cc4" />
+    <line x1="481" y1="907" x2="519" y2="907" stroke="#625699" stroke-width="1.2" />
+    <line x1="481" y1="911" x2="519" y2="911" stroke="#625699" stroke-width="1.2" />
+    
+    <rect x="472" y="914" width="56" height="33" rx="3" fill="url(#screwBarrel)" stroke="#555861" stroke-width="1.1" />
+    
+    <g stroke="#5c606a" stroke-width="1.1" stroke-opacity="0.75">
+      <line x1="477" y1="915" x2="477" y2="946" />
+      <line x1="482" y1="915" x2="482" y2="946" />
+      <line x1="487" y1="915" x2="487" y2="946" />
+      <line x1="492" y1="915" x2="492" y2="946" />
+      <line x1="497" y1="915" x2="497" y2="946" />
+      <line x1="503" y1="915" x2="503" y2="946" />
+      <line x1="508" y1="915" x2="508" y2="946" />
+      <line x1="513" y1="915" x2="513" y2="946" />
+      <line x1="518" y1="915" x2="518" y2="946" />
+      <line x1="523" y1="915" x2="523" y2="946" />
+    </g>
+    
+    <path d="M 472 946 L 528 946 Q 528 958 500 958 Q 472 958 472 946 Z" fill="url(#screwCap)" stroke="#555861" stroke-width="1.1" />
+  </g>
+
+  
+  <g id="main-chassis">
+    
+    <rect x="266" y="40" width="468" height="884" rx="22" fill="url(#chassisBody)" filter="url(#powderCoat)" />
+
+    
+    <path d="M 288 40 L 712 40 Q 734 40 734 62 L 734 68 L 266 68 L 266 62 Q 266 40 288 40 Z" fill="url(#topLipGrad)" />
+
+    
+    <rect x="266" y="324" width="468" height="18" fill="url(#midBridgeGrad)" />
+    <line x1="274" y1="333" x2="726" y2="333" stroke="#8578c2" stroke-width="1.5" />
+    <line x1="274" y1="335" x2="726" y2="335" stroke="#d5ccff" stroke-width="1.2" />
+
+    
+    <path d="M 266 878 L 734 878 L 734 902 Q 734 924 712 924 L 288 924 Q 266 924 266 902 Z" fill="url(#bottomSkirtGrad)" />
+    
+    <rect x="469" y="896" width="62" height="18" rx="2" fill="#cfc6fa" fill-opacity="0.45" />
+    <line x1="481" y1="896" x2="481" y2="914" stroke="#8e81cc" stroke-width="1" />
+    <line x1="519" y1="896" x2="519" y2="914" stroke="#8e81cc" stroke-width="1" />
+    <line x1="469" y1="913" x2="531" y2="913" stroke="#7d70ba" stroke-width="1.2" />
+
+    
+    <rect x="266.75" y="40.75" width="466.5" height="882.5" rx="21.25" fill="none" stroke="#8678c4" stroke-width="1.5" />
+    <rect x="275" y="48" width="450" height="868" rx="16" fill="none" stroke="#cdc3fc" stroke-opacity="0.45" stroke-width="1" />
+
+    
+    <g id="control-panel">
+      
+      <rect x="290" y="52" width="420" height="266" rx="14" fill="#0d0d10" />
+      
+      <rect x="291" y="53" width="418" height="264" rx="13" fill="url(#controlPlateGrad)" filter="url(#rubberGrain)" />
+      <rect x="291.75" y="53.75" width="416.5" height="262.5" rx="12.25" fill="none" stroke="#36363f" stroke-width="1" />
+
+      
+      <text x="500" y="75" text-anchor="middle" fill="#f2f3f7" font-family="Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" letter-spacing="0.4">CHECK</text>
+
+      
+      <g id="dc-check-led"><circle cx="500" cy="95" r="11" fill="#09090b" stroke="#2c2c33" stroke-width="1.2" />
+      <circle cx="500" cy="95" r="8.8" fill="url(#checkLedRed)" />
+      <ellipse cx="497.5" cy="92.2" rx="2.4" ry="1.6" transform="rotate(-25 497.5 92.2)" fill="#ffd2cf" fill-opacity="0.75" /></g>
+
+      
+      
+      <g id="mode-btn-1" role="button" tabindex="0" aria-label="Dimension mode 1" aria-pressed="false">
+        <rect x="364" y="99" width="32" height="31" fill="none" stroke="#f0f1f5" stroke-width="3.2" />
+        <text x="380" y="122" text-anchor="middle" fill="#f0f1f5" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700">1</text>
+        
+        <rect x="359" y="140" width="42" height="82" rx="1.5" fill="#070709" />
+        
+        <rect x="361" y="142" width="38" height="72" fill="url(#keyCapFace)" />
+        <rect x="361" y="142" width="38" height="2.5" fill="#f6f7fa" />
+        <rect x="361" y="142" width="2" height="72" fill="#eef0f5" />
+        <rect x="397" y="142" width="2" height="72" fill="#9ea3b0" />
+        
+        <polygon points="361,214 399,214 401,221 359,221" fill="url(#keyCapBottomBevel)" />
+        
+        <rect x="373.5" y="150.5" width="13" height="11" rx="0.8" class="dc-mode-ind" fill="#dc1c1c" />
+      </g>
+
+      
+      <g id="mode-btn-2" role="button" tabindex="0" aria-label="Dimension mode 2" aria-pressed="false">
+        <rect x="444" y="99" width="32" height="31" fill="none" stroke="#f0f1f5" stroke-width="3.2" />
+        <text x="460" y="122" text-anchor="middle" fill="#f0f1f5" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700">2</text>
+        <rect x="439" y="140" width="42" height="82" rx="1.5" fill="#070709" />
+        <rect x="441" y="142" width="38" height="72" fill="url(#keyCapFace)" />
+        <rect x="441" y="142" width="38" height="2.5" fill="#f6f7fa" />
+        <rect x="441" y="142" width="2" height="72" fill="#eef0f5" />
+        <rect x="477" y="142" width="2" height="72" fill="#9ea3b0" />
+        <polygon points="441,214 479,214 481,221 439,221" fill="url(#keyCapBottomBevel)" />
+        <rect x="453.5" y="150.5" width="13" height="11" rx="0.8" class="dc-mode-ind" fill="#32353d" />
+      </g>
+
+      
+      <g id="mode-btn-3" role="button" tabindex="0" aria-label="Dimension mode 3" aria-pressed="false">
+        <rect x="524" y="99" width="32" height="31" fill="none" stroke="#f0f1f5" stroke-width="3.2" />
+        <text x="540" y="122" text-anchor="middle" fill="#f0f1f5" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700">3</text>
+        <rect x="519" y="140" width="42" height="82" rx="1.5" fill="#070709" />
+        <rect x="521" y="142" width="38" height="72" fill="url(#keyCapFace)" />
+        <rect x="521" y="142" width="38" height="2.5" fill="#f6f7fa" />
+        <rect x="521" y="142" width="2" height="72" fill="#eef0f5" />
+        <rect x="557" y="142" width="2" height="72" fill="#9ea3b0" />
+        <polygon points="521,214 559,214 561,221 519,221" fill="url(#keyCapBottomBevel)" />
+        <rect x="533.5" y="150.5" width="13" height="11" rx="0.8" class="dc-mode-ind" fill="#32353d" />
+      </g>
+
+      
+      <g id="mode-btn-4" role="button" tabindex="0" aria-label="Dimension mode 4" aria-pressed="false">
+        <rect x="604" y="99" width="32" height="31" fill="none" stroke="#f0f1f5" stroke-width="3.2" />
+        <text x="620" y="122" text-anchor="middle" fill="#f0f1f5" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700">4</text>
+        <rect x="599" y="140" width="42" height="82" rx="1.5" fill="#070709" />
+        <rect x="601" y="142" width="38" height="72" fill="url(#keyCapFace)" />
+        <rect x="601" y="142" width="38" height="2.5" fill="#f6f7fa" />
+        <rect x="601" y="142" width="2" height="72" fill="#eef0f5" />
+        <rect x="637" y="142" width="2" height="72" fill="#9ea3b0" />
+        <polygon points="601,214 639,214 641,221 599,221" fill="url(#keyCapBottomBevel)" />
+        <rect x="613.5" y="150.5" width="13" height="11" rx="0.8" class="dc-mode-ind" fill="#32353d" />
+      </g>
+
+      
+      <rect x="342" y="231" width="63" height="15" fill="#e1e3e8" />
+      <text x="500" y="245" text-anchor="middle" fill="#f0f1f5" font-family="Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" letter-spacing="0.2">MODE SELECTOR</text>
+      <rect x="595" y="231" width="63" height="15" fill="#e1e3e8" />
+
+      
+      <text x="462" y="290" text-anchor="end" fill="#f0f1f5" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700">S</text>
+
+      
+      <g id="dc-variant-switch" role="switch" tabindex="0" aria-label="S or SDD-320 mode" aria-checked="false"><rect x="472" y="271" width="52" height="22" rx="11" fill="#070709" stroke="#2c2c34" stroke-width="1" />
+      
+      <g id="dc-variant-knob"><circle cx="483" cy="282" r="9" fill="url(#chromeKnob)" stroke="#1b1c20" stroke-width="0.9" />
+      <circle cx="480.5" cy="279.5" r="2.2" fill="#ffffff" fill-opacity="0.85" /></g></g>
+
+      <text x="535" y="290" text-anchor="start" fill="#f0f1f5" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.2">SDD-320</text>
+    </g>
+
+    
+    <g id="io-markings" fill="#18181d">
+      
+      <path d="M 286 378 L 302 362 C 304 360 307 360 309 362 C 311 364 311 367 309 369 L 301 376 L 322 376 C 325 376 327 378 327 381 C 327 384 325 386 322 386 L 301 386 L 309 393 C 311 395 311 398 309 400 C 307 402 304 402 302 400 Z" />
+      <text x="334" y="391" font-family="Helvetica, Arial, sans-serif" font-size="27.5" font-weight="700" letter-spacing="0.2">OUTPUT</text>
+      
+      <rect x="462" y="365" width="33" height="31" rx="4.5" fill="#18181d" />
+      <text x="478.5" y="389.5" text-anchor="middle" fill="#b6aaf1" font-family="Helvetica, Arial, sans-serif" font-size="25" font-weight="700">A</text>
+      
+      <text x="369" y="408" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="0.1">(MONO)</text>
+
+      
+      <path d="M 286 422 L 302 406 C 304 404 307 404 309 406 C 311 408 311 411 309 413 L 301 420 L 322 420 C 325 420 327 422 327 425 C 327 428 325 430 322 430 L 301 430 L 309 437 C 311 439 311 442 309 444 C 307 446 304 446 302 444 Z" />
+      <text x="334" y="435" font-family="Helvetica, Arial, sans-serif" font-size="27.5" font-weight="700" letter-spacing="0.2">OUTPUT</text>
+      
+      <rect x="462" y="409" width="33" height="31" rx="4.5" fill="#18181d" />
+      <text x="478.5" y="433.5" text-anchor="middle" fill="#b6aaf1" font-family="Helvetica, Arial, sans-serif" font-size="25" font-weight="700">B</text>
+
+      
+      <text x="536" y="391" font-family="Helvetica, Arial, sans-serif" font-size="27.5" font-weight="700" letter-spacing="0.2">INPUT</text>
+      <rect x="631" y="365" width="33" height="31" rx="4.5" fill="#18181d" />
+      <text x="647.5" y="389.5" text-anchor="middle" fill="#b6aaf1" font-family="Helvetica, Arial, sans-serif" font-size="25" font-weight="700">A</text>
+      <text x="598" y="408" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="0.1">(MONO)</text>
+      
+      <path d="M 672 381 L 688 365 C 690 363 693 363 695 365 C 697 367 697 370 695 372 L 687 379 L 708 379 C 711 379 713 381 713 384 C 713 387 711 389 708 389 L 687 389 L 695 396 C 697 398 697 401 695 403 C 693 405 690 405 688 403 Z" transform="translate(0, -3)" />
+
+      
+      <text x="536" y="435" font-family="Helvetica, Arial, sans-serif" font-size="27.5" font-weight="700" letter-spacing="0.2">INPUT</text>
+      <rect x="631" y="409" width="33" height="31" rx="4.5" fill="#18181d" />
+      <text x="647.5" y="433.5" text-anchor="middle" fill="#b6aaf1" font-family="Helvetica, Arial, sans-serif" font-size="25" font-weight="700">B</text>
+      
+      <path d="M 672 425 L 688 409 C 690 407 693 407 695 409 C 697 411 697 414 695 416 L 687 423 L 708 423 C 711 423 713 425 713 428 C 713 431 711 433 708 433 L 687 433 L 695 440 C 697 442 697 445 695 447 C 693 449 690 449 688 447 Z" transform="translate(0, -3)" />
+    </g>
+
+    
+    <g id="dimension-c-logo" fill="#18181d">
+      
+      <path d="M 288 489 L 315 489 C 327 489 332 495 332 506 L 332 515 C 332 526 327 532 315 532 L 297 532 L 297 526 L 314 526 C 322 526 325 522 325 515 L 325 506 C 325 499 322 495 314 495 L 295 495 L 295 532 L 288 532 Z" />
+      
+      <rect x="339" y="489" width="6.5" height="6.5" />
+      <rect x="339" y="501" width="6.5" height="31" />
+      
+      <path d="M 353 532 L 353 501 L 394 501 C 402 501 406 505 406 513 L 406 532 L 399.5 532 L 399.5 513 C 399.5 508.5 397.5 506.5 392.5 506.5 L 383 506.5 L 383 532 L 376.5 532 L 376.5 506.5 L 359.5 506.5 L 359.5 532 Z" />
+      
+      <path d="M 413 513 C 413 505 417.5 501 426.5 501 L 444 501 C 452 501 456 505 456 513 L 456 519.5 L 419.5 519.5 L 419.5 521 C 419.5 525 422 526.8 427.5 526.8 L 454 526.8 L 454 532 L 426.5 532 C 417.5 532 413 528 413 520 Z M 419.5 514.5 L 449.5 514.5 L 449.5 512.5 C 449.5 508.2 447.5 506.2 442.5 506.2 L 427.5 506.2 C 422 506.2 419.5 508.2 419.5 512.5 Z" />
+      
+      <path d="M 463 532 L 463 501 L 491 501 C 499.5 501 503.5 505 503.5 513 L 503.5 532 L 497 532 L 497 513 C 497 508.5 495 506.5 489.5 506.5 L 469.5 506.5 L 469.5 532 Z" />
+      
+      <path d="M 510 526.5 L 537.5 526.5 C 541 526.5 542.8 525.2 542.8 522.8 C 542.8 520.5 541 519.3 537.5 519.3 L 520.5 519.3 C 513.5 519.3 509.8 516 509.8 510.2 C 509.8 504.2 513.8 501 521.5 501 L 547 501 L 547 506.2 L 522 506.2 C 518.2 506.2 516.3 507.5 516.3 510 C 516.3 512.4 518.2 513.7 522 513.7 L 538.5 513.7 C 545.8 513.7 549.3 516.8 549.3 522.8 C 549.3 528.8 545.5 532 538 532 L 510 532 Z" />
+      
+      <rect x="556" y="489" width="6.5" height="6.5" />
+      <rect x="556" y="501" width="6.5" height="31" />
+      
+      <path d="M 570 513 C 570 505 574.5 501 583.5 501 L 600.5 501 C 609.5 501 614 505 614 513 L 614 520 C 614 528 609.5 532 600.5 532 L 583.5 532 C 574.5 532 570 528 570 520 Z M 576.5 513 L 576.5 520 C 576.5 524.5 578.8 526.5 584 526.5 L 600 526.5 C 605.2 526.5 607.5 524.5 607.5 520 L 607.5 513 C 607.5 508.5 605.2 506.5 600 506.5 L 584 506.5 C 578.8 506.5 576.5 508.5 576.5 513 Z" />
+      
+      <path d="M 621 532 L 621 501 L 649 501 C 657.5 501 661.5 505 661.5 513 L 661.5 532 L 655 532 L 655 513 C 655 508.5 653 506.5 647.5 506.5 L 627.5 506.5 L 627.5 532 Z" />
+      
+      <path d="M 676 505 C 676 494 682.5 489 695 489 L 714 489 L 714 495 L 695.5 495 C 687 495 683.2 498.5 683.2 505.5 L 683.2 515.5 C 683.2 522.5 687 526 695.5 526 L 714 526 L 714 532 L 695 532 C 682.5 532 676 527 676 516 Z" />
+
+      
+      <g transform="translate(576, 541)">
+        
+        <path d="M 0 0 L 17.5 0 C 25.5 0 29 4 29 11 L 29 16.5 C 29 23.5 25.5 27.5 17.5 27.5 L 6 27.5 L 6 23.5 L 17 23.5 C 22 23.5 24.2 21 24.2 16.2 L 24.2 11.3 C 24.2 6.5 22 4 17 4 L 4.8 4 L 4.8 27.5 L 0 27.5 Z" />
+        
+        <path d="M 35 10.5 C 35 3.5 39.2 0 47.5 0 L 60 0 L 60 4 L 47.8 4 C 42.2 4 39.8 6.2 39.8 10.8 L 39.8 16.7 C 39.8 21.3 42.2 23.5 47.8 23.5 L 60 23.5 L 60 27.5 L 47.5 27.5 C 39.2 27.5 35 24 35 17 Z" />
+        
+        <rect x="65" y="13.5" width="12.5" height="3.8" />
+        
+        <path d="M 83 5.5 C 83 1.8 86 0 91.5 0 L 100 0 C 105.5 0 108.5 2.2 108.5 6.8 C 108.5 11.2 106 13.5 99.5 15.2 L 91.2 17.3 C 88.5 18 87.6 19.2 87.6 21.5 L 87.6 23.5 L 108.5 23.5 L 108.5 27.5 L 83 27.5 L 83 21.2 C 83 16.8 85.2 14.5 91.2 13 L 99.5 10.8 C 102.8 10 103.8 8.8 103.8 6.8 C 103.8 4.8 102.5 3.8 99.5 3.8 L 91.8 3.8 C 88.8 3.8 87.6 4.8 87.6 7 L 83 7 Z" />
+        
+        <path d="M 114 7.5 L 118.5 7.5 L 118.5 19.8 C 118.5 22.4 119.8 23.6 122.6 23.6 L 125.4 23.6 L 125.4 7.5 L 129.8 7.5 L 129.8 23.6 L 132.6 23.6 C 135.4 23.6 136.7 22.4 136.7 19.8 L 136.7 7.5 L 141.2 7.5 L 141.2 20 C 141.2 25.2 138.4 27.5 132.8 27.5 L 122.4 27.5 C 116.8 27.5 114 25.2 114 20 Z" />
+      </g>
+    </g>
+
+    
+    <g id="rubber-footswitch" role="switch" tabindex="0" aria-label="Dimension C bypass" aria-checked="false">
+      
+      <rect x="284" y="584" width="432" height="286" rx="10" fill="#141418" />
+
+      
+      <polygon points="286,586 714,586 703,597 297,597" fill="url(#rubberBevelTop)" />
+      <polygon points="286,868 714,868 703,857 297,857" fill="url(#rubberBevelBottom)" />
+      <polygon points="286,586 297,597 297,857 286,868" fill="#3a3a41" />
+      <polygon points="714,586 703,597 703,857 714,868" fill="#1d1d22" />
+
+      
+      <rect x="297" y="597" width="406" height="260" rx="3" fill="url(#rubberPadGrad)" filter="url(#rubberGrain)" />
+      <line x1="298" y1="597.5" x2="702" y2="597.5" stroke="#4f4f58" stroke-width="1" />
+
+      
+      <g id="boss-embossed-logo">
+        
+        <g transform="translate(0, 1.8)" stroke="#474750" stroke-width="4" fill="none" stroke-linejoin="round">
+          <rect x="334" y="627" width="54" height="54" rx="8" />
+          <path d="M 347 639 L 347 668 L 372 668 L 372 651 L 357 651" />
+          <path d="M 402 681 L 402 627 L 444 627 Q 456 627 456 639 Q 456 650 446 652 Q 458 654 458 667 Q 458 681 444 681 Z M 416 648 L 440 648 Q 443 648 443 642 Q 443 638 439 638 L 416 638 Z M 416 670 L 441 670 Q 445 670 445 664 Q 445 659 440 659 L 416 659 Z" />
+          <rect x="470" y="627" width="58" height="54" rx="12" />
+          <rect x="483" y="639" width="32" height="30" rx="5" />
+          <path d="M 596 638 L 554 638 Q 549 638 549 643 Q 549 648 554 648 L 584 648 Q 598 648 598 664 Q 598 681 582 681 L 538 681 L 538 669 L 580 669 Q 585 669 585 664 Q 585 659 580 659 L 552 659 Q 538 659 538 644 Q 538 627 554 627 L 596 627 Z" />
+          <path d="M 664 638 L 622 638 Q 617 638 617 643 Q 617 648 622 648 L 652 648 Q 666 648 666 664 Q 666 681 650 681 L 606 681 L 606 669 L 648 669 Q 653 669 653 664 Q 653 659 648 659 L 620 659 Q 606 659 606 644 Q 606 627 622 627 L 664 627 Z" />
+        </g>
+
+        
+        <g stroke="#141418" stroke-width="3.4" fill="none" stroke-linejoin="round">
+          <rect x="334" y="627" width="54" height="54" rx="8" />
+          <path d="M 347 639 L 347 668 L 372 668 L 372 651 L 357 651" />
+          <path d="M 402 681 L 402 627 L 444 627 Q 456 627 456 639 Q 456 650 446 652 Q 458 654 458 667 Q 458 681 444 681 Z M 416 648 L 440 648 Q 443 648 443 642 Q 443 638 439 638 L 416 638 Z M 416 670 L 441 670 Q 445 670 445 664 Q 445 659 440 659 L 416 659 Z" />
+          <rect x="470" y="627" width="58" height="54" rx="12" />
+          <rect x="483" y="639" width="32" height="30" rx="5" />
+          <path d="M 596 638 L 554 638 Q 549 638 549 643 Q 549 648 554 648 L 584 648 Q 598 648 598 664 Q 598 681 582 681 L 538 681 L 538 669 L 580 669 Q 585 669 585 664 Q 585 659 580 659 L 552 659 Q 538 659 538 644 Q 538 627 554 627 L 596 627 Z" />
+          <path d="M 664 638 L 622 638 Q 617 638 617 643 Q 617 648 622 648 L 652 648 Q 666 648 666 664 Q 666 681 650 681 L 606 681 L 606 669 L 648 669 Q 653 669 653 664 Q 653 659 648 659 L 620 659 Q 606 659 606 644 Q 606 627 622 627 L 664 627 Z" />
+        </g>
+      </g>
+
+      
+      <g id="waza-craft-emblem">
+        
+        <path d="M 358 708 Q 358 700 366 700 L 448 700 Q 456 700 456 708 L 456 729 Q 456 734 461 734 L 634 734 Q 642 734 642 742 L 642 786 Q 642 794 634 794 L 366 794 Q 358 794 358 786 Z" fill="#111115" stroke="#45454f" stroke-width="1.2" />
+
+        
+        <path d="M 362 710 Q 362 704 368 704 L 446 704 Q 452 704 452 710 L 452 732 Q 452 738 458 738 L 632 738 Q 638 738 638 744 L 638 784 Q 638 790 632 790 L 368 790 Q 362 790 362 784 Z" fill="#16161a" />
+
+        
+        <g transform="translate(367, 709)" fill="#f3f4f8">
+          
+          <path d="M 4 23 C 12 22 22 20.5 31 19.5 C 32.5 19.3 33.5 21 32 22.5 C 29 24.5 25 25.5 21.5 26 L 21.5 68 C 21.5 74.5 17.5 77 12.5 76.5 C 10.5 76.3 9.5 74.5 8 72.5 C 6.5 70.5 5 69 3.5 67.5 C 2.5 66.5 3.5 65.5 5 66 C 8.5 67.2 12 68 13.8 68 C 15.2 68 15.8 67 15.8 65 L 15.8 27 C 11.5 27.8 7.5 28.5 4.5 28.8 C 2.8 29 2.2 23.2 4 23 Z" />
+          
+          <path d="M 3 53 C 11 48 21 42 30 36.5 C 31.5 35.6 32.5 37.5 31 39 C 23 46.5 14 54 7.5 60 C 5.5 61.8 1.2 54.2 3 53 Z" />
+          
+          <path d="M 35 17.5 C 44 16 55 14.5 64 13.5 C 66 13.3 67.5 15.5 65.5 17 C 61.5 18.8 56 19.8 51.5 20.5 L 51.5 32.5 C 57.5 31.5 63.5 30.8 68 30.5 C 70.5 30.3 72 33.5 69.5 35 C 62 36.2 46 39 36.5 40.5 C 34.5 40.8 33.5 36.2 35.5 35.8 C 39 35 42.5 34.2 46 33.5 L 46 21.3 C 42 22 38.5 22.5 35.5 22.8 C 33.5 23 33 17.8 35 17.5 Z" />
+          
+          <path d="M 38 44.5 C 41.5 44 45 48.5 51.5 55.5 C 56.5 49.5 60.5 42.5 62.5 35.5 C 63 33.8 68.5 35.5 67.8 38 C 65.5 45.5 61.2 53 56 59.5 C 63 65 71 69 79.5 71.5 C 81.5 72.1 81 74.5 78.5 75.5 C 74 77 69 77.5 65.5 76.5 C 61 75.2 56.5 71.5 51.5 65.5 C 45 71 36.5 75.5 27.5 77.5 C 25.5 78 24.8 75.5 26.8 74.5 C 35 70.5 42 65.5 47.2 60.2 C 42 54.2 38 48.8 36.5 46.8 C 35.5 45.5 36.5 44.7 38 44.5 Z" />
+        </g>
+
+        
+        <text x="542" y="772" text-anchor="middle" fill="#f3f4f8" font-family="&#39;Arial Narrow&#39;, &#39;Helvetica Neue&#39;, Arial, sans-serif" font-size="25.5" font-weight="800">WAZA CRAFT</text>
+        <rect x="457" y="777" width="170" height="3.2" fill="#f3f4f8" />
+      </g>
+    </g>
+  </g>
+</svg>
