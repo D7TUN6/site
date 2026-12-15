@@ -89,6 +89,8 @@ async function main(): Promise<void> {
     process.exit(await run('/usr/bin/icecast', ['-c', templateIcecast()]))
   }
   if (role === 'liquidsoap') {
+    process.env.RADIO_STATE_DIR ||= '/tmp/radio-state'
+    mkdirSync(process.env.RADIO_STATE_DIR, { recursive: true })
     secretEnv('/run/secrets/icecast-source-password', 'ICECAST_SOURCE_PASSWORD')
     process.env.PLAYLIST_HOST ||= '127.0.0.1'
     process.env.PLAYLIST_PORT ||= '3001'
