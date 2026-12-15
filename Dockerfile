@@ -19,7 +19,7 @@ RUN mkdir -p /libs && for b in /usr/bin/bash /usr/bin/curl /usr/bin/cp /usr/bin/
  && find /usr/lib/liquidsoap -name '*.so' -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
  && sort -u /tmp/libs.txt | while read -r lib; do real=$(readlink -f "$lib"); dest="$(dirname "$real")/$(basename "$lib")"; mkdir -p "/libs$(dirname "$dest")"; cp "$real" "/libs$dest" 2>/dev/null || true; done
 
-FROM docker.io/library/python:3.14-slim-trixie AS venv
+FROM docker.io/library/python:3.15-slim-trixie AS venv
 RUN python3 -m venv /opt/radio-venv && /opt/radio-venv/bin/pip install --no-cache-dir essentia
 RUN mkdir -p /libs && for b in /usr/local/bin/python3.14; do ldd "$b" 2>/dev/null | awk '/=> \// {print $3}'; ldd "$b" 2>/dev/null | awk '/^\// {print $1}'; done > /tmp/libs.txt \
  && find /opt/radio-venv -name '*.so' -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
