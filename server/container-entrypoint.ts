@@ -56,8 +56,8 @@ function templateIcecast(): string {
     .replaceAll('${ICE_ADMIN_PASSWORD}', process.env.ICE_ADMIN_PASSWORD ?? '')
     .replaceAll('<basedir>/var/lib/icecast</basedir>', '<basedir>/tmp/icecast-state</basedir>')
     .replaceAll('<logdir>/var/log/icecast</logdir>', '<logdir>/tmp/icecast-logs</logdir>')
-    .replaceAll('<webroot>/var/lib/icecast/webroot</webroot>', '<webroot>/usr/share/icecast/web</webroot>')
-    .replaceAll('<adminroot>/var/lib/icecast/adminroot</adminroot>', '<adminroot>/usr/share/icecast/admin</adminroot>')
+    .replaceAll('<webroot>/var/lib/icecast/webroot</webroot>', '<webroot>/usr/share/icecast2/web</webroot>')
+    .replaceAll('<adminroot>/var/lib/icecast/adminroot</adminroot>', '<adminroot>/usr/share/icecast2/admin</adminroot>')
   const out = '/tmp/icecast.xml'
   writeFileSync(out, xml)
   return out
