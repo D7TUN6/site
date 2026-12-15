@@ -53,7 +53,7 @@ export function createAdminGalleryRouter() {
             images.push(f)
           }
         }
-        let mdxMeta = { title: d.name, date: '', tags: [] as string[] }
+        const mdxMeta = { title: d.name, date: '', tags: [] as string[] }
         try {
           const raw = await readFile(path.join(dir, 'index.mdx'), 'utf-8')
           const titleM = raw.match(/^title:\s*"([^"]*)"/m)
@@ -147,7 +147,7 @@ export function createAdminGalleryRouter() {
         }
       }
 
-      let mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
+      const mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
       try {
         const raw = await readFile(path.join(entryDir, 'index.mdx'), 'utf-8')
         const titleM = raw.match(/^title:\s*"([^"]*)"/m)
@@ -186,7 +186,7 @@ export function createAdminGalleryRouter() {
     const entryDir = path.join(GALLERY_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
 
-    let mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
+    const mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
     try {
       const raw = await readFile(path.join(entryDir, 'index.mdx'), 'utf-8')
       const titleM = raw.match(/^title:\s*"([^"]*)"/m)
@@ -248,7 +248,7 @@ export function createAdminGalleryRouter() {
     if (order.length === 0) return res.status(400).json({ error: 'Order array required' })
 
     try {
-      let mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
+      const mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
       try {
         const raw = await readFile(path.join(entryDir, 'index.mdx'), 'utf-8')
         const titleM = raw.match(/^title:\s*"([^"]*)"/m)
@@ -292,7 +292,7 @@ export function createAdminGalleryRouter() {
       const imgFiles = await readdir(entryDir)
       const remaining = imgFiles.filter((f) => GALLERY_IMG_EXT.has(path.extname(f).toLowerCase()) && !f.includes('-preview.'))
 
-      let mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
+      const mdx = { title: slug, date: '', tags: [] as string[], cover: '', images: [] as string[] }
       try {
         const raw = await readFile(path.join(entryDir, 'index.mdx'), 'utf-8')
         const titleM = raw.match(/^title:\s*"([^"]*)"/m)
