@@ -30,6 +30,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot
 COPY --from=sysdeps /libs/ /
 COPY --from=venv /libs/ /
 COPY --from=sysdeps /usr/bin/bash /usr/bin/bash
+COPY --from=sysdeps /usr/bin/bash /bin/sh
 COPY --from=sysdeps /usr/bin/curl /usr/bin/curl
 COPY --from=sysdeps /usr/bin/cp /usr/bin/cp
 COPY --from=sysdeps /usr/bin/mv /usr/bin/mv

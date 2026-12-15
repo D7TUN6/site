@@ -318,7 +318,7 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   }
 }
 
-const PUBLIC_ASSETS = new Set(['hour-collage.wav'])
+const PUBLIC_ASSETS = new Set(['hour-collage.wav', 'silence.wav'])
 
 export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseSync | null }) {
   const router = express.Router()
