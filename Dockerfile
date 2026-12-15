@@ -16,7 +16,7 @@ FROM docker.io/library/debian:13-slim AS sysdeps
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg icecast2 liquidsoap curl bash coreutils ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /libs && for b in /usr/bin/bash /usr/bin/curl /usr/bin/cp /usr/bin/mv /usr/bin/rm /usr/bin/ffmpeg /usr/bin/icecast2 /usr/bin/liquidsoap; do ldd "$b" 2>/dev/null | awk '/=> \// {print $3}'; ldd "$b" 2>/dev/null | awk '/^\// {print $1}'; done > /tmp/libs.txt \
- && find /usr/lib/x86_64-linux-gnu/ocaml -name '*.so' -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
+ && find /usr/lib/x86_64-linux-gnu/ocaml \( -name '*.so' -o -name '*.cmxs' \) -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
  && sort -u /tmp/libs.txt | while read -r lib; do realdir=$(readlink -f "$(dirname "$lib")"); dest="/libs$realdir/$(basename "$lib")"; mkdir -p "$(dirname "$dest")"; cp -aL "$lib" "$dest" 2>/dev/null || true; done
 
 FROM docker.io/library/python:3.14-slim-trixie AS venv
