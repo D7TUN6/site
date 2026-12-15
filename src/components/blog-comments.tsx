@@ -3,8 +3,7 @@ import type { Lang } from '@/types/content'
 import { getSession } from '@/lib/api/auth'
 import { fetchComments, submitComment, countComments, type BlogComment } from '@/lib/api/comments'
 
-function __l(lang: string, en: string, ru: string): string { return lang === 'ru' ? ru : en }
-
+import { localized } from '@/lib/localize'
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
@@ -52,12 +51,29 @@ export function CommentsSection(props: { lang: Lang; slug: string }) {
     let cancelled = false
     setLoading(true)
     setNotice('')
-    void getSession().then((s) => { if (!cancelled) setUser(s?.user ?? null) }).catch(() => { if (!cancelled) setUser(null) })
+    void getSession()
+      .then((s) => {
+        if (!cancelled) setUser(s?.user ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null)
+      })
     void fetchComments(key)
-      .then((res) => { if (!cancelled) setComments(res.comments ?? []) })
-      .catch(() => { if (!cancelled) setError(__l(lang, 'Failed to load comments', 'Не удалось загрузить комментарии')) })
-      .finally(() => { if (!cancelled) { setLoading(false); setLoadedOnce(true) } })
-    onCleanup(() => { cancelled = true })
+      .then((res) => {
+        if (!cancelled) setComments(res.comments ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setError(localized(lang, 'Failed to load comments', 'Не удалось загрузить комментарии'))
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+          setLoadedOnce(true)
+        }
+      })
+    onCleanup(() => {
+      cancelled = true
+    })
   })
 
   const totalCount = createMemo(() => countComments(comments()))
@@ -72,21 +88,29 @@ export function CommentsSection(props: { lang: Lang; slug: string }) {
       const res = await submitComment({ postSlug: postKey(), parentId: replyTo()?.id ?? null, content })
       const created = res.comment
       if (created.status === 'pending') {
-        setNotice(__l(props.lang, 'Your comment is queued for moderation.', 'Комментарий отправлен на модерацию.'))
+        setNotice(
+          localized(props.lang, 'Your comment is queued for moderation.', 'Комментарий отправлен на модерацию.'),
+        )
       }
       const current = [...comments()]
-      setComments(addCommentToTree(current, {
-        id: created.id,
-        parentId: created.parentId,
-        authorName: created.authorName,
-        content: created.content,
-        createdAt: created.createdAt,
-        replies: [],
-      }))
+      setComments(
+        addCommentToTree(current, {
+          id: created.id,
+          parentId: created.parentId,
+          authorName: created.authorName,
+          content: created.content,
+          createdAt: created.createdAt,
+          replies: [],
+        }),
+      )
       setDraft('')
       setReplyTo(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : __l(props.lang, 'Failed to post comment', 'Не удалось отправить комментарий'))
+      setError(
+        err instanceof Error
+          ? err.message
+          : localized(props.lang, 'Failed to post comment', 'Не удалось отправить комментарий'),
+      )
     } finally {
       setSubmitting(false)
     }
@@ -120,8 +144,12 @@ export function CommentsSection(props: { lang: Lang; slug: string }) {
         </div>
         <div class="comment-body" innerHTML={renderCommentText(cprops.comment.content)} />
         <div class="comment-actions">
-          <button type="button" class="comment-action" onClick={() => startReply(cprops.comment)}>[{__l(props.lang, 'reply', 'ответить')}]</button>
-          <button type="button" class="comment-action" onClick={() => startQuote(cprops.comment)}>[{__l(props.lang, 'quote', 'цитата')}]</button>
+          <button type="button" class="comment-action" onClick={() => startReply(cprops.comment)}>
+            [{localized(props.lang, 'reply', 'ответить')}]
+          </button>
+          <button type="button" class="comment-action" onClick={() => startQuote(cprops.comment)}>
+            [{localized(props.lang, 'quote', 'цитата')}]
+          </button>
         </div>
       </div>
       <Show when={cprops.comment.replies.length > 0}>
@@ -135,52 +163,86 @@ export function CommentsSection(props: { lang: Lang; slug: string }) {
   return (
     <section class="comments" id="comments">
       <div class="comments-head">
-        <h2>[{__l(props.lang, 'comments', 'комментарии')}] <span class="comments-count">{totalCount()}</span></h2>
+        <h2>
+          [{localized(props.lang, 'comments', 'комментарии')}] <span class="comments-count">{totalCount()}</span>
+        </h2>
       </div>
 
-      <Show when={!user()} fallback={(
-        <div class="comment-form-wrap">
-          <Show when={replyTo()}>
-            <div class="comment-reply-to">
-              {__l(props.lang, 'replying to:', 'ответ на:')} <strong>@{replyTo()!.authorName}</strong>
-              <button type="button" class="comment-action" onClick={() => { setReplyTo(null); setDraft('') }}>[{__l(props.lang, 'cancel', 'отмена')}]</button>
+      <Show
+        when={!user()}
+        fallback={
+          <div class="comment-form-wrap">
+            <Show when={replyTo()}>
+              <div class="comment-reply-to">
+                {localized(props.lang, 'replying to:', 'ответ на:')} <strong>@{replyTo()!.authorName}</strong>
+                <button
+                  type="button"
+                  class="comment-action"
+                  onClick={() => {
+                    setReplyTo(null)
+                    setDraft('')
+                  }}
+                >
+                  [{localized(props.lang, 'cancel', 'отмена')}]
+                </button>
+              </div>
+            </Show>
+            <textarea
+              id="comment-input"
+              class="comment-input"
+              rows={4}
+              maxLength={2000}
+              placeholder={localized(props.lang, 'write in your terminal...', 'пишите как в терминале...')}
+              value={draft()}
+              onInput={(e) => setDraft(e.currentTarget.value)}
+            />
+            <Show when={draft().length > 1950}>
+              <div class="comment-hint">
+                {2000 - draft().length} {localized(props.lang, 'chars left', 'символов осталось')}
+              </div>
+            </Show>
+            <div class="comment-form-actions">
+              <button
+                type="button"
+                class="shop-btn"
+                disabled={!draft().trim() || submitting()}
+                onClick={() => void handleSubmit()}
+              >
+                {submitting() ? '...' : localized(props.lang, 'POST COMMENT', 'ОТПРАВИТЬ')}
+              </button>
             </div>
-          </Show>
-          <textarea
-            id="comment-input"
-            class="comment-input"
-            rows={4}
-            maxLength={2000}
-            placeholder={__l(props.lang, 'write in your terminal...', 'пишите как в терминале...')}
-            value={draft()}
-            onInput={(e) => setDraft(e.currentTarget.value)}
-          />
-          <Show when={draft().length > 1950}>
-            <div class="comment-hint">{2000 - draft().length} {__l(props.lang, 'chars left', 'символов осталось')}</div>
-          </Show>
-          <div class="comment-form-actions">
-            <button type="button" class="shop-btn" disabled={!draft().trim() || submitting()} onClick={() => void handleSubmit()}>
-              {submitting() ? '...' : __l(props.lang, 'POST COMMENT', 'ОТПРАВИТЬ')}
-            </button>
           </div>
-        </div>
-      )}>
+        }
+      >
         <div class="comments-auth-note">
-          {__l(props.lang, 'sign in to join the discussion', 'войдите, чтобы оставить комментарий')}&nbsp;
-          → <a class="content-link-plain" href={`/${props.lang}/account`}>{__l(props.lang, 'go to account', 'в аккаунт')}</a>
+          {localized(props.lang, 'sign in to join the discussion', 'войдите, чтобы оставить комментарий')}&nbsp; →{' '}
+          <a class="content-link-plain" href={`/${props.lang}/account`}>
+            {localized(props.lang, 'go to account', 'в аккаунт')}
+          </a>
         </div>
       </Show>
 
-      <Show when={notice()}><p class="comment-notice">{notice()}</p></Show>
-      <Show when={error()}><p class="comment-error">[!] {error()}</p></Show>
+      <Show when={notice()}>
+        <p class="comment-notice">{notice()}</p>
+      </Show>
+      <Show when={error()}>
+        <p class="comment-error">[!] {error()}</p>
+      </Show>
 
       <div class="comments-list">
-        <Show when={!loading()} fallback={<div class="comment-hint">{__l(props.lang, 'loading...', 'загрузка...')}</div>}>
-          <For each={comments()}>
-            {(comment) => <CommentItem comment={comment} depth={0} />}
-          </For>
+        <Show
+          when={!loading()}
+          fallback={<div class="comment-hint">{localized(props.lang, 'loading...', 'загрузка...')}</div>}
+        >
+          <For each={comments()}>{(comment) => <CommentItem comment={comment} depth={0} />}</For>
           <Show when={comments().length === 0}>
-            <div class="comment-empty">{__l(props.lang, 'no comments yet — be the first (lurker)', 'пока нет комментариев — станьте первым')}</div>
+            <div class="comment-empty">
+              {localized(
+                props.lang,
+                'no comments yet // be the first (lurker)',
+                'пока нет комментариев // станьте первым',
+              )}
+            </div>
           </Show>
         </Show>
       </div>

@@ -2,6 +2,10 @@ import { sanitizeHtml } from './sanitize'
 
 export type MarkdownRenderOptions = {
   openLinksInNewTab?: boolean
+  /** Shift every heading down or up, e.g. -1 for release notes nested under an H1. */
+  headingShift?: number
+  /** Lowest heading level allowed after the shift. */
+  minHeadingLevel?: number
 }
 
 function slugifyId(text: string): string {
@@ -31,19 +35,43 @@ export function renderSimpleMarkdown(source: string, options: MarkdownRenderOpti
   let inQuote = false
   let fence: { lang: string; body: string[] } | null = null
 
-  const flushList = () => { if (inList) { out.push('</ul>'); inList = false } }
-  const flushQuote = () => { if (inQuote) { out.push('</blockquote>'); inQuote = false } }
-  const flushAll = () => { flushList(); flushQuote() }
+  const flushList = () => {
+    if (inList) {
+      out.push('</ul>')
+      inList = false
+    }
+  }
+  const flushQuote = () => {
+    if (inQuote) {
+      out.push('</blockquote>')
+      inQuote = false
+    }
+  }
+  const flushAll = () => {
+    flushList()
+    flushQuote()
+  }
 
   const pushFence = (fence: { lang: string; body: string[] }) => {
     const lang = fence.lang.trim().replace(/[^a-zA-Z0-9+#-]/g, '')
     const body = fence.body.join('\n').replace(/\s+$/g, '')
     out.push(
       `<pre class="code-block">` +
-      (lang ? `<div class="code-head">[${escapeHtml(lang)}]</div>` : '') +
-      `<code>${escapeHtml(body)}</code>` +
-      `</pre>`
+        (lang ? `<div class="code-head">[${escapeHtml(lang)}]</div>` : '') +
+        `<code>${escapeHtml(body)}</code>` +
+        `</pre>`,
     )
+  }
+
+  const headingTag = (level: number): number => {
+    const shifted = level + (options.headingShift ?? 0)
+    return Math.max(options.minHeadingLevel ?? 1, Math.min(4, shifted))
+  }
+
+  const pushHeading = (level: number, text: string) => {
+    const tag = headingTag(level)
+    const content = inline(text)
+    out.push(tag === 1 ? `<h1>${content}</h1>` : `<h${tag} id="${slugifyId(text)}">${content}</h${tag}>`)
   }
 
   for (const raw of lines) {
@@ -68,7 +96,9 @@ export function renderSimpleMarkdown(source: string, options: MarkdownRenderOpti
     if (!line) {
       flushList()
       if (inHtmlBlock) out.push('')
-      if (inQuote) { inQuote = false }
+      if (inQuote) {
+        inQuote = false
+      }
       continue
     }
 
@@ -86,20 +116,41 @@ export function renderSimpleMarkdown(source: string, options: MarkdownRenderOpti
       continue
     }
 
-    if (line.startsWith('#### ')) { flushAll(); out.push(`<h4 id="${slugifyId(line.slice(5))}">${inline(line.slice(5))}</h4>`); continue }
-    if (line.startsWith('### ')) { flushAll(); out.push(`<h3 id="${slugifyId(line.slice(4))}">${inline(line.slice(4))}</h3>`); continue }
-    if (line.startsWith('## ')) { flushAll(); out.push(`<h2 id="${slugifyId(line.slice(3))}">${inline(line.slice(3))}</h2>`); continue }
-    if (line.startsWith('# ')) { flushAll(); out.push(`<h1>${inline(line.slice(2))}</h1>`); continue }
+    if (line.startsWith('#### ')) {
+      flushAll()
+      pushHeading(4, line.slice(5))
+      continue
+    }
+    if (line.startsWith('### ')) {
+      flushAll()
+      pushHeading(3, line.slice(4))
+      continue
+    }
+    if (line.startsWith('## ')) {
+      flushAll()
+      pushHeading(2, line.slice(3))
+      continue
+    }
+    if (line.startsWith('# ')) {
+      flushAll()
+      pushHeading(1, line.slice(2))
+      continue
+    }
     if (line.startsWith('> ')) {
       flushList()
-      if (!inQuote) { out.push('<blockquote>'); inQuote = true }
-      else out.push('<br />')
+      if (!inQuote) {
+        out.push('<blockquote>')
+        inQuote = true
+      } else out.push('<br />')
       out.push(`<p>${inline(line.slice(2))}</p>`)
       continue
     }
     if (line.startsWith('- ')) {
       flushQuote()
-      if (!inList) { out.push('<ul>'); inList = true }
+      if (!inList) {
+        out.push('<ul>')
+        inList = true
+      }
       out.push(`<li>${inline(line.slice(2))}</li>`)
       continue
     }

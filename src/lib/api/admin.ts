@@ -27,18 +27,21 @@ export function adminLogout() {
   })
 }
 
-export function updateAdminRelease(slug: string, patch: {
-  albumName?: string
-  notes?: string
-  releaseType?: string
-  releaseDate?: string
-  trackRenames?: Record<string, string>
-  trackDeletes?: string[]
-  hidden?: boolean
-  links?: Record<string, string | null>
-  trackMeta?: Record<string, { previewable?: boolean; isMain?: boolean }>
-  genres?: { main: string[]; sub: string[] }
-}) {
+export function updateAdminRelease(
+  slug: string,
+  patch: {
+    albumName?: string
+    notes?: string
+    releaseType?: string
+    releaseDate?: string
+    trackRenames?: Record<string, string>
+    trackDeletes?: string[]
+    hidden?: boolean
+    links?: Record<string, string | null>
+    trackMeta?: Record<string, { previewable?: boolean; isMain?: boolean }>
+    genres?: { main: string[]; sub: string[] }
+  },
+) {
   return apiFetchJson<{ ok: boolean; slug?: string }>(`/api/admin/releases/${encodeURIComponent(slug)}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
@@ -66,17 +69,20 @@ export function createAdminShopProduct(data: {
   })
 }
 
-export function updateAdminShopProduct(slug: string, patch: Partial<{
-  title: string
-  category: string
-  price: number
-  status: ShopProductStatus
-  quantity: number
-  descriptionEn: string
-  descriptionRu: string
-  coverImage: string
-  images: string[]
-}>) {
+export function updateAdminShopProduct(
+  slug: string,
+  patch: Partial<{
+    title: string
+    category: string
+    price: number
+    status: ShopProductStatus
+    quantity: number
+    descriptionEn: string
+    descriptionRu: string
+    coverImage: string
+    images: string[]
+  }>,
+) {
   return apiFetchJson<{ ok: boolean }>(`/api/admin/shop/${encodeURIComponent(slug)}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
@@ -104,11 +110,13 @@ export async function uploadAdminShopImages(slug: string, files: File[]) {
 }
 
 export function deleteAdminShopImage(slug: string, filename: string) {
-  return apiFetchJson<{ ok: boolean }>(`/api/admin/shop/${encodeURIComponent(slug)}/images/${encodeURIComponent(filename)}`, {
-    method: 'DELETE',
-  })
+  return apiFetchJson<{ ok: boolean }>(
+    `/api/admin/shop/${encodeURIComponent(slug)}/images/${encodeURIComponent(filename)}`,
+    {
+      method: 'DELETE',
+    },
+  )
 }
-
 
 export type AdminOrder = {
   id: string
@@ -119,7 +127,13 @@ export type AdminOrder = {
   shippingProvider: string
   pickupPoint: unknown
   comment: string
-  payment: { provider: string | null; id: string | null; status: string | null; amountMinor: number | null; paidAt: number | null }
+  payment: {
+    provider: string | null
+    id: string | null
+    status: string | null
+    amountMinor: number | null
+    paidAt: number | null
+  }
   shippingEta: string | null
   tracking: { number: string | null; status: string | null }
   createdAt: number
@@ -130,7 +144,17 @@ export function getAdminOrders(limit = 100) {
   return apiFetchJson<{ ok: boolean; orders: AdminOrder[] }>(`/api/admin/orders?limit=${limit}`)
 }
 
-export function updateAdminOrder(orderId: string, patch: Partial<{ status: string; trackingNumber: string; trackingStatus: string; shippingEta: string; comment: string; pickupPoint: unknown }>) {
+export function updateAdminOrder(
+  orderId: string,
+  patch: Partial<{
+    status: string
+    trackingNumber: string
+    trackingStatus: string
+    shippingEta: string
+    comment: string
+    pickupPoint: unknown
+  }>,
+) {
   return apiFetchJson<{ ok: boolean }>(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
@@ -217,7 +241,14 @@ export function updateAdminSiteConfig(config: Record<string, string | boolean>) 
 }
 
 // ─── New: Banners ───
-export type AdminBanner = { id: number; page: string; text: string; active: number; created_at: number; updated_at: number }
+export type AdminBanner = {
+  id: number
+  page: string
+  text: string
+  active: number
+  created_at: number
+  updated_at: number
+}
 
 export function getAdminBanners() {
   return apiFetchJson<{ ok: boolean; banners: AdminBanner[] }>('/api/admin/banners')
@@ -262,14 +293,25 @@ export function getAdminSubmissions(status?: string) {
   return apiFetchJson<{ ok: boolean; submissions: AdminSubmission[] }>(`/api/admin/submissions${q}`)
 }
 
-export function reviewAdminSubmission(id: number, body: { status: 'approved' | 'rejected'; feedback?: string; scheduledAt?: number | null }) {
+export function reviewAdminSubmission(
+  id: number,
+  body: { status: 'approved' | 'rejected'; feedback?: string; scheduledAt?: number | null },
+) {
   return apiFetchJson<{ ok: boolean; status: string; scheduled?: boolean }>(`/api/admin/submissions/${id}/review`, {
     method: 'PUT',
     body: JSON.stringify(body),
   })
 }
 
-export type AdminUser = { id: number; email: string; email_verified: number; banned: number; banned_at: number | null; created_at: number; updated_at: number }
+export type AdminUser = {
+  id: number
+  email: string
+  email_verified: number
+  banned: number
+  banned_at: number | null
+  created_at: number
+  updated_at: number
+}
 
 export function getAdminUsers() {
   return apiFetchJson<{ ok: boolean; users: AdminUser[] }>('/api/admin/users')
@@ -330,7 +372,10 @@ export function getAdminArtistApplications() {
   return apiFetchJson<{ ok: boolean; applications: AdminArtistApplication[] }>('/api/admin/artists/applications')
 }
 
-export function reviewAdminArtistApplication(id: number, body: { status: 'approved' | 'rejected' | 'sent_back'; feedback?: string }) {
+export function reviewAdminArtistApplication(
+  id: number,
+  body: { status: 'approved' | 'rejected' | 'sent_back'; feedback?: string },
+) {
   return apiFetchJson<{ ok: boolean }>(`/api/admin/artists/applications/${id}/review`, {
     method: 'PUT',
     body: JSON.stringify(body),

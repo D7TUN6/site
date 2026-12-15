@@ -18,8 +18,6 @@ export type AdminRelease = {
   releaseType: string
   hidden?: boolean
   links?: {
-    spotify: string | null
-    yandexMusic: string | null
     bandcamp: string | null
     soundcloud: string | null
   }

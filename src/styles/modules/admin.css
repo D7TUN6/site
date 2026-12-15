@@ -1,0 +1,463 @@
+.admin-table-title {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-09);
+  letter-spacing: 0.1em;
+  margin: 0 0 var(--space-8);
+  text-transform: uppercase;
+}
+
+.admin-table-meta {
+  color: var(--muted-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  margin-bottom: var(--space-12);
+}
+
+.admin-table-scroll {
+  margin-bottom: var(--space-16);
+  overflow-x: auto;
+}
+
+.admin-table-scroll--tall {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.admin-table {
+  border-collapse: collapse;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  width: 100%;
+}
+
+.admin-table--compact {
+  font-size: var(--font-size-082);
+}
+
+.admin-row {
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.admin-row--weak {
+  border-bottom-color: var(--ui-border-weak);
+}
+
+.admin-cell {
+  padding: var(--space-5) var(--space-8);
+}
+
+.admin-cell--head {
+  padding: var(--space-6) var(--space-8);
+}
+
+.admin-cell--compact {
+  padding: var(--space-4) var(--space-6);
+}
+
+.admin-cell--left {
+  text-align: left;
+}
+
+.admin-cell--right {
+  text-align: right;
+}
+
+.admin-cell--bold {
+  font-weight: 700;
+}
+
+.admin-cell--nowrap {
+  white-space: nowrap;
+}
+
+.admin-thead-sticky {
+  background: var(--ui-surface);
+  position: sticky;
+  top: 0;
+}
+
+.admin-filters {
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-bottom: var(--space-12);
+}
+
+.admin-field-flex {
+  flex: 1;
+  min-width: 120px;
+}
+
+.admin-field-wide {
+  flex: 1;
+  min-width: 160px;
+}
+
+.admin-field-narrow {
+  width: 80px;
+}
+
+.admin-align-end {
+  align-self: flex-end;
+}
+
+.admin-mb-12 {
+  margin-bottom: var(--space-12);
+}
+
+.admin-spinner {
+  margin: var(--space-24) auto;
+}
+
+.admin-error-text {
+  color: var(--danger-color);
+}
+
+.admin-notice {
+  align-items: center;
+  background: var(--danger-color);
+  color: var(--color-white);
+  display: flex;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-09);
+  justify-content: space-between;
+  margin-bottom: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+}
+
+.admin-notice-close {
+  background: none;
+  border: none;
+  color: var(--color-white);
+  cursor: pointer;
+  font-size: var(--font-size-12);
+}
+
+.admin-stack-8 {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.admin-row-gap-4 {
+  display: flex;
+  gap: var(--space-4);
+  margin-left: var(--space-8);
+}
+
+.admin-actions-between {
+  justify-content: space-between;
+}
+
+.admin-ml-auto {
+  margin-left: auto;
+}
+
+.admin-fit {
+  width: fit-content;
+}
+
+.admin-actions-mt-8 {
+  margin-top: var(--space-8);
+}
+
+.admin-modal-wide {
+  max-width: 600px;
+  min-width: 480px;
+}
+
+.admin-modal-title {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-10);
+  letter-spacing: 0.1em;
+  margin: 0 0 var(--space-8);
+  text-transform: uppercase;
+}
+
+.admin-modal-meta {
+  color: var(--muted-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  margin-bottom: var(--space-10);
+}
+
+.admin-upload-meta {
+  color: var(--muted-color);
+  display: flex;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-08);
+  justify-content: space-between;
+  margin-bottom: var(--space-12);
+}
+
+.admin-upload-list {
+  border: 1px solid var(--ui-border);
+  margin-bottom: var(--space-12);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.admin-upload-item {
+  align-items: center;
+  border-bottom: 1px solid var(--ui-border);
+  display: flex;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
+}
+
+.admin-upload-item.is-done {
+  background: rgba(var(--color-ok-rgb), 0.08);
+}
+
+.admin-upload-item.is-error {
+  background: rgba(var(--color-danger-rgb), 0.08);
+}
+
+.admin-upload-status {
+  align-items: center;
+  color: var(--muted-color);
+  display: flex;
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: bold;
+  height: 16px;
+  justify-content: center;
+  width: 16px;
+}
+
+.admin-upload-item.is-done .admin-upload-status {
+  color: var(--ok-color);
+}
+
+.admin-upload-item.is-error .admin-upload-status {
+  color: var(--danger-color);
+}
+
+.admin-upload-item.is-uploading .admin-upload-status {
+  color: var(--accent-hot);
+}
+
+.admin-upload-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-upload-progress-text {
+  color: var(--muted-color);
+  font-size: var(--font-size-075);
+  white-space: nowrap;
+}
+
+.admin-upload-bar {
+  background: var(--ui-surface-2);
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+  height: 4px;
+  overflow: hidden;
+  width: 60px;
+}
+
+.admin-upload-bar-fill {
+  background: var(--accent-hot);
+  height: 100%;
+  transition: width 0.3s ease;
+  width: var(--progress, 0%);
+}
+
+.admin-upload-error {
+  color: var(--danger-color);
+  font-size: var(--font-size-075);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-upload-actions {
+  display: flex;
+  gap: var(--space-8);
+  justify-content: flex-end;
+}
+
+.admin-upload-icon-error {
+  font-size: var(--font-size-09);
+}
+
+.admin-upload-message {
+  color: var(--muted-color);
+  font-size: var(--font-size-075);
+}
+
+.admin-feedback {
+  background: var(--ui-surface-2);
+  border-left: 3px solid var(--accent-hot);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  margin: var(--space-4) 0;
+  padding: var(--space-6) var(--space-8);
+}
+
+.admin-heading {
+  font-family: var(--font-display);
+  font-size: var(--font-size-10);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  margin: 0 0 var(--space-12);
+  text-transform: uppercase;
+}
+
+.admin-heading--spaced {
+  margin-top: var(--space-20);
+}
+
+.admin-spinner-sm {
+  margin: var(--space-12) auto;
+}
+
+.admin-spinner-md {
+  margin: var(--space-19) auto;
+}
+
+.admin-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-json {
+  background: var(--ui-surface-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  margin: var(--space-8) 0;
+  overflow-x: auto;
+  padding: var(--space-8);
+}
+
+.admin-field-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.admin-excerpt {
+  color: var(--muted-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  margin: var(--space-3) 0 0;
+}
+
+.admin-reject-btn {
+  background: rgba(var(--color-danger-rgb), 0.14);
+  border-color: rgba(var(--color-danger-rgb), 0.42);
+  color: rgb(248, 113, 113);
+}
+
+.admin-mb-6 {
+  margin-bottom: var(--space-6);
+}
+
+.admin-modal-progress {
+  margin-bottom: var(--space-10);
+  width: 100%;
+}
+
+.admin-mb-8 {
+  margin-bottom: var(--space-8);
+}
+
+.admin-mt-6 {
+  margin-top: var(--space-6);
+}
+
+/* Radio admin */
+.admin-radio-status {
+  background: rgba(var(--color-success-rgb, 34, 197, 94), 0.12);
+  border: 1px solid rgba(var(--color-success-rgb, 34, 197, 94), 0.35);
+  font-size: var(--font-size-085);
+  margin: 0 0 var(--space-6);
+  padding: var(--space-5) var(--space-7);
+}
+
+.admin-radio-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-9);
+  color: var(--muted-color);
+  font-size: var(--font-size-085);
+  margin: var(--space-6) 0;
+}
+
+.admin-radio-overview span {
+  white-space: nowrap;
+}
+
+.admin-jingle-row {
+  border: 1px solid var(--ui-border);
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: var(--space-6) 0;
+  padding: var(--space-7);
+}
+
+.admin-jingle-new {
+  background: var(--ui-surface-2);
+}
+
+.admin-jingle-head {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.admin-jingle-slug {
+  color: var(--accent-color);
+  font-size: var(--font-size-085);
+}
+
+.admin-jingle-file {
+  color: var(--muted-color);
+  font-size: var(--font-size-075);
+}
+
+.admin-jingle-controls {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.admin-jingle-actions {
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.admin-radio-stats {
+  border-collapse: collapse;
+  font-size: var(--font-size-085);
+  width: 100%;
+}
+
+.admin-radio-stats th,
+.admin-radio-stats td {
+  border-bottom: 1px solid var(--ui-border);
+  padding: var(--space-4) var(--space-5);
+  text-align: left;
+}
+
+.admin-radio-stats th {
+  color: var(--muted-color);
+  font-weight: normal;
+  text-transform: uppercase;
+  font-size: var(--font-size-075);
+  letter-spacing: 0.06em;
+}
+
+.admin-radio-stat-album {
+  color: var(--muted-color);
+}

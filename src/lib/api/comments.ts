@@ -19,7 +19,9 @@ export function fetchComments(postSlug: string): Promise<{ ok: boolean; postSlug
   return apiFetchJson(`/api/comments/${encodeURIComponent(postSlug)}`)
 }
 
-export function submitComment(payload: CreateCommentPayload): Promise<{ ok: boolean; comment: BlogComment & { status: string } }> {
+export function submitComment(
+  payload: CreateCommentPayload,
+): Promise<{ ok: boolean; comment: BlogComment & { status: string } }> {
   return apiFetchJson('/api/comments', {
     method: 'POST',
     body: JSON.stringify(payload),

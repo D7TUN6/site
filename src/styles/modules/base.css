@@ -5,7 +5,7 @@ body {
 }
 
 html {
-  font-size: 60%;
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
   -moz-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -24,19 +24,21 @@ a,
 button,
 select,
 summary,
-[role='button'],
-[role='slider'],
-[role='tab'],
-[role='option'],
-[role='menuitem'],
-[role='link'] {
+[role="button"],
+[role="slider"],
+[role="tab"],
+[role="option"],
+[role="menuitem"],
+[role="link"] {
   cursor: var(--cursor-link-select);
 }
 
-input:not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not(
+    [type="range"]
+  ):not([type="hidden"]),
 textarea,
-[contenteditable='true'],
-[contenteditable='plaintext-only'] {
+[contenteditable="true"],
+[contenteditable="plaintext-only"] {
   cursor: var(--cursor-text);
 }
 
@@ -44,20 +46,48 @@ button:disabled,
 input:disabled,
 select:disabled,
 textarea:disabled,
-[aria-disabled='true'] {
+[aria-disabled="true"] {
   cursor: var(--cursor-unavailable);
 }
 
 .cursor-link-select,
 .cursor-precision-select,
-[data-cursor='link-select'],
-[data-cursor='precision'] {
+[data-cursor="link-select"],
+[data-cursor="precision"] {
   cursor: var(--cursor-link-select);
 }
 
 /* Browsers without caret*FromPoint (see src/lib/cursorMode.ts) can't do
    glyph-precise text hit-testing — give them the classic full-box I-beam. */
-html.no-caret-api :is(p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcaption, label, th, td, small, strong, em, q, cite, sub, sup, code, pre, samp, kbd) {
+html.no-caret-api
+  :is(
+    p,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    li,
+    dt,
+    dd,
+    blockquote,
+    figcaption,
+    label,
+    th,
+    td,
+    small,
+    strong,
+    em,
+    q,
+    cite,
+    sub,
+    sup,
+    code,
+    pre,
+    samp,
+    kbd
+  ) {
   cursor: var(--cursor-text);
 }
 
@@ -79,28 +109,9 @@ body {
   min-height: 100dvh;
   overflow-x: clip;
   overscroll-behavior-y: none;
-  padding: 19px 22px;
+  padding: var(--space-19) var(--space-22);
   position: relative;
   text-transform: none;
-  /* CRT phosphor bloom + RGB bleed — inherited by all text.
-     Bloom = soft glow around glyphs; fringes = electron-gun convergence error.
-     Kept subtle + tight offset: strong offsets get clipped by overflow:hidden
-     boxes and make dark-on-light text hard to read. */
-  text-shadow:
-    0 0 5px rgba(246, 246, 255, 0.18),
-    0 0 11px rgba(205, 195, 255, 0.10),
-    0.8px 0 0 rgba(255, 20, 80, 0.30),
-    -0.8px 0 0 rgba(0, 200, 255, 0.30);
-}
-
-@media (min-width: 1200px) {
-  body {
-    text-shadow:
-      0 0 6px rgba(246, 246, 255, 0.22),
-      0 0 13px rgba(205, 195, 255, 0.12),
-      1px 0 0 rgba(255, 20, 80, 0.34),
-      -1px 0 0 rgba(0, 200, 255, 0.34);
-  }
 }
 
 body::before {
@@ -125,11 +136,16 @@ body::before {
 }
 @supports (background-image: image-set(url("x") type("image/avif"))) {
   body::before {
-    background-image: var(--overlay-gradient), var(--bg-image, image-set(
-      url("/media/background/bg.avif?v=20260826-1") type("image/avif"),
-      url("/media/background/bg.webp?v=20260826-1") type("image/webp"),
-      url("/media/background/bg.jpg?v=20260826-1") type("image/jpeg")
-    ));
+    background-image:
+      var(--overlay-gradient),
+      var(
+        --bg-image,
+        image-set(
+          url("/media/background/bg.avif?v=20260826-1") type("image/avif"),
+          url("/media/background/bg.webp?v=20260826-1") type("image/webp"),
+          url("/media/background/bg.jpg?v=20260826-1") type("image/jpeg")
+        )
+      );
   }
 }
 
@@ -151,33 +167,27 @@ body::after {
     radial-gradient(
       ellipse at center,
       transparent 76%,
-      rgba(0, 0, 0, 0.045) 88%,
+      rgba(var(--color-black-rgb), 0.045) 88%,
       var(--crt-vignette-color) 100%
-    ),
-    /* beam center luminance boost */
-    radial-gradient(
-      ellipse 62% 48% at 50% 42%,
-      var(--crt-glow-color),
-      transparent 100%
     ),
     /* aperture grille — RGB triad stripes */
     repeating-linear-gradient(
-      90deg,
-      rgba(255, 0, 80, 0.024) 0,
-      rgba(255, 0, 80, 0.024) 1px,
-      rgba(0, 255, 90, 0.024) 1px,
-      rgba(0, 255, 90, 0.024) 2px,
-      rgba(0, 100, 255, 0.024) 2px,
-      rgba(0, 100, 255, 0.024) 3px
-    ),
+        90deg,
+        rgba(var(--color-crt-red-rgb), 0.024) 0,
+        rgba(var(--color-crt-red-rgb), 0.024) 1px,
+        rgba(var(--color-crt-green-rgb), 0.024) 1px,
+        rgba(var(--color-crt-green-rgb), 0.024) 2px,
+        rgba(var(--color-crt-blue-rgb), 0.024) 2px,
+        rgba(var(--color-crt-blue-rgb), 0.024) 3px
+      ),
     /* horizontal scanlines */
     repeating-linear-gradient(
-      0deg,
-      var(--scanline-color) 0,
-      var(--scanline-color) 1px,
-      transparent 2px,
-      transparent 4px
-    );
+        0deg,
+        var(--scanline-color) 0,
+        var(--scanline-color) 1px,
+        transparent 2px,
+        transparent 4px
+      );
   z-index: 9999;
   pointer-events: none;
   /* No backdrop-filter here: a full-viewport backdrop filter would be
@@ -191,8 +201,8 @@ body::after {
 }
 
 :root[data-theme="light"] body::after {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  
+  
 }
 
 @media (min-width: 1200px) {
@@ -201,22 +211,17 @@ body::after {
       radial-gradient(
         ellipse at center,
         transparent 76%,
-        rgba(0, 0, 0, 0.045) 88%,
+        rgba(var(--color-black-rgb), 0.045) 88%,
         var(--crt-vignette-color) 100%
-      ),
-      radial-gradient(
-        ellipse 62% 48% at 50% 42%,
-        var(--crt-glow-color),
-        transparent 100%
       ),
       repeating-linear-gradient(
         90deg,
-        rgba(255, 0, 80, 0.034) 0,
-        rgba(255, 0, 80, 0.034) 1px,
-        rgba(0, 255, 90, 0.034) 1px,
-        rgba(0, 255, 90, 0.034) 2px,
-        rgba(0, 100, 255, 0.034) 2px,
-        rgba(0, 100, 255, 0.034) 3px
+        rgba(var(--color-crt-red-rgb), 0.034) 0,
+        rgba(var(--color-crt-red-rgb), 0.034) 1px,
+        rgba(var(--color-crt-green-rgb), 0.034) 1px,
+        rgba(var(--color-crt-green-rgb), 0.034) 2px,
+        rgba(var(--color-crt-blue-rgb), 0.034) 2px,
+        rgba(var(--color-crt-blue-rgb), 0.034) 3px
       ),
       repeating-linear-gradient(
         0deg,
@@ -240,15 +245,16 @@ html::before {
   z-index: 9998;
   pointer-events: none;
   background: linear-gradient(
-    180deg,
-    transparent 0%,
-    transparent 40%,
-    var(--crt-roll-color) 45%,
-    rgba(255, 255, 255, 0.07) 50%,
-    var(--crt-roll-color) 55%,
-    transparent 60%,
-    transparent 100%
-  ) 0 0 / 100% 100% no-repeat;
+      180deg,
+      transparent 0%,
+      transparent 40%,
+      var(--crt-roll-color) 45%,
+      rgba(var(--color-white-rgb), 0.07) 50%,
+      var(--crt-roll-color) 55%,
+      transparent 60%,
+      transparent 100%
+    )
+    0 0 / 100% 100% no-repeat;
   will-change: transform;
   animation: crt-roll 12s linear infinite;
 }
@@ -256,15 +262,16 @@ html::before {
 @media (min-width: 1200px) {
   html::before {
     background: linear-gradient(
-      180deg,
-      transparent 0%,
-      transparent 40%,
-      var(--crt-roll-color) 45%,
-      rgba(255, 255, 255, 0.08) 50%,
-      var(--crt-roll-color) 55%,
-      transparent 60%,
-      transparent 100%
-    ) 0 0 / 100% 100% no-repeat;
+        180deg,
+        transparent 0%,
+        transparent 40%,
+        var(--crt-roll-color) 45%,
+        rgba(var(--color-white-rgb), 0.08) 50%,
+        var(--crt-roll-color) 55%,
+        transparent 60%,
+        transparent 100%
+      )
+      0 0 / 100% 100% no-repeat;
   }
 }
 
@@ -273,14 +280,23 @@ html::before {
    the loop restart happens with the band (incl. its trailing glow) fully clear
    of the viewport, so the motion never visibly jumps. */
 @keyframes crt-roll {
-  0% { transform: translateY(-75%); }
-  100% { transform: translateY(75%); }
+  0% {
+    transform: translateY(-75%);
+  }
+  100% {
+    transform: translateY(75%);
+  }
 }
 
 /* Gentle phosphor luminance breathing (kept slow + tiny for comfort) */
 @keyframes crt-luminance {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.96; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.96;
+  }
 }
 
 /* ── Custom scrollbars, site-wide ── */
@@ -297,7 +313,7 @@ body,
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(var(--color-black-rgb), 0.22);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -312,5 +328,5 @@ body,
 }
 
 ::-webkit-scrollbar-corner {
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(var(--color-black-rgb), 0.22);
 }

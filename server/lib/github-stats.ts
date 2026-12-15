@@ -29,11 +29,18 @@ export type GithubStatsResult = {
   latestCommits: GithubCommit[]
 }
 
+type FetchLike = (url: string, init?: RequestInit) => Promise<Response>
+
 type CacheEntry = { promise: Promise<GithubStatsResult>; at: number; value: GithubStatsResult | null }
 
 let cacheEntry: CacheEntry | null = null
 
-async function githubJson<T>(fetchImpl: FetchLike, path: string, qs: Record<string, string> = {}, accept = 'application/vnd.github+json'): Promise<T | null> {
+async function githubJson<T>(
+  fetchImpl: FetchLike,
+  path: string,
+  qs: Record<string, string> = {},
+  accept = 'application/vnd.github+json',
+): Promise<T | null> {
   const params = new URLSearchParams(qs).toString()
   const url = `${GITHUB_API}${path}${params ? `?${params}` : ''}`
   const controller = new AbortController()
@@ -44,10 +51,7 @@ async function githubJson<T>(fetchImpl: FetchLike, path: string, qs: Record<stri
       signal: controller.signal,
     })
     if (!res.ok) {
-      if (res.status === 403 || res.status === 429) {
-        // Rate-limited — surface via the sentinel below.
-        return null
-      }
+      // 403/429 means rate-limited; all failures degrade to null for the caller.
       return null
     }
     return (await res.json()) as T
@@ -77,10 +81,6 @@ type CommitItem = {
   commit: { message: string; committer: { date: string } }
 }
 
-type CommitSearchItem = CommitItem
-
-type FetchLike = (url: string, init?: RequestInit) => Promise<Response>
-
 async function fetchStats(fetchImpl: FetchLike): Promise<GithubStatsResult> {
   const year = new Date().getFullYear()
   const [user, repos, yearRes, latestRes] = await Promise.all([
@@ -90,7 +90,7 @@ async function fetchStats(fetchImpl: FetchLike): Promise<GithubStatsResult> {
       q: `author:${GITHUB_USERNAME} committer-date:>=${year}-01-01`,
       per_page: '1',
     }),
-    githubJson<{ items: CommitSearchItem[] } | null>(fetchImpl, '/search/commits', {
+    githubJson<{ items: CommitItem[] } | null>(fetchImpl, '/search/commits', {
       q: `author:${GITHUB_USERNAME}`,
       sort: 'committer-date',
       order: 'desc',
@@ -98,10 +98,9 @@ async function fetchStats(fetchImpl: FetchLike): Promise<GithubStatsResult> {
     }),
   ])
 
-  // Search API can 403 on rate limits while core still works — degrade.
   const yearCount = yearRes && Number.isFinite(Number(yearRes.total_count)) ? Number(yearRes.total_count) : 0
-  const commitsThisYear = yearCount > 0 ? yearCount : null
-  if (!user || !Array.isArray(repos) || user === null) {
+  const commitsThisYear = yearCount > 0 ? yearCount : 0
+  if (!user || !Array.isArray(repos)) {
     throw new Error('GitHub user/repos API unavailable (rate limit or network)')
   }
 
@@ -110,14 +109,19 @@ async function fetchStats(fetchImpl: FetchLike): Promise<GithubStatsResult> {
     .filter((r) => r.fork)
     .map((r) => {
       const parent = r.parent?.full_name || r.full_name.replace(/^[^/]+\//, '')
-      return { name: parent.split('/').pop() || parent, fullName: parent, url: `https://github.com/${parent}`, isFork: true }
+      return {
+        name: parent.split('/').pop() || parent,
+        fullName: parent,
+        url: `https://github.com/${parent}`,
+        isFork: true,
+      }
     })
 
   const stats: GithubStats = {
     stars,
     publicRepos: user.public_repos,
     followers: user.followers,
-    commitsThisYear: commitsThisYear ?? 0,
+    commitsThisYear,
     contributedProjects,
     fetchedAt: new Date().toISOString(),
   }
@@ -148,9 +152,13 @@ export function getGithubStats(): Promise<GithubStatsResult> {
   const now = Date.now()
   if (cacheEntry && now - cacheEntry.at < CACHE_TTL_MS) return cacheEntry.promise
 
-  const entry: CacheEntry = { promise: Promise.resolve() as unknown as Promise<GithubStatsResult>, at: now, value: null }
+  const entry: CacheEntry = {
+    promise: Promise.resolve() as unknown as Promise<GithubStatsResult>,
+    at: now,
+    value: cacheEntry?.value ?? null,
+  }
   const pending = fetchStats(fetchViaProxy)
-    .catch((_err) => {
+    .catch(() => {
       if (entry.value) {
         const v = entry.value
         return v.ok ? { ok: true, stale: true, stats: v.stats, latestCommits: v.latestCommits } : v
@@ -166,7 +174,6 @@ export function getGithubStats(): Promise<GithubStatsResult> {
   return pending
 }
 
-// For tests: reset the module cache between cases.
 export function resetGithubStatsCacheForTests(): void {
   cacheEntry = null
 }

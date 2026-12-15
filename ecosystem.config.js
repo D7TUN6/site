@@ -6,11 +6,11 @@ function loadEnv(path) {
     return Object.fromEntries(
       readFileSync(path, 'utf8')
         .split('\n')
-        .filter(l => l.trim() && !l.trim().startsWith('#'))
-        .map(l => {
+        .filter((l) => l.trim() && !l.trim().startsWith('#'))
+        .map((l) => {
           const idx = l.indexOf('=')
           return [l.slice(0, idx), l.slice(idx + 1).replace(/^["']|["']$/g, '')]
-        })
+        }),
     )
   } catch {
     return {}

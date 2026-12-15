@@ -1,8 +1,16 @@
 import { describe, it, expect } from 'bun:test'
-import { getMusicTag, getMusicTagLabel, groupMusicReleasesByTag, compareReleasesByDateDesc, MUSIC_TAG_ORDER } from '@/lib/music'
+import {
+  getMusicTag,
+  getMusicTagLabel,
+  groupMusicReleasesByTag,
+  compareReleasesByDateDesc,
+  MUSIC_TAG_ORDER,
+} from '@/lib/music'
 import type { ReleaseEntry } from '@/types/content'
 
-function makeRelease(overrides: Partial<ReleaseEntry> & { slug: string; albumName: string; trackCount?: number }): ReleaseEntry {
+function makeRelease(
+  overrides: Partial<ReleaseEntry> & { slug: string; albumName: string; trackCount?: number },
+): ReleaseEntry {
   const count = overrides.trackCount ?? 4
   return {
     slug: overrides.slug,
@@ -28,9 +36,9 @@ function makeRelease(overrides: Partial<ReleaseEntry> & { slug: string; albumNam
       duration: 180,
       sourceSampleRate: null,
       sourceBitDepth: null,
-      links: { spotify: null, yandexMusic: null, bandcamp: null, soundcloud: null },
+      links: { bandcamp: null, soundcloud: null },
     })),
-    links: { spotify: null, yandexMusic: null, bandcamp: null, soundcloud: null },
+    links: { bandcamp: null, soundcloud: null },
   }
 }
 
@@ -52,7 +60,9 @@ describe('getMusicTag', () => {
   })
 
   it('returns "ep" for a-path-of-static-snow', () => {
-    expect(getMusicTag(makeRelease({ slug: 'a-path-of-static-snow', albumName: 'A Path of Static Snow', trackCount: 1 }))).toBe('ep')
+    expect(
+      getMusicTag(makeRelease({ slug: 'a-path-of-static-snow', albumName: 'A Path of Static Snow', trackCount: 1 })),
+    ).toBe('ep')
   })
 
   it('returns "ep" for b-twin', () => {
@@ -96,22 +106,22 @@ describe('groupMusicReleasesByTag', () => {
     const lp = makeRelease({ slug: 'b', albumName: 'LP', trackCount: 6 })
     const ep = makeRelease({ slug: 'c', albumName: 'EP', trackCount: 3 })
     const groups = groupMusicReleasesByTag([single, lp, ep])
-    expect(groups.map(g => g.tag)).toEqual(['lp', 'ep', 'single', 'remaster'])
-    expect(groups.find(g => g.tag === 'single')!.releases).toHaveLength(1)
-    expect(groups.find(g => g.tag === 'lp')!.releases).toHaveLength(1)
-    expect(groups.find(g => g.tag === 'ep')!.releases).toHaveLength(1)
-    expect(groups.find(g => g.tag === 'remaster')!.releases).toHaveLength(0)
+    expect(groups.map((g) => g.tag)).toEqual(['lp', 'ep', 'single', 'remaster'])
+    expect(groups.find((g) => g.tag === 'single')!.releases).toHaveLength(1)
+    expect(groups.find((g) => g.tag === 'lp')!.releases).toHaveLength(1)
+    expect(groups.find((g) => g.tag === 'ep')!.releases).toHaveLength(1)
+    expect(groups.find((g) => g.tag === 'remaster')!.releases).toHaveLength(0)
   })
 
   it('returns empty arrays for all tags when no releases', () => {
     const groups = groupMusicReleasesByTag([])
     expect(groups).toHaveLength(4)
-    expect(groups.every(g => g.releases.length === 0)).toBe(true)
+    expect(groups.every((g) => g.releases.length === 0)).toBe(true)
   })
 
   it('handles releases in correct tag order', () => {
     const groups = groupMusicReleasesByTag([])
-    expect(groups.map(g => g.tag)).toEqual(MUSIC_TAG_ORDER)
+    expect(groups.map((g) => g.tag)).toEqual(MUSIC_TAG_ORDER)
   })
 })
 

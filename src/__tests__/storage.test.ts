@@ -1,7 +1,11 @@
-
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'bun:test'
-import { readPersistedPlayerState, writePersistedPlayerState, clearPersistedPlayerState, PLAYER_STORAGE_KEY } from '@/player/storage'
+import {
+  readPersistedPlayerState,
+  writePersistedPlayerState,
+  clearPersistedPlayerState,
+  PLAYER_STORAGE_KEY,
+} from '@/player/storage'
 import type { PersistedPlayerState } from '@/player/storage'
 
 const mockState: PersistedPlayerState = {

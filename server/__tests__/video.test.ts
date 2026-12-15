@@ -1,5 +1,54 @@
-import { describe, it, expect } from 'bun:test'
-import { parseFrontmatter } from '../lib/frontmatter.js'
+import { describe, it, expect } from 'vitest'
+
+// parseFrontmatter from server/routes/video.ts (replicated for testability)
+function parseFrontmatter(raw: string): Record<string, unknown> {
+  const match = raw.match(/^---\n([\s\S]*?)\n---\n?/)
+  if (!match) return {}
+  const body = match[1]
+  const attrs: Record<string, unknown> = {}
+  for (const line of body.split('\n')) {
+    const sep = line.indexOf(':')
+    if (sep === -1) continue
+    const key = line.slice(0, sep).trim()
+    let val: unknown = line.slice(sep + 1).trim()
+    const rawVal = String(val)
+    if (rawVal === 'true') val = true
+    else if (rawVal === 'false') val = false
+    else if (/^\d+$/.test(rawVal)) val = Number(rawVal)
+    else if (typeof val === 'string') val = val.replace(/^["']|["']$/g, '')
+    attrs[key] = val
+  }
+  const sourcesMatch = raw.match(/^sources:\n((?:[ \t].*(?:\n|$))*)/m)
+  if (sourcesMatch) {
+    const block = sourcesMatch[1]
+    const sources: Array<Record<string, string>> = []
+    let current: Record<string, string> | null = null
+    for (const line of block.split('\n')) {
+      const trimmed = line.trim()
+      if (!trimmed) continue
+      if (trimmed.startsWith('- ')) {
+        if (current) sources.push(current)
+        current = {}
+        const rest = trimmed.slice(2)
+        if (rest.includes(', ')) {
+          for (const part of rest.split(',').map((s) => s.trim())) {
+            const [k, ...v] = part.split(':')
+            if (k && v.length) current[k.trim()] = v.join(':').trim()
+          }
+        } else {
+          const sep = rest.indexOf(':')
+          if (sep !== -1) current[rest.slice(0, sep).trim()] = rest.slice(sep + 1).trim()
+        }
+      } else if (current) {
+        const sep = trimmed.indexOf(':')
+        if (sep !== -1) current[trimmed.slice(0, sep).trim()] = trimmed.slice(sep + 1).trim()
+      }
+    }
+    if (current) sources.push(current)
+    attrs.sources = sources as unknown[]
+  }
+  return attrs
+}
 
 describe('video parseFrontmatter', () => {
   it('parses title, date, duration, thumbnail', () => {

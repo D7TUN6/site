@@ -54,6 +54,6 @@ export function applySiteSettings(settings: SiteSettings): void {
   const root = document.documentElement
   root.dataset.theme = settings.theme
   applyTier(settings.tier)
-  root.classList.toggle('effects-off', !settings.effects)
+  root.classList.toggle('effects-off', !settings.effects || settings.a11y || settings.tier <= 1)
   root.classList.toggle('a11y-on', settings.a11y)
 }

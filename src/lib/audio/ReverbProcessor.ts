@@ -65,14 +65,14 @@ export class ReverbProcessor {
   }
 
   collectNodes(target: Set<object>): void {
-    const nodes: (AudioNode | null)[] = [
-      this.reverbNode, this.reverbWet, this.reverbDry,
-      this.output,
-    ]
+    const nodes: (AudioNode | null)[] = [this.reverbNode, this.reverbWet, this.reverbDry, this.output]
     for (const n of nodes) {
       if (n) target.add(n)
     }
   }
 }
 
-registerPlugin('reverb', ReverbProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin)
+registerPlugin(
+  'reverb',
+  ReverbProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+)

@@ -1,14 +1,8 @@
 // Sliding-window count of active visitor nodes. Every request touches the
 // tracking identity (e.g. "<ip>::<user-agent>") with the current timestamp;
-// entries older than the window are pruned. Unlike the old SSE-only counter
-// this counts ordinary page viewers, so `GET /api/home/system`'s
-// `active_nodes` is no longer stuck at 0 while clients are just browsing.
-//
-// `trackActiveNode(ident?)` also returns a release fn for backwards
-// compatibility with the `createReleaseRouter` / `createOrdersRouter` SSE
-// callers, which used to add/remove on connect/disconnect — with the window
-// that release deletes the entry immediately (same observable result within a
-// single request lifecycle).
+// entries older than the window are pruned. Counting ordinary page viewers
+// keeps `GET /api/home/system`'s `activeNodes` alive even when no SSE client
+// is connected.
 
 const ACTIVE_WINDOW_MS = 60_000
 const seen = new Map<string, number>()
@@ -25,6 +19,7 @@ function prune(): void {
   }
 }
 
+/** Touch an identity and return a release fn (used by long-lived SSE streams). */
 export function trackActiveNode(ident?: string): () => void {
   const key = ident ?? `anon:${nowMs()}:${++seq}`
   seen.set(key, nowMs())

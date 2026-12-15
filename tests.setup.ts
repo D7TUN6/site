@@ -9,7 +9,9 @@ const localStorageShim = {
   removeItem: (k: string) => void store.delete(k),
   clear: () => store.clear(),
   key: (i: number) => [...store.keys()][i] ?? null,
-  get length() { return store.size },
+  get length() {
+    return store.size
+  },
 }
 
 if (!g.localStorage) {

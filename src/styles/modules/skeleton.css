@@ -1,35 +1,310 @@
 @keyframes skeleton-shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .sk {
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
-  position: relative;
+  height: 13px;
   overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.sk-page {
+  padding: 0 0 var(--space-32);
+}
+
+.sk-w-20p {
+  width: 20%;
+}
+.sk-w-22 {
+  width: 22px;
+}
+.sk-w-30p {
+  width: 30%;
+}
+.sk-w-32 {
+  width: 32px;
+}
+.sk-w-38 {
+  width: 38px;
+}
+.sk-w-40p {
+  width: 40%;
+}
+.sk-w-45 {
+  width: 45px;
+}
+.sk-w-48 {
+  width: 48px;
+}
+.sk-w-50p {
+  width: 50%;
+}
+.sk-w-56 {
+  width: 56px;
+}
+.sk-w-60p {
+  width: 60%;
+}
+.sk-w-64 {
+  width: 64px;
+}
+.sk-w-70p {
+  width: 70%;
+}
+.sk-w-80 {
+  width: 80px;
+}
+.sk-w-80p {
+  width: 80%;
+}
+.sk-w-85p {
+  width: 85%;
+}
+.sk-w-96 {
+  width: 96px;
+}
+.sk-w-100p {
+  width: 100%;
+}
+.sk-w-100 {
+  width: 100px;
+}
+.sk-w-112 {
+  width: 112px;
+}
+.sk-w-120 {
+  width: 120px;
+}
+.sk-w-128 {
+  width: 128px;
+}
+.sk-w-131 {
+  width: 131px;
+}
+.sk-w-144 {
+  width: 144px;
+}
+.sk-w-160 {
+  width: 160px;
+}
+.sk-w-192 {
+  width: 192px;
+}
+.sk-w-208 {
+  width: 208px;
+}
+.sk-w-224 {
+  width: 224px;
+}
+.sk-w-240 {
+  width: 240px;
+}
+
+.sk-h-0 {
+  height: 0;
+}
+.sk-h-6 {
+  height: 6px;
+}
+.sk-h-7 {
+  height: 7px;
+}
+.sk-h-8 {
+  height: 8px;
+}
+.sk-h-9 {
+  height: 9px;
+}
+.sk-h-10 {
+  height: 10px;
+}
+.sk-h-11 {
+  height: 11px;
+}
+.sk-h-13 {
+  height: 13px;
+}
+.sk-h-14 {
+  height: 14px;
+}
+.sk-h-16 {
+  height: 16px;
+}
+.sk-h-19 {
+  height: 19px;
+}
+.sk-h-22 {
+  height: 22px;
+}
+.sk-h-24 {
+  height: 24px;
+}
+.sk-h-12 {
+  height: 12px;
+}
+.sk-h-29 {
+  height: 29px;
+}
+.sk-h-30 {
+  height: 30px;
+}
+.sk-h-38 {
+  height: 38px;
+}
+.sk-h-45 {
+  height: 45px;
+}
+.sk-h-48 {
+  height: 48px;
+}
+.sk-h-60 {
+  height: 60px;
+}
+.sk-h-120 {
+  height: 120px;
+}
+.sk-h-123 {
+  height: 123px;
+}
+
+.sk-cover-100,
+.sk-cover-75,
+.sk-cover-56 {
+  height: 0;
+}
+.sk-cover-100 {
+  padding-bottom: 100%;
+}
+.sk-cover-75 {
+  padding-bottom: 75%;
+}
+.sk-cover-56 {
+  padding-bottom: 56.25%;
+}
+
+.sk-row {
+  display: flex;
+}
+.sk-col {
+  display: flex;
+  flex-direction: column;
+}
+.sk-items-center {
+  align-items: center;
+}
+.sk-flex-1 {
+  flex: 1;
+}
+.sk-shrink-0 {
+  flex-shrink: 0;
+}
+.sk-gap-6 {
+  gap: var(--space-6);
+}
+.sk-gap-7 {
+  gap: var(--space-7);
+}
+.sk-gap-8 {
+  gap: var(--space-8);
+}
+.sk-gap-11 {
+  gap: var(--space-11);
+}
+.sk-gap-13 {
+  gap: var(--space-13);
+}
+.sk-gap-16 {
+  gap: var(--space-16);
+}
+.sk-mb-5 {
+  margin-bottom: var(--space-5);
+}
+.sk-mb-6 {
+  margin-bottom: var(--space-6);
+}
+.sk-mb-8 {
+  margin-bottom: var(--space-8);
+}
+.sk-mb-10 {
+  margin-bottom: var(--space-10);
+}
+.sk-mb-11 {
+  margin-bottom: var(--space-11);
+}
+.sk-mb-16 {
+  margin-bottom: var(--space-16);
+}
+.sk-mt-4 {
+  margin-top: var(--space-4);
+}
+.sk-mt-8 {
+  margin-top: var(--space-8);
+}
+.sk-mt-11 {
+  margin-top: var(--space-11);
+}
+.sk-mt-16 {
+  margin-top: var(--space-16);
+}
+.sk-mt-19 {
+  margin-top: var(--space-19);
+}
+.sk-mb-19 {
+  margin-bottom: var(--space-19);
+}
+.sk-pad-5 {
+  padding: var(--space-5);
+}
+.sk-pad-11 {
+  padding: var(--space-11);
+}
+.sk-pad-13 {
+  padding: var(--space-13);
+}
+.sk-pad-y-6 {
+  padding: var(--space-6) 0;
+}
+.sk-relative {
+  position: relative;
+}
+.sk-absolute {
+  position: absolute;
+}
+.sk-top-8 {
+  top: var(--space-8);
+}
+.sk-right-8 {
+  right: var(--space-8);
+}
+.sk-bottom-8 {
+  bottom: var(--space-8);
+}
+.sk-card {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-sm);
+}
+.sk-min-460 {
+  min-width: min(460px, 100%);
 }
 
 .sk::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(246, 246, 255, 0.04) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--color-text-rgb), 0.04) 50%, transparent 100%);
   animation: skeleton-shimmer 1.5s ease-in-out infinite;
 }
 
 :root[data-theme="light"] .sk::after {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.06) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--color-black-rgb), 0.06) 50%, transparent 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -41,46 +316,46 @@
 /* skeleton card grids — mirror real grids exactly */
 .skeleton-grid {
   display: grid;
-  gap: 10px;
-  margin: 13px 0;
+  gap: var(--space-10);
+  margin: var(--space-13) 0;
 }
 
 .skeleton-grid--music {
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 17px;
-  margin-top: 11px;
+  gap: var(--space-17);
+  margin-top: var(--space-11);
 }
 
 .skeleton-grid--shop {
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 14px;
-  margin-top: 11px;
+  gap: var(--space-14);
+  margin-top: var(--space-11);
   max-width: 960px;
 }
 
 .skeleton-grid--blog {
   grid-template-columns: repeat(auto-fit, minmax(192px, 1fr));
-  gap: 13px;
-  margin: 13px 0;
+  gap: var(--space-13);
+  margin: var(--space-13) 0;
 }
 
 .skeleton-grid--gallery {
   grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
-  gap: 10px;
-  margin: 13px 0;
+  gap: var(--space-10);
+  margin: var(--space-13) 0;
 }
 
 .skeleton-grid--video {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
-  margin: 13px 0;
+  gap: var(--space-10);
+  margin: var(--space-13) 0;
 }
 
 .skeleton-filters {
   display: grid;
-  gap: 14px;
+  gap: var(--space-14);
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  margin-top: 11px;
+  margin-top: var(--space-11);
   margin-bottom: 0;
   max-width: 960px;
 }
@@ -93,7 +368,7 @@
 @media (max-width: 768px) {
   .skeleton-grid--video {
     grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-    gap: 6px;
+    gap: var(--space-6);
   }
 }
 
@@ -102,11 +377,11 @@
     grid-template-columns: 1fr;
   }
   .skeleton-grid--shop {
-    gap: 9px;
+    gap: var(--space-9);
     grid-template-columns: 1fr 1fr;
   }
   .skeleton-grid--music {
-    gap: 9px;
+    gap: var(--space-9);
     grid-template-columns: 1fr 1fr;
   }
 }

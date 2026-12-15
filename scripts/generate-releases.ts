@@ -12,7 +12,7 @@ type Track = {
   duration: number | null
   sourceSampleRate: number | null
   sourceBitDepth: number | null
-  links: { spotify: string | null; yandexMusic: string | null; bandcamp: string | null; soundcloud: string | null }
+  links: { bandcamp: string | null; soundcloud: string | null }
   previewable?: boolean
   isMain?: boolean
 }
@@ -22,6 +22,7 @@ type Release = {
   albumName: string
   sourceDirName: string
   artist: string
+  artistSlug: string
   coverUrl: string
   coverPreviewUrl: string | null
   releaseDate: string
@@ -34,7 +35,7 @@ type Release = {
   previewPlaylistM3uUrl: string | null
   previewPlaylistM3u8Url: string | null
   tracks: Track[]
-  links: { spotify: string | null; yandexMusic: string | null; bandcamp: string | null; soundcloud: string | null }
+  links: { bandcamp: string | null; soundcloud: string | null }
   hidden?: boolean
 }
 
@@ -46,7 +47,12 @@ const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|m4a|aac)$/i
 const COVER_EXT_RE = /\.(jpg|jpeg|png|webp|avif)$/i
 
 function slugify(value: string): string {
-  return value.toLowerCase().replace(/\([^)]*\)/g, (m) => ` ${m.slice(1, -1)} `).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/--+/g, '-')
+  return value
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, (m) => ` ${m.slice(1, -1)} `)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/--+/g, '-')
 }
 function normalizeTrackTitle(fileName: string): string {
   const withoutExt = fileName.replace(/\.[^.]+$/, '').trim()
@@ -58,24 +64,38 @@ function normalizeTrackTitle(fileName: string): string {
   title = title.replace(/^\d+\s*-\s*/, '')
   return title
 }
-function toSafeTrackStem(fileName: string): string { return slugify(fileName.replace(/\.[^.]+$/, '')) }
-function toPublicUrl(absPath: string): string { return `/${path.relative(path.join(ROOT, 'public'), absPath).split(path.sep).join('/')}` }
+function toPublicUrl(absPath: string): string {
+  return `/${path.relative(path.join(ROOT, 'public'), absPath).split(path.sep).join('/')}`
+}
 
 // A track's HLS/preview asset directory may be named after the raw source stem
-// ("000__39 tone low"), a slugified stem ("1-fallen-kingdom"), or a slug with
-// the numeric ordering prefix stripped ("winter-walk") depending on when it was
-// generated. Build a candidate set so we can pair the lossless source file with
-// its playlist entry by identity instead of position (playlist order and
-// filename-sorted order differ for some releases, e.g. "A Path of Static Snow").
-function trackAssetCandidates(fileName: string): string[] {
-  const withoutExt = fileName.replace(/\.[^.]+$/, '').trim()
+// ("000__39 tone low"), a slugified stem ("1-fallen-kingdom"), a slug with the
+// numeric ordering prefix stripped ("winter-walk"), or a stem that accumulated
+// repeated ordering prefixes after old reorders ("1__1__001__1 - core"). Build
+// a set of equivalent keys so we can pair the lossless source file with its
+// assets by identity instead of position.
+function trackKeyCandidates(name: string): string[] {
+  const withoutExt = name.replace(/\.[^.]+$/, '').trim()
   const out: string[] = []
-  const add = (s: string) => { const t = s.trim(); if (t && !out.includes(t)) out.push(t) }
+  const add = (value: string) => {
+    const key = slugify(value)
+    if (key && !out.includes(key)) out.push(key)
+  }
   add(withoutExt)
-  add(slugify(withoutExt))
-  add(slugify(withoutExt.replace(/^(\d+__)+/, '')))
-  add(slugify(normalizeTrackTitle(fileName)))
+  let stripped = withoutExt
+  for (let i = 0; i < 6; i++) {
+    const next = stripped.replace(/^(\d+__)+/, '')
+    if (next === stripped) break
+    stripped = next
+    add(stripped)
+  }
+  add(stripped.replace(/^\d+\s*[-_.]\s*/, ''))
+  add(stripped.replace(/^\d+\s+/, ''))
+  add(normalizeTrackTitle(name))
   return out
+}
+function keysOverlap(a: string[], b: string[]): boolean {
+  return a.some((key) => b.includes(key))
 }
 function urlAssetStem(url: string, subdir: string): string | null {
   const escaped = subdir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -85,14 +105,24 @@ function urlAssetStem(url: string, subdir: string): string | null {
   const file = new RegExp(`/${escaped}/([^/]+)\\.\\w+$`).exec(url)
   return file ? decodeURIComponent(file[1]) : null
 }
-function matchPlaylistEntry(entries: Array<{ title: string; url: string }>, fileName: string): { title: string; url: string } | null {
-  const candidates = trackAssetCandidates(fileName)
+function matchPlaylistEntry(
+  entries: Array<{ title: string; url: string }>,
+  fileName: string,
+): { title: string; url: string } | null {
+  const candidates = trackKeyCandidates(fileName)
   for (const entry of entries) {
-    const slug = urlAssetStem(entry.url, 'stream') ?? urlAssetStem(entry.url, 'preview')
-    if (slug && candidates.includes(slug)) return entry
+    const stem = urlAssetStem(entry.url, 'stream') ?? urlAssetStem(entry.url, 'preview')
+    if (stem && keysOverlap(candidates, trackKeyCandidates(stem))) return entry
   }
   for (const entry of entries) {
-    if (slugify(entry.title) && candidates.includes(slugify(entry.title))) return entry
+    if (entry.title && keysOverlap(candidates, trackKeyCandidates(entry.title))) return entry
+  }
+  return null
+}
+function matchAssetEntry(entries: string[], fileName: string): string | null {
+  const candidates = trackKeyCandidates(fileName)
+  for (const entry of entries) {
+    if (keysOverlap(candidates, trackKeyCandidates(entry))) return entry
   }
   return null
 }
@@ -105,7 +135,14 @@ function parseDateFromNotes(notes: string): string | null {
   return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${year}`
 }
 
-async function exists(p: string): Promise<boolean> { try { await access(p); return true } catch { return false } }
+async function exists(p: string): Promise<boolean> {
+  try {
+    await access(p)
+    return true
+  } catch {
+    return false
+  }
+}
 
 const FFMPEG_CONCURRENCY = 4
 let ffmpegActive = 0
@@ -132,15 +169,31 @@ function releaseFfmpegSlot() {
   }
 }
 
-async function probeSourceInfo(filePath: string): Promise<{ sampleRate: number | null; bitDepth: number | null; duration: number | null }> {
+async function probeSourceInfo(
+  filePath: string,
+): Promise<{ sampleRate: number | null; bitDepth: number | null; duration: number | null }> {
   await acquireFfmpegSlot()
   try {
     const out = await new Promise<string>((resolve, reject) => {
-      const ff = spawn('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=sample_rate,bits_per_raw_sample:stream=duration:format=duration', '-of', 'default=noprint_wrappers=1', filePath])
+      const ff = spawn('ffprobe', [
+        '-v',
+        'error',
+        '-select_streams',
+        'a:0',
+        '-show_entries',
+        'stream=sample_rate,bits_per_raw_sample:stream=duration:format=duration',
+        '-of',
+        'default=noprint_wrappers=1',
+        filePath,
+      ])
       let data = ''
       let err = ''
-      ff.stdout.on('data', (c: Buffer) => { data += c.toString() })
-      ff.stderr.on('data', (c: Buffer) => { err += c.toString() })
+      ff.stdout.on('data', (c: Buffer) => {
+        data += c.toString()
+      })
+      ff.stderr.on('data', (c: Buffer) => {
+        err += c.toString()
+      })
       ff.on('error', reject)
       ff.on('close', (code) => {
         if (code === 0) resolve(data)
@@ -158,7 +211,9 @@ async function probeSourceInfo(filePath: string): Promise<{ sampleRate: number |
       duration: durStr ? parseFloat(durStr) : null,
     }
   } catch (err) {
-    console.warn(`[generate-releases] ffprobe failed for ${path.basename(filePath)}: ${err instanceof Error ? err.message : err}`)
+    console.warn(
+      `[generate-releases] ffprobe failed for ${path.basename(filePath)}: ${err instanceof Error ? err.message : err}`,
+    )
     console.warn('[generate-releases] track duration/sample rate will be null — is ffmpeg installed and on PATH?')
     return { sampleRate: null, bitDepth: null, duration: null }
   } finally {
@@ -175,17 +230,22 @@ async function readPlaylistTracks(filePath: string): Promise<Array<{ title: stri
   for (const lineRaw of lines) {
     const line = lineRaw.trim()
     if (!line) continue
-    if (line.startsWith('#EXTINF:')) { const idx = line.indexOf(','); title = idx >= 0 ? line.slice(idx + 1).trim() : ''; continue }
+    if (line.startsWith('#EXTINF:')) {
+      const idx = line.indexOf(',')
+      title = idx >= 0 ? line.slice(idx + 1).trim() : ''
+      continue
+    }
     if (line.startsWith('#')) continue
     const resolved = line.startsWith('/') ? line : toPublicUrl(path.resolve(path.dirname(filePath), line))
-    out.push({ title, url: resolved }); title = ''
+    out.push({ title, url: resolved })
+    title = ''
   }
   return out
 }
 
 async function findTrackFiles(tracksDir: string): Promise<string[]> {
   const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|m4a|aac)$/i
-  
+
   // First try source directory
   const sourceDir = path.join(tracksDir, 'source')
   try {
@@ -193,8 +253,10 @@ async function findTrackFiles(tracksDir: string): Promise<string[]> {
     if (sourceFiles.length > 0) {
       return sourceFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
     }
-  } catch { /* source dir doesn't exist */ }
-  
+  } catch {
+    /* source dir doesn't exist */
+  }
+
   // Then try wav directory
   const wavDir = path.join(tracksDir, 'wav')
   try {
@@ -202,15 +264,21 @@ async function findTrackFiles(tracksDir: string): Promise<string[]> {
     if (wavFiles.length > 0) {
       return wavFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
     }
-  } catch { /* wav dir doesn't exist */ }
-  
+  } catch {
+    /* wav dir doesn't exist */
+  }
+
   // Finally try root tracks directory
   const rootFiles = (await readdir(tracksDir)).filter((f) => TRACK_EXT_RE.test(f))
   return rootFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
 }
 
-async function buildRelease(albumName: string, _force: boolean): Promise<Release> {
-  const albumDir = path.join(MUSIC_ROOT, albumName)
+async function buildRelease(dirName: string, _force: boolean): Promise<Release> {
+  const albumDir = path.join(MUSIC_ROOT, dirName)
+  const albumName =
+    (await readFile(path.join(albumDir, '.album-name'), 'utf8')
+      .catch(() => '')
+      .then((n) => n.trim())) || dirName
   const coverDir = path.join(albumDir, 'cover')
   const tracksDir = path.join(albumDir, 'tracks')
   const notesFile = path.join(albumDir, 'notes', 'notes')
@@ -224,10 +292,12 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
     // Check if file is already in source
     const sourceFile = path.join(sourceTracksDir, fileName)
     if (await exists(sourceFile)) continue
-    
+
     // Try to find and copy from wav or root (don't mutate source dirs)
     const wavDir = path.join(tracksDir, 'wav')
-    const from = (await exists(path.join(wavDir, fileName))) ? path.join(wavDir, fileName) : path.join(tracksDir, fileName)
+    const from = (await exists(path.join(wavDir, fileName)))
+      ? path.join(wavDir, fileName)
+      : path.join(tracksDir, fileName)
     if (await exists(from)) {
       try {
         const data = await readFile(from)
@@ -238,13 +308,19 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
     }
   }
 
-  const finalTrackFiles = (await readdir(sourceTracksDir).catch(() => [])).filter((f) => TRACK_EXT_RE.test(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+  const finalTrackFiles = (await readdir(sourceTracksDir).catch(() => []))
+    .filter((f) => TRACK_EXT_RE.test(f))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
   const fullPlaylist = await readPlaylistTracks(path.join(playlistsDir, 'full.m3u8'))
   const previewPlaylist = await readPlaylistTracks(path.join(playlistsDir, 'preview.m3u8'))
 
   const linksFile = path.join(albumDir, '.links')
-  let links: { spotify: string | null; yandexMusic: string | null; bandcamp: string | null; soundcloud: string | null } = { spotify: null, yandexMusic: null, bandcamp: null, soundcloud: null }
-  try { const l = await readFile(linksFile, 'utf8'); const parsed = JSON.parse(l); if (parsed && typeof parsed === 'object') links = { ...links, ...parsed } } catch {}
+  let links: { bandcamp: string | null; soundcloud: string | null } = { bandcamp: null, soundcloud: null }
+  try {
+    const l = await readFile(linksFile, 'utf8')
+    const parsed = JSON.parse(l)
+    if (parsed && typeof parsed === 'object') links = { ...links, ...parsed }
+  } catch {}
 
   // Per-track overrides: previewable (pre-order) and isMain (starred track).
   // Stored as a flat map keyed by source filename in <album>/.track-meta.json
@@ -255,9 +331,21 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
     const m = await readFile(trackMetaFile, 'utf8')
     const parsed = JSON.parse(m)
     if (parsed && typeof parsed === 'object') {
-      trackMeta = (parsed.tracks && typeof parsed.tracks === 'object') ? parsed.tracks : parsed
+      trackMeta = parsed.tracks && typeof parsed.tracks === 'object' ? parsed.tracks : parsed
     }
   } catch {}
+
+  // Discover asset directories once. Two HLS layouts exist in the archive:
+  //   tracks/stream/<stem>/index.m3u8        (older fMP4 playlists)
+  //   tracks/stream/<stem>/hls/index.m3u8    (current ffmpeg output)
+  // Match by canonical key so accumulated numeric prefixes don't break pairing.
+  const streamRoot = path.join(tracksDir, 'stream')
+  const previewRoot = path.join(tracksDir, 'preview')
+  const streamEntries = (await readdir(streamRoot, { withFileTypes: true }).catch(() => []))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+  const previewEntries = (await readdir(previewRoot).catch(() => [] as string[]))
+    .filter((entry) => TRACK_EXT_RE.test(entry))
 
   const tracks: Track[] = []
   const trackPromises = finalTrackFiles.map(async (fileName, i) => {
@@ -268,15 +356,16 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
     const pTrack = matchPlaylistEntry(fullPlaylist, fileName)
     const pPrev = matchPlaylistEntry(previewPlaylist, fileName)
 
-    const streamDir = (await exists(path.join(tracksDir, 'stream', toSafeTrackStem(fileName), 'index.m3u8')))
-      ? toSafeTrackStem(fileName)
-      : (await exists(path.join(tracksDir, 'stream', slugify(normalizeTrackTitle(fileName)), 'index.m3u8')))
-        ? slugify(normalizeTrackTitle(fileName))
-        : null
-    const streamFallback = streamDir ? toPublicUrl(path.join(tracksDir, 'stream', streamDir, 'index.m3u8')) : null
-    const previewFallback = (await exists(path.join(tracksDir, 'preview', slugify(normalizeTrackTitle(fileName)) + '.ogg')))
-      ? toPublicUrl(path.join(tracksDir, 'preview', slugify(normalizeTrackTitle(fileName)) + '.ogg'))
-      : null
+    const streamEntry = matchAssetEntry(streamEntries, fileName)
+    let streamFallback: string | null = null
+    if (streamEntry) {
+      const flat = path.join(streamRoot, streamEntry, 'index.m3u8')
+      const nested = path.join(streamRoot, streamEntry, 'hls', 'index.m3u8')
+      if (await exists(flat)) streamFallback = toPublicUrl(flat)
+      else if (await exists(nested)) streamFallback = toPublicUrl(nested)
+    }
+    const previewEntry = matchAssetEntry(previewEntries, fileName)
+    const previewFallback = previewEntry ? toPublicUrl(path.join(previewRoot, previewEntry)) : null
 
     return {
       index: i + 1,
@@ -285,38 +374,58 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
       streamUrl: pTrack?.url || streamFallback,
       sourceUrl: toPublicUrl(abs),
       previewUrl: pPrev?.url || previewFallback,
-       duration: sourceInfo.duration,
-       sourceSampleRate: sourceInfo.sampleRate,
-       sourceBitDepth: sourceInfo.bitDepth,
-       links: { spotify: null, yandexMusic: null, bandcamp: null, soundcloud: null },
-       previewable: trackMeta[fileName]?.previewable !== false,
-       isMain: trackMeta[fileName]?.isMain === true,
-     }
+      duration: sourceInfo.duration,
+      sourceSampleRate: sourceInfo.sampleRate,
+      sourceBitDepth: sourceInfo.bitDepth,
+      links: { bandcamp: null, soundcloud: null },
+      previewable: trackMeta[fileName]?.previewable !== false,
+      isMain: trackMeta[fileName]?.isMain === true,
+    }
   })
-  tracks.push(...await Promise.all(trackPromises))
+  tracks.push(...(await Promise.all(trackPromises)))
 
-  const covers = (await readdir(coverDir).catch(() => [])).filter((f) => COVER_EXT_RE.test(f) && !/^cover-preview\./i.test(f))
+  const covers = (await readdir(coverDir).catch(() => [])).filter(
+    (f) => COVER_EXT_RE.test(f) && !/^cover-preview\./i.test(f),
+  )
   const coverAbs = covers[0] ? path.join(coverDir, covers[0]) : null
   const notes = (await readFile(notesFile, 'utf8').catch(() => '')).trim()
-  
+
   // Read release type from .release-type file, fallback to album
   const releaseTypeFile = path.join(albumDir, '.release-type')
-  const releaseType = await readFile(releaseTypeFile, 'utf8').catch(() => 'album').then(t => t.trim())
-  
+  const releaseType = await readFile(releaseTypeFile, 'utf8')
+    .catch(() => 'album')
+    .then((t) => t.trim())
+
   // Read release date from .release-date file, fallback to parsing from notes or current date
   const releaseDateFile = path.join(albumDir, '.release-date')
-  const releaseDate = await readFile(releaseDateFile, 'utf8').catch(() => '').then(d => d.trim()) || 
-    parseDateFromNotes(notes) || 
-    (() => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` })()
-  
+  const releaseDate =
+    (await readFile(releaseDateFile, 'utf8')
+      .catch(() => '')
+      .then((d) => d.trim())) ||
+    parseDateFromNotes(notes) ||
+    (() => {
+      const d = new Date()
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+    })()
+
   // Read hidden flag from .release-hidden file
   const hiddenFile = path.join(albumDir, '.release-hidden')
-  const isHidden = await readFile(hiddenFile, 'utf8').catch(() => '').then(h => h.trim() === 'true')
+  const isHidden = await readFile(hiddenFile, 'utf8')
+    .catch(() => '')
+    .then((h) => h.trim() === 'true')
 
-  // Read artist from .artist file (required per release)
+  // Read artist from .artist file (required per release). Missing/empty values
+  // fall back to the platform act so filters never get a blank option.
   const artistFile = path.join(albumDir, '.artist')
-  const artist = (await readFile(artistFile, 'utf8').catch(() => '')).trim()
-  if (!artist) console.warn(`[generate-releases] no .artist file in ${albumName}, using empty artist`)
+  const rawArtist = (await readFile(artistFile, 'utf8').catch(() => '')).trim()
+  const artist = rawArtist || 'D7TUN6'
+  if (!rawArtist) console.warn(`[generate-releases] no .artist file in ${albumName}, using D7TUN6`)
+  // Optional .artist-slug override; otherwise derive it from the display name.
+  const artistSlugFile = path.join(albumDir, '.artist-slug')
+  const artistSlug =
+    (await readFile(artistSlugFile, 'utf8').catch(() => '')).trim() ||
+    slugify(artist) ||
+    'd7tun6'
 
   // Read genres from .genre file (JSON: { main: string[], sub: string[] })
   const genreFile = path.join(albumDir, '.genre')
@@ -326,8 +435,12 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
     const parsed = JSON.parse(raw)
     if (parsed && typeof parsed === 'object') {
       genres = {
-        main: Array.isArray(parsed.main) ? parsed.main.map((s: string) => String(s).trim().toLowerCase()).filter(Boolean) : [],
-        sub: Array.isArray(parsed.sub) ? parsed.sub.map((s: string) => String(s).trim().toLowerCase()).filter(Boolean) : [],
+        main: Array.isArray(parsed.main)
+          ? parsed.main.map((s: string) => String(s).trim().toLowerCase()).filter(Boolean)
+          : [],
+        sub: Array.isArray(parsed.sub)
+          ? parsed.sub.map((s: string) => String(s).trim().toLowerCase()).filter(Boolean)
+          : [],
       }
     }
   } catch {}
@@ -339,12 +452,30 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
   const coverPreviewAbs = path.join(coverDir, 'cover-preview.webp')
 
   return {
-    slug: slugify(albumName), albumName, sourceDirName: albumName, artist, coverUrl: toPublicUrl(coverFallbackAbs), coverPreviewUrl: (await exists(coverPreviewAbs)) ? toPublicUrl(coverPreviewAbs) : null,
-    releaseDate, releaseType, notes, genre: { en: genreEn, ru: genreRu }, genres,
-    playlistM3uUrl: (await exists(path.join(playlistsDir, 'full.m3u'))) ? toPublicUrl(path.join(playlistsDir, 'full.m3u')) : null,
-    playlistM3u8Url: (await exists(path.join(playlistsDir, 'full.m3u8'))) ? toPublicUrl(path.join(playlistsDir, 'full.m3u8')) : null,
-    previewPlaylistM3uUrl: (await exists(path.join(playlistsDir, 'preview.m3u'))) ? toPublicUrl(path.join(playlistsDir, 'preview.m3u')) : null,
-    previewPlaylistM3u8Url: (await exists(path.join(playlistsDir, 'preview.m3u8'))) ? toPublicUrl(path.join(playlistsDir, 'preview.m3u8')) : null,
+    slug: slugify(dirName),
+    albumName,
+    sourceDirName: dirName,
+    artist,
+    artistSlug,
+    coverUrl: toPublicUrl(coverFallbackAbs),
+    coverPreviewUrl: (await exists(coverPreviewAbs)) ? toPublicUrl(coverPreviewAbs) : null,
+    releaseDate,
+    releaseType,
+    notes,
+    genre: { en: genreEn, ru: genreRu },
+    genres,
+    playlistM3uUrl: (await exists(path.join(playlistsDir, 'full.m3u')))
+      ? toPublicUrl(path.join(playlistsDir, 'full.m3u'))
+      : null,
+    playlistM3u8Url: (await exists(path.join(playlistsDir, 'full.m3u8')))
+      ? toPublicUrl(path.join(playlistsDir, 'full.m3u8'))
+      : null,
+    previewPlaylistM3uUrl: (await exists(path.join(playlistsDir, 'preview.m3u')))
+      ? toPublicUrl(path.join(playlistsDir, 'preview.m3u'))
+      : null,
+    previewPlaylistM3u8Url: (await exists(path.join(playlistsDir, 'preview.m3u8')))
+      ? toPublicUrl(path.join(playlistsDir, 'preview.m3u8'))
+      : null,
     tracks,
     links,
     hidden: isHidden,
@@ -354,7 +485,10 @@ async function buildRelease(albumName: string, _force: boolean): Promise<Release
 async function main() {
   const force = process.argv.includes('--force')
   const entries = await readdir(MUSIC_ROOT, { withFileTypes: true }).catch(() => [])
-  const albumNames = entries.filter((d) => d.isDirectory()).map((d) => d.name).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+  const albumNames = entries
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
   const allReleases: Release[] = []
   for (const name of albumNames) allReleases.push(await buildRelease(name, force))
   // Filter out hidden releases from public manifest
@@ -368,4 +502,7 @@ async function main() {
   for (const r of releases) console.log(`- ${r.albumName} -> ${r.slug} (${r.tracks.length} tracks)`)
 }
 
-main().catch((e) => { console.error(e); process.exit(1) })
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

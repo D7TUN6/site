@@ -109,26 +109,26 @@ cd packages/admin && npm install && npm run dev
 
 see `.env.example` for the full list.
 
-| var | required | description |
-|-----|----------|-------------|
-| `REDIS_URL` | yes | Redis connection string (for worker) |
-| `JWT_SECRET` | yes | JWT signing secret for admin auth |
-| `APP_SECRET` | yes | Session encryption secret |
-| `ADMIN_EMAIL` | yes | Admin login email |
-| `ADMIN_PASSWORD` | yes | Admin login password |
-| `APP_ORIGIN` | yes | Site origin URL (e.g. `https://d7tun6.site`) |
+| var              | required | description                                  |
+| ---------------- | -------- | -------------------------------------------- |
+| `REDIS_URL`      | yes      | Redis connection string (for worker)         |
+| `JWT_SECRET`     | yes      | JWT signing secret for admin auth            |
+| `APP_SECRET`     | yes      | Session encryption secret                    |
+| `ADMIN_EMAIL`    | yes      | Admin login email                            |
+| `ADMIN_PASSWORD` | yes      | Admin login password                         |
+| `APP_ORIGIN`     | yes      | Site origin URL (e.g. `https://d7tun6.site`) |
 
 ## key scripts
 
-| script | description |
-|--------|-------------|
-| `bun run dev` | Vite dev server + API |
-| `bun run build` | Full production build |
-| `bun run start` | Build + start production server |
-| `bun run test` | Vitest |
-| `bun run typecheck` | TypeScript checks |
+| script                      | description                                            |
+| --------------------------- | ------------------------------------------------------ |
+| `bun run dev`               | Vite dev server + API                                  |
+| `bun run build`             | Full production build                                  |
+| `bun run start`             | Build + start production server                        |
+| `bun run test`              | Vitest                                                 |
+| `bun run typecheck`         | TypeScript checks                                      |
 | `bun run generate:releases` | Regenerate release manifest from `public/media/music/` |
-| `bun run generate:shop` | Regenerate shop manifest from `public/media/shop/` |
+| `bun run generate:shop`     | Regenerate shop manifest from `public/media/shop/`     |
 
 ## deployment
 
@@ -149,6 +149,7 @@ nixos-rebuild switch
 ```
 
 the module sets up:
+
 - Redis (local, port 6379)
 - Web app (Elysia on port 3001)
 - Background worker (ffmpeg, HLS, zip)
@@ -212,6 +213,7 @@ cd radio && # follow radio/README
 ### releases
 
 releases live under `public/media/music/<AlbumName>/`:
+
 - `cover/cover.jpg` - album artwork
 - `cover/cover-preview.webp` - small preview
 - `tracks/*.wav` - source audio files
@@ -224,10 +226,11 @@ releases live under `public/media/music/<AlbumName>/`:
 ### gallery
 
 entries at `public/media/gallery/<slug>/index.mdx`:
+
 ```yaml
 ---
-title: "entry title"
-date: "2025-01-01"
+title: 'entry title'
+date: '2025-01-01'
 tags: [concert, live]
 cover: cover.jpg
 images: [img1.jpg, img2.jpg]
@@ -237,13 +240,14 @@ images: [img1.jpg, img2.jpg]
 ### video
 
 entries at `public/media/video/<slug>/index.mdx`:
+
 ```yaml
 ---
-title: "video title"
-date: "2025-01-01"
+title: 'video title'
+date: '2025-01-01'
 duration: 120
 thumbnail: thumb.webp
-description: "video description"
+description: 'video description'
 sources:
   - url: /media/video/example/hls/index.m3u8
     type: application/vnd.apple.mpegurl
@@ -253,6 +257,7 @@ sources:
 ## download system
 
 on-demand ffmpeg transcoding with cache:
+
 - formats: wav, flac, ogg-opus, ogg-vorbis, aiff, raw
 - options: sample rate (8k-192k), bit depth (8/16/24/32/64), channels, resampler, bitrate
 - cache: content-addressed by option hash

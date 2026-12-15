@@ -16,14 +16,14 @@ const BADGES: Array<{ file: string; alt: string; href?: string; ver?: number; g?
   { file: 'bestviewedwith.gif', alt: 'best viewed with', ver: 3, g: 2 },
   { file: 'free.gif', alt: 'FREE', g: 2 },
   { file: 'human.svg', alt: 'human made', g: 2 },
-  { file: 'madewithlove.gif', alt: 'made with love', g: 2 },
+  { file: 'madewithlove.gif', alt: 'made with love', ver: 2, g: 2 },
 
   // 3 — technologies & apps I like
   { file: 'amiga.gif', alt: 'boing amiga', href: 'https://www.amigaos.net/', g: 3 },
   { file: 'bitwarden.gif', alt: 'Bitwarden', href: 'https://bitwarden.com/', g: 3 },
   { file: 'lunastore.gif', alt: 'LunaStore', href: 'https://lunastore.app', ver: 2, g: 3 },
   { file: 'knbutton.gif', alt: 'KDE Now', href: 'https://kde.org/', g: 3 },
-  { file: 'KMeleon-Red Now_Ani.gif', alt: 'K-Meleon', href: 'https://kmeleonbrowser.org/', g: 3 },
+  { file: 'KMeleon-Red Now_Ani.gif', alt: 'K-Meleon', href: 'https://kmeleonbrowser.org/', ver: 2, g: 3 },
   { file: 'cd_rom.gif', alt: 'CD-ROM', g: 3 },
   { file: 'cassette.gif', alt: 'cassette', g: 3 },
   { file: 'compaq.gif', alt: 'Compaq', href: 'https://en.wikipedia.org/wiki/Compaq', g: 3 },
@@ -38,7 +38,7 @@ const BADGES: Array<{ file: string; alt: string; href?: string; ver?: number; g?
   // 4 — friends, acquaintances, people I respect
   { file: 'exethyl.gif', alt: 'exethyl', href: 'https://exethyl.bandcamp.com', g: 4 },
   { file: 'myslivets.png', alt: 'Daniel Myslivets', href: 'https://myslivets.com', g: 4 },
-  { file: 'emilumiq-88x31.gif', alt: 'emilumiq', href: 'https://emilumiq.github.io', g: 4 },
+  { file: 'emilumiq-88x31.gif', alt: 'emilumiq', href: 'https://emilumiq.github.io', ver: 2, g: 4 },
   { file: 'aphextwin.png', alt: 'Aphex Twin', href: 'https://aphextwin.warp.net/', g: 4 },
   { file: 'ltt.gif', alt: 'LTT', href: 'https://linustechtips.com/', g: 4 },
   { file: 'vhsmaronbutton2.gif', alt: 'maron', g: 4 },
@@ -79,9 +79,18 @@ export function SiteFooter() {
         <span>d7tun6.site</span>
       </div>
       <div class="footer-stats">
-        <div class="footer-stat"><span class="footer-stat-label">software</span><span>est. 2019</span></div>
-        <div class="footer-stat"><span class="footer-stat-label">music</span><span>est. 2024</span></div>
-        <div class="footer-stat"><span class="footer-stat-label">site</span><span>est. 2025</span></div>
+        <div class="footer-stat">
+          <span class="footer-stat-label">software</span>
+          <span>est. 2019</span>
+        </div>
+        <div class="footer-stat">
+          <span class="footer-stat-label">music</span>
+          <span>est. 2024</span>
+        </div>
+        <div class="footer-stat">
+          <span class="footer-stat-label">site</span>
+          <span>est. 2025</span>
+        </div>
       </div>
       <div class="footer-badges" aria-label="88x31 buttons">
         <For each={BADGES_ORDERED}>

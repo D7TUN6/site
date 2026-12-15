@@ -66,6 +66,9 @@ export class RadioStreamEngine {
   reconnect() {
     this.#reconnectTimer = null
     if (this.#disposed) return
+    // Re-check intent: the user may have paused/stopped radio while we were
+    // waiting out the backoff — never auto-resume over an explicit pause.
+    if (this.#resumeCheck && !this.#resumeCheck()) return
     this.#attempts += 1
     this.#aem.pendingAutoplay = true
     if (this.#audio.src !== RADIO_STREAM_URL) this.#audio.src = RADIO_STREAM_URL
@@ -94,11 +97,16 @@ export class RadioStreamEngine {
     this.#backoffMs = Math.min(this.#backoffMs * 2, BACKOFF_MAX_MS)
   }
 
+  // A media error (or a live stream that ended) pauses the element; the guard
+  // must gate on the user's *intent* (listening right now), not on the element
+  // state — `paused` is set by the browser even for network failures. Arm the
+  // reload guard so the transient `pause` during the error→reconnect window is
+  // ignored by the global bridge (playing state stays intact for the backoff
+  // time; reconnect() re-validates intent again).
   #onMediaEvent = () => {
-    // Only treat it as a failure when we are expected to be playing or trying
-    // to — a paused radio that errors should not fight the user.
     if (this.#disposed) return
-    if (this.#audio.paused && this.#resumeCheck) return
+    if (this.#resumeCheck && !this.#resumeCheck()) return
+    this.#armReloadGuard()
     this.#scheduleReconnect()
   }
 
@@ -107,8 +115,9 @@ export class RadioStreamEngine {
   // causes a needless reconnect loop, so only react when the buffer is dry.
   #onStalled = () => {
     if (this.#disposed) return
-    if (this.#audio.paused && this.#resumeCheck) return
+    if (this.#resumeCheck && !this.#resumeCheck()) return
     if (this.#audio.readyState >= 2 /* HAVE_CURRENT_DATA */) return
+    this.#armReloadGuard()
     this.#scheduleReconnect()
   }
 

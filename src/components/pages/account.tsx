@@ -38,7 +38,9 @@ export function AccountPage(props: {
             {(user) => (
               <>
                 <div class="account-email">{user().email}</div>
-                <button class="shop-btn" type="button" onClick={submitLogout}>{props.copy.authLogout}</button>
+                <button class="shop-btn" type="button" onClick={submitLogout}>
+                  {props.copy.authLogout}
+                </button>
               </>
             )}
           </Show>

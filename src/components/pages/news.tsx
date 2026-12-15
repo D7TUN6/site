@@ -15,9 +15,7 @@ export function NewsIndex(props: {
   const visiblePosts = createMemo(() => newsPosts().slice(0, loadedSectors() * HEAP_BLOCKS))
   const animatedSlugs = new Set<string>()
   const hasMore = createMemo(() => visiblePosts().length < newsPosts().length)
-  const latestBlocks = createMemo(() =>
-    Math.min(HEAP_BLOCKS, newsPosts().length - (loadedSectors() - 1) * HEAP_BLOCKS),
-  )
+  const latestBlocks = createMemo(() => Math.min(HEAP_BLOCKS, newsPosts().length - (loadedSectors() - 1) * HEAP_BLOCKS))
 
   createEffect(() => {
     void props.lang
@@ -27,7 +25,11 @@ export function NewsIndex(props: {
   return (
     <>
       <h1>{props.navNews}</h1>
-      <p class="blog-index-intro">{props.lang === 'ru' ? 'обновления, анонсы и всё что происходит.' : "updates, announcements, and what's happening."}</p>
+      <p class="blog-index-intro">
+        {props.lang === 'ru'
+          ? 'обновления, анонсы и всё что происходит.'
+          : "updates, announcements, and what's happening."}
+      </p>
       <Show when={newsPosts().length > 0} fallback={<p class="blog-empty">…</p>}>
         <div class="blog-grid heap-grid">
           <For each={visiblePosts()}>
@@ -70,7 +72,9 @@ export function NewsPost(props: {
     if (prevKey === key) return key
     setPost(null)
     let cancelled = false
-    onCleanup(() => { cancelled = true })
+    onCleanup(() => {
+      cancelled = true
+    })
     void fetchNewsPostContent(props.lang, props.slug).then((p) => {
       if (!cancelled && p) setPost(p)
     })
@@ -81,7 +85,13 @@ export function NewsPost(props: {
     <Show when={post()}>
       {(p) => (
         <article class="blog-post">
-          <a class="content-link-plain" href={`/${props.lang}/news`} onClick={(e) => props.navigate(`/${props.lang}/news`, e)}>{props.newsBack}</a>
+          <a
+            class="content-link-plain"
+            href={`/${props.lang}/news`}
+            onClick={(e) => props.navigate(`/${props.lang}/news`, e)}
+          >
+            {props.newsBack}
+          </a>
           <div class="blog-post-head">
             <h1>{p().title}</h1>
             <div class="blog-post-date">{p().publishedAt}</div>

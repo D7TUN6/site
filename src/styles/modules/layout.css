@@ -14,7 +14,7 @@
 .controls {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-5);
   position: fixed;
   right: 11px;
   right: max(11px, env(safe-area-inset-right));
@@ -24,20 +24,28 @@
 }
 
 .control-btn {
+  align-items: center;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   color: var(--text-color);
   cursor: var(--cursor-link-select);
+  display: inline-flex;
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: var(--font-size-085);
+  justify-content: center;
   letter-spacing: 0.12em;
-  padding: 5px 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--space-5) var(--space-8);
   text-decoration: none;
   text-transform: uppercase;
-  transition: background-color var(--transition-speed), border-color var(--transition-speed), color var(--transition-speed);
+  transition:
+    background-color var(--transition-speed),
+    border-color var(--transition-speed),
+    color var(--transition-speed);
 }
 
 .control-btn:hover,
@@ -54,16 +62,16 @@
 }
 
 .site-header {
-  margin-bottom: 13px;
+  margin-bottom: var(--space-13);
   padding: 0;
   text-align: left;
 }
 
-.site-header h1 {
+.site-title {
   color: var(--text-color);
   display: block;
   font-family: var(--font-display);
-  font-size: 2.15rem;
+  font-size: 2.125rem;
   font-style: normal;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -78,7 +86,6 @@
   display: inline-block;
   line-height: 1;
   text-decoration: none;
-  animation: site-title-float 5.5s ease-in-out infinite;
   transition: color var(--transition-speed);
 }
 
@@ -105,27 +112,14 @@
   transform: scale(1.2);
 }
 
-@keyframes site-title-float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .site-title-link {
-    animation: none;
-  }
   .site-title-img {
     transition: none;
   }
 }
 
 .main-nav {
-  margin: 0 0 13px;
+  margin: 0 0 var(--space-13);
   text-align: left;
 }
 
@@ -133,37 +127,40 @@
   min-height: 30px;
 }
 .main-nav ul {
+  align-items: stretch;
   display: flex;
-  flex-wrap: nowrap;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: var(--space-6);
   list-style: none;
   width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  scrollbar-width: thin;
+  white-space: normal;
 }
 
 .main-nav a,
 .nav-active {
+  align-items: center;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   color: var(--text-color);
-  display: block;
+  display: inline-flex;
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: var(--font-size-095);
   font-style: normal;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;
-  padding: 6px 8px;
+  min-height: 44px;
+  padding: var(--space-6) var(--space-8);
   text-decoration: none;
   text-shadow: none;
   text-transform: uppercase;
-  transition: background-color var(--transition-speed), border-color var(--transition-speed), color var(--transition-speed);
+  transition:
+    background-color var(--transition-speed),
+    border-color var(--transition-speed),
+    color var(--transition-speed);
 }
 
 .main-nav a:hover {
@@ -181,26 +178,26 @@
 .nav-active {
   cursor: var(--cursor-link-select);
   border-color: var(--ui-border-strong);
-  background: rgba(0, 0, 0, 0.82);
-  color: rgba(255, 255, 255, 0.94);
+  background: rgba(var(--color-black-rgb), 0.82);
+  color: rgba(var(--color-white-rgb), 0.94);
   box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.52),
-    0 0 0 1px rgba(0, 0, 0, 0.2);
+    inset 1px 1px 0 rgba(var(--color-white-rgb), 0.08),
+    inset -1px -1px 0 rgba(var(--color-black-rgb), 0.52),
+    0 0 0 1px rgba(var(--color-black-rgb), 0.2);
 }
 
 :root[data-theme="light"] .nav-active {
-  background: rgba(58, 55, 72, 0.92);
-  border-color: rgba(0, 0, 0, 0.62);
-  color: rgba(248, 248, 252, 0.96);
+  background: rgba(var(--color-panel-rgb), 0.92);
+  border-color: rgba(var(--color-black-rgb), 0.62);
+  color: rgba(var(--color-paper-rgb), 0.96);
   box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.22),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(0, 0, 0, 0.12);
+    inset 1px 1px 0 rgba(var(--color-white-rgb), 0.22),
+    inset -1px -1px 0 rgba(var(--color-black-rgb), 0.4),
+    0 0 0 1px rgba(var(--color-black-rgb), 0.12);
 }
 
 .content {
-  backdrop-filter: none;
+  
   background: transparent;
   border: none;
   box-shadow: none;
@@ -222,22 +219,22 @@
   border-top: 1px solid var(--ui-border);
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: var(--font-size-095);
   letter-spacing: 0.04em;
   line-height: 1.35;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: var(--space-8);
   text-transform: none;
 }
 
 .main-requisites-title {
   color: var(--text-color);
   font-weight: 600;
-  margin-bottom: 5px;
+  margin-bottom: var(--space-5);
 }
 
 .main-requisites-line {
-  margin: 2px 0;
+  margin: var(--space-2) 0;
 }
 
 .main-requisites a {
@@ -253,23 +250,22 @@
   text-decoration-color: currentColor;
 }
 
-
 .control-btn:visited {
   color: var(--text-color);
 }
 
 .control-btn.control-active {
   border-color: var(--ui-border-strong);
-  background: rgba(0, 0, 0, 0.82);
-  color: rgba(255, 255, 255, 0.94);
+  background: rgba(var(--color-black-rgb), 0.82);
+  color: rgba(var(--color-white-rgb), 0.94);
   box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.52),
-    0 0 0 1px rgba(0, 0, 0, 0.2);
+    inset 1px 1px 0 rgba(var(--color-white-rgb), 0.08),
+    inset -1px -1px 0 rgba(var(--color-black-rgb), 0.52),
+    0 0 0 1px rgba(var(--color-black-rgb), 0.2);
 }
 
-:root[data-theme='light'] .control-btn.control-active {
-  background: rgba(58, 55, 72, 0.92);
-  border-color: rgba(0, 0, 0, 0.62);
-  color: rgba(248, 248, 252, 0.96);
+:root[data-theme="light"] .control-btn.control-active {
+  background: rgba(var(--color-panel-rgb), 0.92);
+  border-color: rgba(var(--color-black-rgb), 0.62);
+  color: rgba(var(--color-paper-rgb), 0.96);
 }

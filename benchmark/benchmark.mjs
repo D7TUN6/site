@@ -35,43 +35,80 @@ const BLOCKED_PATTERNS = [
 ]
 
 const PAGES = [
-  '/en/', '/ru/',
-  '/en/bio', '/ru/bio',
-  '/en/links', '/ru/links',
-  '/en/legal', '/ru/legal',
-  '/en/contact', '/ru/contact',
-  '/en/git', '/ru/git',
-  '/en/donate', '/ru/donate',
-  '/en/music', '/ru/music',
-  '/en/music/a-path-of-static-snow', '/ru/music/a-path-of-static-snow',
-  '/en/music/a-path-of-static-snow-deluxe-analog-edition', '/ru/music/a-path-of-static-snow-deluxe-analog-edition',
-  '/en/music/b-twin', '/ru/music/b-twin',
-  '/en/music/ethixeat', '/ru/music/ethixeat',
-  '/en/music/ido', '/ru/music/ido',
-  '/en/music/obskr3-e', '/ru/music/obskr3-e',
-  '/en/music/wh1te-hous3', '/ru/music/wh1te-hous3',
-  '/en/music/wh1te-hous3-deluxe-analog-edition', '/ru/music/wh1te-hous3-deluxe-analog-edition',
-  '/en/news', '/ru/news',
-  '/en/news/site-launch', '/ru/news/site-launch',
-  '/en/news/update-may-2025', '/ru/news/update-may-2025',
-  '/en/news/update-dec-3-2025', '/ru/news/update-dec-3-2025',
-  '/en/news/update-dec-2025', '/ru/news/update-dec-2025',
-  '/en/news/happy-new-year-2026', '/ru/news/happy-new-year-2026',
-  '/en/news/big-update-jan-2026', '/ru/news/big-update-jan-2026',
-  '/en/blog', '/ru/blog',
-  '/en/gallery', '/ru/gallery',
-  '/en/gallery/release-covers', '/ru/gallery/release-covers',
-  '/en/video', '/ru/video',
-  '/en/video/d7tun6-intr0id-official-video-idm-tracker-music', '/ru/video/d7tun6-intr0id-official-video-idm-tracker-music',
-  '/en/radio', '/ru/radio',
-  '/en/shop', '/ru/shop',
-  '/en/shop/b-twin', '/ru/shop/b-twin',
-  '/en/shop/d7tun6-a-path-of-static-snow-cd-limited-edition', '/ru/shop/d7tun6-a-path-of-static-snow-cd-limited-edition',
-  '/en/shop/d7tun6-wh1te-hous3-cd-limited-edition', '/ru/shop/d7tun6-wh1te-hous3-cd-limited-edition',
-  '/en/cart', '/ru/cart',
-  '/en/account', '/ru/account',
-  '/en/projects', '/ru/projects',
-  '/en/projects/oss-migrator', '/ru/projects/oss-migrator',
+  '/en/',
+  '/ru/',
+  '/en/bio',
+  '/ru/bio',
+  '/en/links',
+  '/ru/links',
+  '/en/legal',
+  '/ru/legal',
+  '/en/contact',
+  '/ru/contact',
+  '/en/git',
+  '/ru/git',
+  '/en/donate',
+  '/ru/donate',
+  '/en/music',
+  '/ru/music',
+  '/en/music/a-path-of-static-snow',
+  '/ru/music/a-path-of-static-snow',
+  '/en/music/a-path-of-static-snow-deluxe-analog-edition',
+  '/ru/music/a-path-of-static-snow-deluxe-analog-edition',
+  '/en/music/b-twin',
+  '/ru/music/b-twin',
+  '/en/music/ethixeat',
+  '/ru/music/ethixeat',
+  '/en/music/ido',
+  '/ru/music/ido',
+  '/en/music/obskr3-e',
+  '/ru/music/obskr3-e',
+  '/en/music/wh1te-hous3',
+  '/ru/music/wh1te-hous3',
+  '/en/music/wh1te-hous3-deluxe-analog-edition',
+  '/ru/music/wh1te-hous3-deluxe-analog-edition',
+  '/en/news',
+  '/ru/news',
+  '/en/news/site-launch',
+  '/ru/news/site-launch',
+  '/en/news/update-may-2025',
+  '/ru/news/update-may-2025',
+  '/en/news/update-dec-3-2025',
+  '/ru/news/update-dec-3-2025',
+  '/en/news/update-dec-2025',
+  '/ru/news/update-dec-2025',
+  '/en/news/happy-new-year-2026',
+  '/ru/news/happy-new-year-2026',
+  '/en/news/big-update-jan-2026',
+  '/ru/news/big-update-jan-2026',
+  '/en/blog',
+  '/ru/blog',
+  '/en/gallery',
+  '/ru/gallery',
+  '/en/gallery/release-covers',
+  '/ru/gallery/release-covers',
+  '/en/video',
+  '/ru/video',
+  '/en/video/d7tun6-intr0id-official-video-idm-tracker-music',
+  '/ru/video/d7tun6-intr0id-official-video-idm-tracker-music',
+  '/en/radio',
+  '/ru/radio',
+  '/en/shop',
+  '/ru/shop',
+  '/en/shop/b-twin',
+  '/ru/shop/b-twin',
+  '/en/shop/d7tun6-a-path-of-static-snow-cd-limited-edition',
+  '/ru/shop/d7tun6-a-path-of-static-snow-cd-limited-edition',
+  '/en/shop/d7tun6-wh1te-hous3-cd-limited-edition',
+  '/ru/shop/d7tun6-wh1te-hous3-cd-limited-edition',
+  '/en/cart',
+  '/ru/cart',
+  '/en/account',
+  '/ru/account',
+  '/en/projects',
+  '/ru/projects',
+  '/en/projects/oss-migrator',
+  '/ru/projects/oss-migrator',
 ]
 
 const stats = {
@@ -95,11 +132,11 @@ function pick(arr) {
 }
 
 function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms))
+  return new Promise((r) => setTimeout(r, ms))
 }
 
 function blocked(url) {
-  return BLOCKED_PATTERNS.some(p => url.includes(p))
+  return BLOCKED_PATTERNS.some((p) => url.includes(p))
 }
 
 async function setupContext(context, _userId) {
@@ -123,9 +160,9 @@ async function randomInteractions(page) {
 
   switch (action) {
     case 'scroll': {
-      const maxScroll = await page.evaluate(() => Math.max(
-        document.documentElement.scrollHeight - window.innerHeight, 100
-      ))
+      const maxScroll = await page.evaluate(() =>
+        Math.max(document.documentElement.scrollHeight - window.innerHeight, 100),
+      )
       const positions = []
       const steps = rand(1, 3)
       for (let i = 0; i < steps; i++) {
@@ -141,7 +178,9 @@ async function randomInteractions(page) {
       const links = await page.$$('a, button, [tabindex]')
       if (links.length > 0) {
         const el = links[rand(0, links.length - 1)]
-        try { await el.hover({ timeout: 1000 }) } catch {}
+        try {
+          await el.hover({ timeout: 1000 })
+        } catch {}
       }
       break
     }
@@ -209,7 +248,10 @@ async function simulateUser(context, userId) {
         await sleep(thinkTime / 2)
         const midScroll = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight * 2)
         if (midScroll) {
-          const scrollPos = rand(100, Math.max(100, await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)))
+          const scrollPos = rand(
+            100,
+            Math.max(100, await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)),
+          )
           await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), scrollPos)
         }
         await sleep(thinkTime / 2)
@@ -241,16 +283,19 @@ function formatDuration(ms) {
 function printSummary() {
   const elapsed = Date.now() - stats.startTime
   const rps = elapsed > 0 ? (stats.totalRequests / (elapsed / 1000)).toFixed(1) : '0.0'
-  const avgLoad = stats.pageLoadTimes.length > 0
-    ? Math.round(stats.pageLoadTimes.reduce((a, b) => a + b, 0) / stats.pageLoadTimes.length)
-    : 0
+  const avgLoad =
+    stats.pageLoadTimes.length > 0
+      ? Math.round(stats.pageLoadTimes.reduce((a, b) => a + b, 0) / stats.pageLoadTimes.length)
+      : 0
   const sortedCodes = Object.entries(stats.statusCodes).sort((a, b) => a[0] - b[0])
   const errorSummary = {}
   for (const e of stats.errorDetails) {
     const key = e.includes('—') ? e.split('—')[1]?.trim() || e : e
     errorSummary[key] = (errorSummary[key] || 0) + 1
   }
-  const topErrors = Object.entries(errorSummary).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  const topErrors = Object.entries(errorSummary)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
 
   console.log()
   console.log('═'.repeat(56))
@@ -328,10 +373,11 @@ async function main() {
     const elapsed = Date.now() - stats.startTime
     const remaining = Math.max(0, TEST_DURATION_MS - elapsed)
     const rps = elapsed > 0 ? (stats.totalRequests / (elapsed / 1000)).toFixed(1) : '0.0'
-    const codes = Object.entries(stats.statusCodes)
-      .filter(([c]) => c >= 400)
-      .map(([c, n]) => `${c}:${n}`)
-      .join(' ') || 'none'
+    const codes =
+      Object.entries(stats.statusCodes)
+        .filter(([c]) => c >= 400)
+        .map(([c, n]) => `${c}:${n}`)
+        .join(' ') || 'none'
 
     const line1 = `  Active: ${stats.activeSessions}  RPS: ${rps}  Reqs: ${stats.totalRequests}  OK: ${stats.successfulRequests}`
     const line2 = `  Errors: ${stats.failedRequests} [${codes}]  Remaining: ${formatDuration(remaining)}`
@@ -341,7 +387,7 @@ async function main() {
     process.stdout.write('\x1b[1A')
   }, 1000)
 
-  await new Promise(r => setTimeout(r, TEST_DURATION_MS))
+  await new Promise((r) => setTimeout(r, TEST_DURATION_MS))
 
   clearInterval(displayInterval)
   process.stdout.write('\n\n')

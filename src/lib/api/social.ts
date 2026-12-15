@@ -42,7 +42,11 @@ async function apiGet(url: string): Promise<Response> {
   return fetch(url, { credentials: 'include' })
 }
 
-export async function toggleLike(targetType: 'album' | 'track', targetSlug: string, trackIndex?: number): Promise<{ liked: boolean }> {
+export async function toggleLike(
+  targetType: 'album' | 'track',
+  targetSlug: string,
+  trackIndex?: number,
+): Promise<{ liked: boolean }> {
   const res = await apiPost('/api/social/likes/toggle', { targetType, targetSlug, trackIndex })
   if (!res.ok) throw new Error('Failed to toggle like')
   return res.json()
@@ -65,7 +69,13 @@ export async function getMetrics(slug: string): Promise<MetricsData> {
 }
 
 export async function getAnalyticsPlays(params: {
-  range?: string; slug?: string; sortBy?: string; sortOrder?: string; search?: string; offset?: number; limit?: number
+  range?: string
+  slug?: string
+  sortBy?: string
+  sortOrder?: string
+  search?: string
+  offset?: number
+  limit?: number
 }): Promise<AnalyticsResponse> {
   const q = new URLSearchParams()
   if (params.range) q.set('range', params.range)
@@ -81,7 +91,13 @@ export async function getAnalyticsPlays(params: {
 }
 
 export async function getAnalyticsLikes(params: {
-  range?: string; slug?: string; sortBy?: string; sortOrder?: string; search?: string; offset?: number; limit?: number
+  range?: string
+  slug?: string
+  sortBy?: string
+  sortOrder?: string
+  search?: string
+  offset?: number
+  limit?: number
 }): Promise<AnalyticsResponse> {
   const q = new URLSearchParams()
   if (params.range) q.set('range', params.range)
@@ -96,7 +112,10 @@ export async function getAnalyticsLikes(params: {
   return res.json()
 }
 
-export async function toggleSocialMetricsVisibility(slug: string, hidden: boolean): Promise<{ ok: boolean; hidden: boolean }> {
+export async function toggleSocialMetricsVisibility(
+  slug: string,
+  hidden: boolean,
+): Promise<{ ok: boolean; hidden: boolean }> {
   const res = await fetch(`/api/social/admin/metrics/${encodeURIComponent(slug)}`, {
     method: 'PATCH',
     credentials: 'include',

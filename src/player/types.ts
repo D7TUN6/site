@@ -15,8 +15,6 @@ export type GlobalPlayerTrack = {
   albumLoudness?: number | null
   isMain?: boolean
   links: {
-    spotify: string | null
-    yandexMusic: string | null
     bandcamp: string | null
     soundcloud: string | null
   }
@@ -37,12 +35,18 @@ export type RadioTrackInfo = {
   artist: string
   album: string
   coverUrl: string | null
+  year?: string
+  trackKey?: string
+  genre?: string
+  likes?: number
+  liked?: boolean
+  isStationId?: boolean
   elapsed: number
   duration: number
   /** Epoch ms at which the track began (server clock) — enables smooth local progress. */
   startTimestamp?: number | null
   source?: 'live' | 'estimated'
-  upcoming: { title: string; artist: string; album: string; coverUrl: string; duration: number }[]
+  upcoming: { title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean }[]
 }
 
 export type PlayerState = {

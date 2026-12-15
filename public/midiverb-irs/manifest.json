@@ -1,0 +1,345 @@
+{
+  "device": "Alesis Midiverb II",
+  "sampleRate": 48000,
+  "channels": 2,
+  "format": "PCM 16-bit WAV",
+  "programs": {
+    "1": {
+      "file": "01.wav",
+      "name": "Small Bright 0.1sec",
+      "seconds": 2.256
+    },
+    "2": {
+      "file": "02.wav",
+      "name": "Small Bright 0.2sec",
+      "seconds": 2.256
+    },
+    "3": {
+      "file": "03.wav",
+      "name": "Small Bright 0.3sec",
+      "seconds": 2.472
+    },
+    "4": {
+      "file": "04.wav",
+      "name": "Medium Warm 1.1sec",
+      "seconds": 3.216
+    },
+    "5": {
+      "file": "05.wav",
+      "name": "Medium Bright 0.6sec",
+      "seconds": 3.432
+    },
+    "6": {
+      "file": "06.wav",
+      "name": "Large Bright 1.2sec",
+      "seconds": 2.808
+    },
+    "7": {
+      "file": "07.wav",
+      "name": "Large Dark 1.0sec",
+      "seconds": 2.688
+    },
+    "8": {
+      "file": "08.wav",
+      "name": "Medium Dark 0.6sec",
+      "seconds": 2.328
+    },
+    "9": {
+      "file": "09.wav",
+      "name": "Medium Dark 0.5sec",
+      "seconds": 1.992
+    },
+    "10": {
+      "file": "10.wav",
+      "name": "Medium Bright 0.6sec",
+      "seconds": 1.848
+    },
+    "11": {
+      "file": "11.wav",
+      "name": "Medium Bright 0.8sec",
+      "seconds": 2.232
+    },
+    "12": {
+      "file": "12.wav",
+      "name": "Large Warm 1.0sec",
+      "seconds": 2.4
+    },
+    "13": {
+      "file": "13.wav",
+      "name": "Large Warm 1.1sec",
+      "seconds": 2.376
+    },
+    "14": {
+      "file": "14.wav",
+      "name": "Medium Dark 1.0sec",
+      "seconds": 2.688
+    },
+    "15": {
+      "file": "15.wav",
+      "name": "Medium Bright 1.1sec",
+      "seconds": 2.616
+    },
+    "16": {
+      "file": "16.wav",
+      "name": "Medium Bright 1.15sec",
+      "seconds": 2.376
+    },
+    "17": {
+      "file": "17.wav",
+      "name": "Large Bright 1.6sec",
+      "seconds": 4.488
+    },
+    "18": {
+      "file": "18.wav",
+      "name": "Large Dark 1.7sec",
+      "seconds": 3.816
+    },
+    "19": {
+      "file": "19.wav",
+      "name": "Medium Bright 1.65sec",
+      "seconds": 3.912
+    },
+    "20": {
+      "file": "20.wav",
+      "name": "Medium Bright 1.9sec",
+      "seconds": 3.456
+    },
+    "21": {
+      "file": "21.wav",
+      "name": "Large Warm 2.2sec",
+      "seconds": 5.016
+    },
+    "22": {
+      "file": "22.wav",
+      "name": "Large Warm 1.75sec",
+      "seconds": 3.624
+    },
+    "23": {
+      "file": "23.wav",
+      "name": "Large Bright 1.45sec",
+      "seconds": 3.936
+    },
+    "24": {
+      "file": "24.wav",
+      "name": "Large Dark 2.2sec",
+      "seconds": 5.592
+    },
+    "25": {
+      "file": "25.wav",
+      "name": "Large Warm 2.8sec",
+      "seconds": 5.088
+    },
+    "26": {
+      "file": "26.wav",
+      "name": "Large Bright 2.4sec",
+      "seconds": 4.824
+    },
+    "27": {
+      "file": "27.wav",
+      "name": "Large Bright 2.5sec",
+      "seconds": 4.296
+    },
+    "28": {
+      "file": "28.wav",
+      "name": "XLarge Warm 5.0sec",
+      "seconds": 9.576
+    },
+    "29": {
+      "file": "29.wav",
+      "name": "XLarge Warm 15.0sec",
+      "seconds": 13.296
+    },
+    "30": {
+      "file": "30.wav",
+      "name": "Slow Gate 100msec",
+      "seconds": 1.992
+    },
+    "31": {
+      "file": "31.wav",
+      "name": "Slow Gate 200msec",
+      "seconds": 2.904
+    },
+    "32": {
+      "file": "32.wav",
+      "name": "Slow Gate 250msec",
+      "seconds": 2.376
+    },
+    "33": {
+      "file": "33.wav",
+      "name": "Slow Gate 400msec",
+      "seconds": 2.52
+    },
+    "34": {
+      "file": "34.wav",
+      "name": "Slow Gate 450msec",
+      "seconds": 2.352
+    },
+    "35": {
+      "file": "35.wav",
+      "name": "Fast Gate 150msec",
+      "seconds": 1.944
+    },
+    "36": {
+      "file": "36.wav",
+      "name": "Fast Gate 75msec",
+      "seconds": 1.944
+    },
+    "37": {
+      "file": "37.wav",
+      "name": "Fast Gate 200msec",
+      "seconds": 2.208
+    },
+    "38": {
+      "file": "38.wav",
+      "name": "Fast Gate 100msec",
+      "seconds": 2.064
+    },
+    "39": {
+      "file": "39.wav",
+      "name": "Fast Gate 175msec",
+      "seconds": 2.016
+    },
+    "40": {
+      "file": "40.wav",
+      "name": "Reverse 400msec",
+      "seconds": 1.728
+    },
+    "41": {
+      "file": "41.wav",
+      "name": "Reverse 450msec",
+      "seconds": 2.52
+    },
+    "42": {
+      "file": "42.wav",
+      "name": "Reverse 250msec",
+      "seconds": 2.352
+    },
+    "43": {
+      "file": "43.wav",
+      "name": "Reverse 200msec",
+      "seconds": 2.184
+    },
+    "44": {
+      "file": "44.wav",
+      "name": "Reverse 150msec",
+      "seconds": 2.232
+    },
+    "45": {
+      "file": "45.wav",
+      "name": "Bloom1 8sec",
+      "seconds": 9.624
+    },
+    "46": {
+      "file": "46.wav",
+      "name": "Reverse 500msec",
+      "seconds": 2.64
+    },
+    "47": {
+      "file": "47.wav",
+      "name": "Reverse Regen 2sec",
+      "seconds": 4.488
+    },
+    "48": {
+      "file": "48.wav",
+      "name": "Reverse Regen 8sec",
+      "seconds": 13.368
+    },
+    "49": {
+      "file": "49.wav",
+      "name": "Bloom2 7sec",
+      "seconds": 10.296
+    },
+    "90": {
+      "file": "90.wav",
+      "name": "2 Tap Ambient",
+      "seconds": 2.712
+    },
+    "91": {
+      "file": "91.wav",
+      "name": "3 Tap Pan",
+      "seconds": 3.048
+    },
+    "92": {
+      "file": "92.wav",
+      "name": "Multitap",
+      "seconds": 2.496
+    },
+    "93": {
+      "file": "93.wav",
+      "name": "Multitap Reverse Pan",
+      "seconds": 2.976
+    },
+    "94": {
+      "file": "94.wav",
+      "name": "Thickener Frozen Flange",
+      "seconds": 2.112
+    },
+    "95": {
+      "file": "95.wav",
+      "name": "Stereo Generation",
+      "seconds": 2.016
+    },
+    "96": {
+      "file": "96.wav",
+      "name": "Stereo Generation Wide",
+      "seconds": 2.232
+    },
+    "97": {
+      "file": "97.wav",
+      "name": "Regenerated Delay 2sec",
+      "seconds": 4.296
+    },
+    "98": {
+      "file": "98.wav",
+      "name": "Regenerated Delay 3sec",
+      "seconds": 6.24
+    },
+    "99": {
+      "file": "99.wav",
+      "name": "Regenerated Delay 4sec",
+      "seconds": 8.76
+    }
+  },
+  "missing": [
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89
+  ]
+}

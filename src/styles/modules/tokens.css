@@ -11,6 +11,144 @@
 
 :root {
   --font-body: "AmigaTopaz", monospace;
+  /* ── Raw palette ─────────────────────────────────────────────── */
+  --color-white: #ffffff;
+  --color-white-rgb: 255, 255, 255;
+  --color-black: #000000;
+  --color-black-rgb: 0, 0, 0;
+  --color-text-rgb: 246, 246, 255;
+  --color-accent-rgb: 183, 166, 255;
+  --color-danger-rgb: 255, 45, 85;
+  --color-danger-strong-rgb: 220, 38, 38;
+  --color-danger-soft-rgb: 252, 165, 165;
+  --color-danger-light-rgb: 248, 113, 113;
+  --color-danger-deep-rgb: 127, 29, 29;
+  --color-warning-rgb: 255, 212, 0;
+  --color-ok-rgb: 94, 224, 138;
+  --color-crt-red-rgb: 255, 0, 80;
+  --color-crt-green-rgb: 0, 255, 90;
+  --color-crt-blue-rgb: 0, 100, 255;
+  --color-bleed-red-rgb: 255, 20, 80;
+  --color-bleed-cyan-rgb: 0, 200, 255;
+  --color-phosphor-rgb: 205, 195, 255;
+  --color-paper-rgb: 248, 248, 252;
+  --color-paper-bright-rgb: 250, 250, 252;
+  --color-paper-dim-rgb: 238, 238, 242;
+  --color-paper-soft-rgb: 248, 248, 250;
+  --color-paper: #e8e8f2;
+  --color-mist-rgb: 245, 245, 248;
+  --color-fog-rgb: 232, 232, 236;
+  --color-panel-rgb: 58, 55, 72;
+  --color-panel-dark: #12121a;
+  --color-slate-rgb: 52, 49, 66;
+  --color-slate-light-rgb: 72, 69, 86;
+  --color-night-rgb: 18, 14, 30;
+  --color-night-deep-rgb: 10, 8, 18;
+  --color-void-rgb: 8, 8, 12;
+  --color-graphite-rgb: 7, 7, 12;
+  --color-charcoal-rgb: 20, 20, 20;
+  --color-ink: #1a1a1a;
+  --color-ink-rgb: 10, 10, 14;
+  --color-near-black: #0b0b0d;
+  --color-grey-20: #333333;
+  --color-grey-53: #888888;
+  --color-live: #00ff6a;
+  --color-green: #4caf50;
+  --color-success-legacy: #28a745;
+  --color-amber: #ffc300;
+  --color-amber-rgb: 255, 195, 0;
+  --color-mint: #d6ffd6;
+  --accent: var(--accent-color);
+
+  /* ── Typography ──────────────────────────────────────────────── */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-terminal:
+    ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+
+  /* 1/16rem steps keep AmigaTopaz on integer pixels at the default 16px root.
+     The extra names are aliases so existing call sites keep their intent. */
+  --font-size-06: 0.625rem; /* 10px */
+  --font-size-065: 0.6875rem; /* 11px */
+  --font-size-068: 0.6875rem; /* 11px */
+  --font-size-07: 0.6875rem; /* 11px */
+  --font-size-072: 0.75rem; /* 12px */
+  --font-size-074: 0.75rem; /* 12px */
+  --font-size-075: 0.75rem; /* 12px */
+  --font-size-076: 0.75rem; /* 12px */
+  --font-size-078: 0.8125rem; /* 13px */
+  --font-size-08: 0.8125rem; /* 13px */
+  --font-size-08125: 0.8125rem; /* 13px */
+  --font-size-082: 0.8125rem; /* 13px */
+  --font-size-084: 0.875rem; /* 14px */
+  --font-size-085: 0.875rem; /* 14px */
+  --font-size-0875: 0.875rem; /* 14px */
+  --font-size-088: 0.875rem; /* 14px */
+  --font-size-09: 0.9375rem; /* 15px */
+  --font-size-092: 0.9375rem; /* 15px */
+  --font-size-094: 0.9375rem; /* 15px */
+  --font-size-095: 0.9375rem; /* 15px */
+  --font-size-096: 1rem; /* 16px */
+  --font-size-098: 1rem; /* 16px */
+  --font-size-10: 1rem; /* 16px */
+  --font-size-1: 1rem; /* 16px - legacy alias used by list and mobile rules */
+  --font-size-105: 1.0625rem; /* 17px */
+  --font-size-108: 1.0625rem; /* 17px */
+  --font-size-11: 1.125rem; /* 18px */
+  --font-size-115: 1.125rem; /* 18px */
+  --font-size-12: 1.1875rem; /* 19px */
+  --font-size-125: 1.25rem; /* 20px */
+  --font-size-14: 1.375rem; /* 22px */
+  --font-size-15: 1.5rem; /* 24px */
+  --font-size-155: 1.5625rem; /* 25px */
+  --font-size-16: 1.625rem; /* 26px */
+  --font-size-20: 2rem; /* 32px */
+  --font-size-24: 2.375rem; /* 38px */
+  --font-size-32: 3.1875rem; /* 51px */
+
+  /* ── Spacing scale ───────────────────────────────────────────── */
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-11: 11px;
+  --space-12: 12px;
+  --space-13: 13px;
+  --space-14: 14px;
+  --space-15: 15px;
+  --space-16: 16px;
+  --space-17: 17px;
+  --space-18: 18px;
+  --space-19: 19px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-26: 26px;
+  --space-28: 28px;
+  --space-29: 29px;
+  --space-32: 32px;
+  --space-34: 34px;
+  --space-36: 36px;
+  --space-45: 45px;
+  --space-48: 48px;
+  --space-50: 50px;
+  --space-56: 56px;
+  --space-94: 94px;
+
+  /* ── Radii ───────────────────────────────────────────────────── */
+  --radius-none: 0;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  --radius-crt: 799px;
+
   --font-ui: "AmigaTopaz", monospace;
   --font-display: "AmigaTopaz", monospace;
 
@@ -31,11 +169,20 @@
 
   --ui-surface: rgba(12, 9, 22, 0.62);
   --ui-surface-2: rgba(20, 15, 34, 0.52);
+  --ui-surface-dim: rgba(12, 9, 22, 0.42);
   --ui-border: rgba(246, 246, 255, 0.4);
   --ui-border-strong: rgba(246, 246, 255, 0.78);
-  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.014) 36%, rgba(0, 0, 0, 0.16) 100%);
-  --glass-blur: blur(14px) saturate(1.3);
-  --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+  --glass-tint: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.055),
+    rgba(255, 255, 255, 0.014) 36%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+  --glass-blur: none;
+  --glass-blur-modal: blur(14px) saturate(1.3);
+  --glass-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
 
   --invert-bg: rgba(255, 255, 255, 0.92);
   --invert-border: rgba(255, 255, 255, 0.92);
@@ -46,7 +193,7 @@
   --scanline-color: rgba(255, 255, 255, 0.05);
   --crt-roll-color: rgba(255, 255, 255, 0.04);
   --crt-vignette-color: rgba(0, 0, 0, 0.13);
-  --crt-glow-color: rgba(255, 255, 255, 0.06);
+  --crt-glow-color: transparent;
   --overlay-gradient: linear-gradient(
     180deg,
     rgba(10, 9, 19, 0.32) 0%,
@@ -70,7 +217,7 @@
   --fallback-bg: linear-gradient(180deg, #0a0913 0%, #2a2552 100%);
   --text-glow-soft: rgba(183, 166, 255, 0.22);
   --text-glow-hard: rgba(183, 166, 255, 0.36);
-  --text-fog-1: rgba(183, 166, 255, 0.46);
+  --text-fog-1: #9d95c8;
   --text-fog-2: rgba(var(--accent-hot-rgb), 0.22);
   --text-fog-3: rgba(255, 212, 0, 0.18);
   --text-fog-4: rgba(255, 45, 85, 0.16);
@@ -98,7 +245,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -131,9 +280,9 @@
   --text-color: rgba(10, 10, 14, 0.92);
   --muted-color: rgba(10, 10, 14, 0.68);
 
-  --accent-color: #3f51ff;
-  --accent-hot: #7e4595;
-  --accent-hot-rgb: 126, 69, 149;
+  --accent-color: #2a3199;
+  --accent-hot: #6b2f82;
+  --accent-hot-rgb: 107, 47, 130;
   --accent-hot-glow: rgba(var(--accent-hot-rgb), 0.24);
   --accent-hot-glow-soft: rgba(var(--accent-hot-rgb), 0.2);
   --accent-hot-inset: rgba(var(--accent-hot-rgb), 0.34);
@@ -144,11 +293,20 @@
 
   --ui-surface: rgba(248, 248, 250, 0.66);
   --ui-surface-2: rgba(229, 229, 233, 0.58);
+  --ui-surface-dim: rgba(229, 229, 233, 0.42);
   --ui-border: rgba(0, 0, 0, 0.22);
   --ui-border-strong: rgba(0, 0, 0, 0.46);
-  --glass-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.18) 36%, rgba(120, 110, 150, 0.06) 100%);
-  --glass-blur: blur(14px) saturate(1.25);
-  --glass-shadow: 0 12px 34px rgba(50, 40, 90, 0.16), 0 2px 6px rgba(50, 40, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+  --glass-tint: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.5),
+    rgba(255, 255, 255, 0.18) 36%,
+    rgba(120, 110, 150, 0.06) 100%
+  );
+  --glass-blur: none;
+  --glass-blur-modal: blur(14px) saturate(1.25);
+  --glass-shadow:
+    0 12px 34px rgba(50, 40, 90, 0.16), 0 2px 6px rgba(50, 40, 90, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
 
   --invert-bg: rgba(0, 0, 0, 0.88);
   --invert-border: rgba(0, 0, 0, 0.88);
@@ -159,14 +317,14 @@
   --scanline-color: rgba(0, 0, 0, 0.06);
   --crt-roll-color: rgba(90, 90, 105, 0.09);
   --crt-vignette-color: rgba(0, 0, 0, 0.12);
-  --crt-glow-color: rgba(255, 255, 255, 0.05);
+  --crt-glow-color: transparent;
   --overlay-gradient: linear-gradient(
     180deg,
     rgba(235, 232, 242, 0.24) 0%,
     rgba(222, 214, 232, 0.12) 55%,
     rgba(0, 0, 0, 0.21) 100%
   );
-  --fullscreen-overlay: linear-gradient(180deg, rgba(246, 246, 248, 0.88) 0%, rgba(214, 214, 218, 0.90) 100%);
+  --fullscreen-overlay: linear-gradient(180deg, rgba(246, 246, 248, 0.88) 0%, rgba(214, 214, 218, 0.9) 100%);
 
   --scrollbar-color-thumb: rgba(0, 0, 0, 0.28);
   --scrollbar-color-track: rgba(0, 0, 0, 0.12);
@@ -180,7 +338,7 @@
   --fallback-bg: linear-gradient(180deg, #f2f2f4 0%, #c9c9cb 100%);
   --text-glow-soft: rgba(0, 0, 0, 0.1);
   --text-glow-hard: rgba(0, 0, 0, 0.16);
-  --text-fog-1: rgba(63, 81, 255, 0.34);
+  --text-fog-1: #4046a0;
   --text-fog-2: rgba(var(--accent-hot-rgb), 0.16);
   --text-fog-3: rgba(179, 143, 0, 0.14);
   --text-fog-4: rgba(192, 0, 45, 0.12);

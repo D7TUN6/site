@@ -2,16 +2,13 @@ import { For, Show, createMemo, createResource, createSignal } from 'solid-js'
 import { getVideoEntries } from '@/lib/api/video.js'
 import { ArtistFilterSwitcher } from '@/components/artist-filter-switcher.js'
 import { SkeletonBlock } from '@/components/skeleton'
+import { VideoEmptyState } from '@/components/video-empty'
 import type { Lang } from '@/types/content.js'
 
-export function VideoPage(props: {
-  lang: Lang
-  navigate: (href: string, event?: MouseEvent) => void
-}) {
+import { EmptyState } from '@/components/ui'
+export function VideoPage(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void }) {
   const [videoArtistSlug, setVideoArtistSlug] = createSignal('')
-  const [entries] = createResource(videoArtistSlug, (slug) =>
-    getVideoEntries(slug || undefined)
-  )
+  const [entries] = createResource(videoArtistSlug, (slug) => getVideoEntries(slug || undefined))
   const [videoSearch, setVideoSearch] = createSignal('')
 
   const filteredEntries = createMemo(() => {
@@ -32,30 +29,49 @@ export function VideoPage(props: {
         </label>
         <ArtistFilterSwitcher lang={props.lang} selectedSlug={videoArtistSlug()} onChange={setVideoArtistSlug} />
       </div>
-      <Show when={filteredEntries().length > 0} fallback={
-        entries.loading ? (
-          <div class="video-grid">
-            {Array.from({ length: 6 }, () => (
-              <div class="video-card" aria-hidden="true">
-                <div class="video-thumb-wrap">
-                  <SkeletonBlock height="0" style={{ 'padding-bottom': '56.25%' }} />
+      <Show
+        when={filteredEntries().length > 0}
+        fallback={
+          entries.loading ? (
+            <div class="video-grid">
+              {Array.from({ length: 6 }, () => (
+                <div class="video-card" aria-hidden="true">
+                  <div class="video-thumb-wrap">
+                    <SkeletonBlock height="0" class="sk-cover-56" />
+                  </div>
+                  <span class="video-title sk-pad-5">
+                    <SkeletonBlock height="9px" width="85%" />
+                  </span>
                 </div>
-                <span class="video-title" style={{ padding: '5px' }}><SkeletonBlock height="9px" width="85%" /></span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p class="shop-empty">{props.lang === 'ru' ? 'ничего не найдено' : 'nothing found'}</p>
-        )
-      }>
+              ))}
+            </div>
+          ) : entries()?.entries.length ? (
+            <EmptyState message={props.lang === 'ru' ? 'ничего не найдено' : 'nothing found'} />
+          ) : (
+            <VideoEmptyState />
+          )
+        }
+      >
         <div class="video-grid">
           <For each={filteredEntries()}>
             {(entry) => (
-              <a class="video-card" href={`/${props.lang}/video/${entry.slug}`} onClick={(e) => props.navigate(`/${props.lang}/video/${entry.slug}`, e)}>
+              <a
+                class="video-card"
+                href={`/${props.lang}/video/${entry.slug}`}
+                onClick={(e) => props.navigate(`/${props.lang}/video/${entry.slug}`, e)}
+              >
                 <div class="video-thumb-wrap">
-                  <img class="video-thumb" src={entry.thumbnail || '/media/video/placeholder.jpg'} alt={entry.title} loading="lazy" decoding="async" />
+                  <img
+                    class="video-thumb"
+                    src={entry.thumbnail || '/media/video/placeholder.jpg'}
+                    alt={entry.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <Show when={entry.duration}>
-                    <span class="video-duration">{Math.floor(entry.duration! / 60)}:{String(entry.duration! % 60).padStart(2, '0')}</span>
+                    <span class="video-duration">
+                      {Math.floor(entry.duration! / 60)}:{String(entry.duration! % 60).padStart(2, '0')}
+                    </span>
                   </Show>
                 </div>
                 <span class="video-title">{entry.title}</span>

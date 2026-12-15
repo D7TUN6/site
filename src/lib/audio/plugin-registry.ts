@@ -1,6 +1,8 @@
 import type { AudioEngineState } from './types.js'
 
 export interface AudioPlugin {
+  inputNode: AudioNode
+  outputNode: AudioNode
   connect: (input: AudioNode) => AudioNode
   sync: (state: AudioEngineState) => void
   resetRefs: () => void
@@ -15,8 +17,12 @@ export function registerPlugin(name: string, ctor: PluginCtor) {
   registry.set(name, ctor)
 }
 
+export function createPlugins(ctx: AudioContext): AudioPlugin[] {
+  return Array.from(registry.values()).map((ctor) => new ctor(ctx))
+}
+
 export function buildPluginChain(ctx: AudioContext, input: AudioNode): { output: AudioNode; plugins: AudioPlugin[] } {
-  const plugins = Array.from(registry.values()).map((Ctor) => new Ctor(ctx))
+  const plugins = createPlugins(ctx)
   let current = input
   for (const p of plugins) {
     current = p.connect(current)

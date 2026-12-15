@@ -1,34 +1,30 @@
-/* ── /links — terminal tree / ascii panels ── */
-
 .links-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-18);
   max-width: 100%;
-  margin: 8px 0 8px;
+  margin: var(--space-8) 0 var(--space-8);
 }
 
 .links-module {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-shadow);
   max-width: 100%;
-  padding: 13px 18px 28px;
+  padding: var(--space-13) var(--space-18) var(--space-28);
   width: fit-content;
 }
 
 .links-term {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .links-cmd {
   font-family: var(--font-ui);
-  font-size: 1.08rem;
-  letter-spacing: 0.03em;
+  font-size: var(--font-size-108);
+  letter-spacing: .03em;
   line-height: 1.6;
   color: var(--text-color);
   white-space: pre;
@@ -37,16 +33,16 @@
 
 .links-prompt {
   color: var(--accent-hot);
-  font-weight: bold;
-  margin-right: 0.4em;
-  text-shadow: 0 0 8px var(--accent-hot-glow), var(--bleed-fringe);
+  font-weight: 700;
+  margin-right: .4em;
+  text-shadow: 0 0 8px var(--accent-hot-glow),var(--bleed-fringe);
 }
 
 .links-cursor {
   display: inline-block;
-  width: 0.6em;
+  width: .6em;
   height: 1em;
-  margin-left: 0.25em;
+  margin-left: .25em;
   vertical-align: text-bottom;
   color: var(--accent-color);
   overflow: hidden;
@@ -54,46 +50,62 @@
 }
 
 .links-cmd-idle {
-  margin-top: 6px;
+  margin-top: var(--space-6);
 }
 
 @keyframes links-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  to {
+    opacity: 0;
+  }
 }
 
 .links-loading {
   color: var(--accent-color);
-  font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 0.98rem;
-  letter-spacing: 0.12em;
+  font-family: var(--font-terminal);
+  font-size: var(--font-size-098);
+  letter-spacing: .03em;
   line-height: 1.7;
-  text-shadow: 0 0 8px var(--text-glow-soft), var(--bleed-fringe);
+  text-shadow: 0 0 8px var(--text-glow-soft),var(--bleed-fringe);
 }
 
 .links-loading-dots {
   color: var(--text-fog-1);
 }
 
-/* printed terminal output — bigger, brighter, mono */
 .links-output {
-  font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 0.96rem;
+  font-family: var(--font-terminal);
+  font-size: var(--font-size-096);
   line-height: 1.7;
   color: var(--text-color);
   overflow-x: auto;
-  padding: 2px 0;
+  padding: var(--space-2) 0;
 }
 
 .links-output .links-line {
   white-space: pre;
-  animation: links-line-in 0.12s steps(2, end) both;
+}
+
+/* The full output is laid out from the first paint (slots hidden) so the
+   terminal window is already at its final size while lines fade in. */
+.links-output .links-line-slot:not(.is-pending) .links-line {
+  animation: links-line-in .12s steps(2,end) both;
 }
 
 @keyframes links-line-in {
-  0% { opacity: 0; }
-  50% { opacity: 0.35; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: .35;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .links-tree-count {
@@ -107,7 +119,7 @@
 .links-head {
   color: var(--accent-color);
   font-weight: 600;
-  text-shadow: 0 0 8px var(--text-glow-soft), var(--bleed-fringe);
+  text-shadow: 0 0 8px var(--text-glow-soft),var(--bleed-fringe);
 }
 
 .links-foot {
@@ -115,24 +127,64 @@
 }
 
 .links-url {
+  align-items: center;
   color: var(--accent-hot);
+  display: inline-flex;
   font-weight: 500;
-  text-decoration: none;
+  min-height: 44px;
   position: relative;
+  text-decoration: none;
+  vertical-align: middle;
 }
 
 .links-url:hover {
   color: var(--accent-hot);
-  text-shadow: 0 0 10px var(--accent-hot-glow), var(--bleed-fringe);
+  text-shadow: 0 0 10px var(--accent-hot-glow),var(--bleed-fringe);
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion:reduce) {
   .links-cursor,
   .links-output .links-line {
     animation: none;
   }
 
   .links-cursor {
-    opacity: 0.8;
+    opacity: .8;
   }
+}
+
+/* ── final-size terminal frame ─────────────────────────────── */
+
+/* The command reserves its full width while it types. */
+.links-cmd-text {
+  display: inline-grid;
+}
+
+.links-cmd-text > * {
+  grid-area: 1 / 1;
+  white-space: pre;
+}
+
+.links-cmd-ghost {
+  visibility: hidden;
+}
+
+/* The output and the idle prompt keep their final boxes from the first
+   paint; only their visibility and fade-in change as the reveal advances. */
+.links-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  position: relative;
+}
+
+.links-body > .links-loading {
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+.links-slot-hidden,
+.links-line-slot.is-pending {
+  visibility: hidden;
 }

@@ -8,6 +8,7 @@ let pinkNoiseCache: { ctx: AudioContext; buffer: AudioBuffer } | null = null
 export class TapeProcessor {
   private ctx: AudioContext
 
+  tapeInputSum!: GainNode
   cassetteHighpass!: BiquadFilterNode
   cassetteLowshelf!: BiquadFilterNode
   cassettePeaking!: BiquadFilterNode
@@ -38,13 +39,18 @@ export class TapeProcessor {
     this.outputSum = ctx.createGain()
     this.outputSum.gain.value = 1
 
+    this.tapeInputSum = ctx.createGain()
+    this.tapeInputSum.gain.value = 1
+
     this.tapeDry = ctx.createGain()
     this.tapeDry.gain.value = 1
     this.tapeDry.connect(this.outputSum)
+    this.tapeInputSum.connect(this.tapeDry)
 
     this.cassetteHighpass = ctx.createBiquadFilter()
     this.cassetteHighpass.type = 'highpass'
     this.cassetteHighpass.frequency.value = safe.clampFreq(30)
+    this.tapeInputSum.connect(this.cassetteHighpass)
 
     this.cassetteLowshelf = ctx.createBiquadFilter()
     this.cassetteLowshelf.type = 'lowshelf'
@@ -122,9 +128,16 @@ export class TapeProcessor {
     this.tapeNoiseSource.start(ctx.currentTime)
   }
 
+  get inputNode(): AudioNode {
+    return this.tapeInputSum
+  }
+
+  get outputNode(): AudioNode {
+    return this.outputSum
+  }
+
   connect(prev: AudioNode): AudioNode {
-    prev.connect(this.tapeDry)
-    prev.connect(this.cassetteHighpass)
+    prev.connect(this.tapeInputSum)
     return this.outputSum
   }
 
@@ -139,10 +152,10 @@ export class TapeProcessor {
     this.cassettePeaking.Q.value = spec.peakQ
     this.cassetteLowpass.frequency.value = spec.lowpassFreq
 
-    const sat = state.tapeSaturation
-    const k = sat * 2
+    const sat = Math.max(0, Math.min(1, state.tapeSaturation))
+    const k = sat * 3
     this.tapeShaper.curve = makeTapeCurve(k)
-    this.tapeInputGain.gain.value = 1 + sat * 1.5
+    this.tapeInputGain.gain.value = 1
 
     const b = state.tapeBias
     this.tapeBiasHighpass.frequency.value = 20 + b * 20 + Math.max(0, b - 0.5) * 360
@@ -150,14 +163,13 @@ export class TapeProcessor {
     this.tapeBiasLowshelf.gain.value = (0.5 - b) * 16
     this.tapeBiasShelving.frequency.value = 2000 + b * 3000
     this.tapeBiasShelving.gain.value = (b - 0.5) * 22
-    this.tapeFilter.frequency.value =
-      b <= 0.5 ? 5000 + (b / 0.5) * 13000 : 18000 - ((b - 0.5) / 0.5) * 8000
+    this.tapeFilter.frequency.value = b <= 0.5 ? 5000 + (b / 0.5) * 13000 : 18000 - ((b - 0.5) / 0.5) * 8000
 
     this.tapeNoiseGain.gain.value = state.tapeNoise * 0.03
 
     if (state.tapeEnabled) {
       this.tapeDry.gain.value = 0
-      this.tapeWet.gain.value = 1
+      this.tapeWet.gain.value = k > 1e-6 ? Math.tanh(k) / k : 1
     } else {
       this.tapeDry.gain.value = 1
       this.tapeWet.gain.value = 0
@@ -170,6 +182,7 @@ export class TapeProcessor {
 
   resetRefs(): void {
     this.stopNodes()
+    this.tapeInputSum = null!
     this.cassetteHighpass = null!
     this.cassetteLowshelf = null!
     this.cassettePeaking = null!
@@ -191,14 +204,24 @@ export class TapeProcessor {
 
   collectNodes(target: Set<object>): void {
     const nodes: (AudioNode | null)[] = [
-      this.cassetteHighpass, this.cassetteLowshelf,
-      this.cassettePeaking, this.cassetteLowpass,
-      this.tapeInputGain, this.tapeShaper,
-      this.tapeBiasHighpass, this.tapeBiasLowshelf, this.tapeBiasShelving,
-      this.tapeFilter, this.tapeRumble,
-      this.tapeWetSum, this.tapeWet, this.tapeDry,
+      this.tapeInputSum,
+      this.cassetteHighpass,
+      this.cassetteLowshelf,
+      this.cassettePeaking,
+      this.cassetteLowpass,
+      this.tapeInputGain,
+      this.tapeShaper,
+      this.tapeBiasHighpass,
+      this.tapeBiasLowshelf,
+      this.tapeBiasShelving,
+      this.tapeFilter,
+      this.tapeRumble,
+      this.tapeWetSum,
+      this.tapeWet,
+      this.tapeDry,
       this.outputSum,
-      this.tapeNoiseSource, this.tapeNoiseGain,
+      this.tapeNoiseSource,
+      this.tapeNoiseGain,
     ]
     for (const n of nodes) {
       if (n) target.add(n)
@@ -206,4 +229,7 @@ export class TapeProcessor {
   }
 }
 
-registerPlugin('tape', TapeProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin)
+registerPlugin(
+  'tape',
+  TapeProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+)
