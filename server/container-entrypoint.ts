@@ -4,6 +4,18 @@ import { join } from 'node:path'
 
 const role = process.argv[2] ?? 'web'
 
+// Podman env files keep surrounding quotes verbatim; shell-sourced env files
+// (the production .env) strip them. Normalise so URL values parse the same.
+for (const key of Object.keys(process.env)) {
+  const value = process.env[key]
+  if (value && value.length >= 2) {
+    const first = value[0]
+    if ((first === '"' || first === "'") && value.endsWith(first)) {
+      process.env[key] = value.slice(1, -1)
+    }
+  }
+}
+
 function secretEnv(file: string, envName: string): void {
   if (process.env[envName]) return
   try {
