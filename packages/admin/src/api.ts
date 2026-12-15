@@ -30,7 +30,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   return data
 }
 
-interface ApiResponse<T = unknown> {
+interface ApiResponse<T = any> {
   ok: boolean
   error?: string
   token?: string
@@ -39,6 +39,9 @@ interface ApiResponse<T = unknown> {
   slug?: string
   files?: string[]
   entries?: T[]
+  releases?: T[]
+  products?: T[]
+  banners?: T[]
   [key: string]: unknown
 }
 

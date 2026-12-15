@@ -293,11 +293,12 @@ function ContentPanel() {
   }
 
   async function savePage() {
-    if (!selectedPage()) return
+    const page = selectedPage()
+    if (!page) return
     setSaving(true)
     setMessage('')
     try {
-      await api.content.pages.update(selectedPage(), {
+      await api.content.pages.update(page, {
         en: { content: pageContent().en },
         ru: { content: pageContent().ru },
       })
