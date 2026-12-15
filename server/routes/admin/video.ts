@@ -12,16 +12,20 @@ import { getOrder, setOrder, applyOrder } from './order-utils.js'
 const VIDEO_ROOT = path.join(ROOT, 'public', 'media', 'video')
 const VIDEO_EXT = new Set(['.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v'])
 
+function yamlDoubleQuoted(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r')
+}
+
 async function writeMdx(slug: string, data: { title: string; date: string; thumbnail: string; description?: string; sources: Array<{ url: string; type: string; resolution?: string }> }) {
   const dir = path.join(VIDEO_ROOT, slug)
   await mkdir(dir, { recursive: true })
-  const sourcesStr = data.sources.map((s) => `  - url: ${s.url}\n    type: ${s.type}`).join('\n')
-  const escapedDesc = (data.description || '').replace(/"/g, '\\"').replace(/\n/g, '\\n')
+  const cleanScalar = (v: string) => v.replace(/[\r\n]+/g, ' ').trim()
+  const sourcesStr = data.sources.map((s) => `  - url: ${cleanScalar(s.url)}\n    type: ${cleanScalar(s.type)}`).join('\n')
   const mdx = `---
-title: "${data.title.replace(/"/g, '\\"')}"
-date: "${data.date}"
-thumbnail: "${data.thumbnail}"
-description: "${escapedDesc}"
+title: "${yamlDoubleQuoted(data.title)}"
+date: "${yamlDoubleQuoted(data.date)}"
+thumbnail: "${yamlDoubleQuoted(data.thumbnail)}"
+description: "${yamlDoubleQuoted(data.description || '')}"
 sources:
 ${sourcesStr}
 ---
