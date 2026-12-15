@@ -1,8 +1,8 @@
 import crypto from 'node:crypto'
 
-let _jwks: { keys: Array<Record<string, string>> } | null = null
-let _thumbprint: string | null = null
-let _privateKey: crypto.KeyObject | null = null
+let jwksCache: { keys: Array<Record<string, string>> } | null = null
+let thumbprintCache: string | null = null
+let privateKey: crypto.KeyObject | null = null
 
 function base64Url(buf: Buffer): string {
   return buf.toString('base64url')
@@ -10,13 +10,13 @@ function base64Url(buf: Buffer): string {
 
 export function initBotAuth(pemBase64: string) {
   const pem = Buffer.from(pemBase64, 'base64').toString('utf-8')
-  _privateKey = crypto.createPrivateKey({ key: pem, format: 'pem' })
+  privateKey = crypto.createPrivateKey({ key: pem, format: 'pem' })
 
-  const pubJwk = crypto.createPublicKey(_privateKey).export({ format: 'jwk' })
+  const pubJwk = crypto.createPublicKey(privateKey).export({ format: 'jwk' })
   const canonical = JSON.stringify({ crv: pubJwk.crv, kty: pubJwk.kty, x: pubJwk.x })
-  _thumbprint = base64Url(crypto.createHash('sha256').update(canonical).digest())
+  thumbprintCache = base64Url(crypto.createHash('sha256').update(canonical).digest())
 
-  _jwks = {
+  jwksCache = {
     keys: [
       {
         kty: pubJwk.kty!,
@@ -28,17 +28,17 @@ export function initBotAuth(pemBase64: string) {
 }
 
 export function isBotAuthReady(): boolean {
-  return _jwks !== null
+  return jwksCache !== null
 }
 
 export function getJwks(): { keys: Array<Record<string, string>> } {
-  if (!_jwks) throw new Error('bot-auth not initialized')
-  return _jwks
+  if (!jwksCache) throw new Error('bot-auth not initialized')
+  return jwksCache
 }
 
 export function getThumbprint(): string {
-  if (!_thumbprint) throw new Error('bot-auth not initialized')
-  return _thumbprint
+  if (!thumbprintCache) throw new Error('bot-auth not initialized')
+  return thumbprintCache
 }
 
 /**
@@ -65,8 +65,8 @@ function buildSignatureBase(
 }
 
 function signBase(base: string): string {
-  if (!_privateKey) throw new Error('bot-auth not initialized')
-  return base64Url(crypto.sign(null, Buffer.from(base, 'utf-8'), _privateKey))
+  if (!privateKey) throw new Error('bot-auth not initialized')
+  return base64Url(crypto.sign(null, Buffer.from(base, 'utf-8'), privateKey))
 }
 
 export function buildDirectorySignature(authority: string): {

@@ -17,7 +17,7 @@ async function writeMdx(slug: string, data: { title: string; date: string; thumb
   await mkdir(dir, { recursive: true })
   const sourcesStr = data.sources.map((s) => `  - url: ${s.url}\n    type: ${s.type}`).join('\n')
   const escapedDesc = (data.description || '').replace(/"/g, '\\"').replace(/\n/g, '\\n')
-  let mdx = `---
+  const mdx = `---
 title: "${data.title.replace(/"/g, '\\"')}"
 date: "${data.date}"
 thumbnail: "${data.thumbnail}"
@@ -39,7 +39,7 @@ export function createAdminVideoRouter() {
       for (const d of dirents) {
         if (!d.isDirectory()) continue
         const dir = path.join(VIDEO_ROOT, d.name)
-        let mdxMeta = { title: d.name, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
+        const mdxMeta = { title: d.name, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
         try {
           const raw = await readFile(path.join(dir, 'index.mdx'), 'utf-8')
           const titleM = raw.match(/^title:\s*"([^"]*)"/m)
@@ -133,7 +133,7 @@ export function createAdminVideoRouter() {
       const srcPath = path.join(videoDir, savedFile)
       const { playlist, thumbnail } = await convertVideoToHls(srcPath, videoDir, savedFile)
 
-      let mdx = { title: slug, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
+      const mdx = { title: slug, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
       try {
         const raw = await readFile(path.join(entryDir, 'index.mdx'), 'utf-8')
         const titleM = raw.match(/^title:\s*"([^"]*)"/m)
@@ -166,7 +166,7 @@ export function createAdminVideoRouter() {
     const entryDir = path.join(VIDEO_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
 
-    let mdx = { title: slug, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
+    const mdx = { title: slug, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
     try {
       const raw = await readFile(path.join(entryDir, 'index.mdx'), 'utf-8')
       const titleM = raw.match(/^title:\s*"([^"]*)"/m)
@@ -281,7 +281,7 @@ export function createAdminVideoRouter() {
 
     if (!thumbnail) return res.status(400).json({ error: 'thumbnail is required' })
 
-    let mdx = { title: slug, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
+    const mdx = { title: slug, date: '', thumbnail: '', description: '', sources: [] as Array<{ url: string; type: string; resolution?: string }> }
     try {
       const raw = await readFile(path.join(entryDir, 'index.mdx'), 'utf-8')
       const titleM = raw.match(/^title:\s*"([^"]*)"/m)

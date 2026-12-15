@@ -15,6 +15,8 @@ export default tseslint.config(
       'server/generated/',
       'worker/',
       'packages/admin/',
+      'scripts/radio/samjs.esm.min.js',
+      '.backups/',
       'public/',
       'content/',
       'tmp/',

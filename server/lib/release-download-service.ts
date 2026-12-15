@@ -94,6 +94,7 @@ export class ReleaseDownloadService {
     // Load existing cache keys from disk
     await this.#loadCacheKeys()
     this.#cleanupTimer = setInterval(() => this.#cleanupOldJobs(), 5 * 60 * 1000)
+    this.#cleanupTimer.unref?.()
   }
 
   /** Re-read the manifest after a rebuild so new/edited releases are downloadable. */

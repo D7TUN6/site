@@ -10,7 +10,7 @@ function parseFrontmatter(raw: string): Record<string, unknown> {
     const sep = line.indexOf(':')
     if (sep === -1) continue
     const key = line.slice(0, sep).trim()
-    let rawVal: string = line.slice(sep + 1).trim()
+    const rawVal: string = line.slice(sep + 1).trim()
     let val: unknown = rawVal.replace(/^["']|["']$/g, '')
     if (rawVal === 'true') val = true
     else if (rawVal === 'false') val = false
