@@ -36,3 +36,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "python"
+        update-types: ["major"]
+      - dependency-name: "node"
+        update-types: ["major"]
