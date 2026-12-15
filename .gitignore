@@ -49,8 +49,6 @@ dist-server/
 # Logs
 server.log
 
-# Lock files
-package-lock.json
 
 # Runtime / generated media (local filesystem only)
 public/media/radio/
