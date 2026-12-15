@@ -1,5 +1,5 @@
 import { createSignal, For, Show, onMount, onCleanup } from 'solid-js'
-import { X, SlidersHorizontal, Radio, Sparkles, Settings2, Search, RotateCcw, SkipForward } from 'lucide-solid'
+import { X, SlidersHorizontal, Radio, Sparkles, type Settings2, Search, RotateCcw, SkipForward } from 'lucide-solid'
 import { DimensionCPedal } from './dimension-c-pedal'
 import { BiscuitGear } from './biscuit-gear'
 import { MidiverbGear } from './midiverb-gear'

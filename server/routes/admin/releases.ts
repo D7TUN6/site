@@ -26,9 +26,14 @@ const ALBUM_NAME_FILE = '.album-name'
 // become nested release directories, so the folder gets a safe name and the
 // real title is stored in .album-name.
 function releaseDirName(albumName: string): string {
-  return albumName
-    .replace(/[\/\\]+/g, '-')
-    .replace(/[\u0000-\u001f\u007f]/g, '')
+  const withoutControls = [...albumName]
+    .filter((ch) => {
+      const code = ch.codePointAt(0) ?? 0
+      return code > 0x1f && code !== 0x7f
+    })
+    .join('')
+  return withoutControls
+    .replace(/[/\\]+/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^\.+/, '')
@@ -634,7 +639,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
         const raw = order[i]
         if (!raw || raw.includes('..')) continue
         // Strip any directory prefix (e.g. "source/") for matching
-        const requested = raw.replace(/^.*[\/\\]/, '')
+        const requested = raw.replace(/^.*[/\\]/, '')
         // Match by exact name first, then by canonical key so files that still
         // carry accumulated numeric prefixes can be found and cleaned up.
         const requestedKey = canonicalTrackKey(requested)

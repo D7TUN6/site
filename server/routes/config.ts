@@ -4,20 +4,20 @@ import { getOptionalEnv } from '../lib/config.js'
 import { getFeatureFlags } from '../routes/admin/site-config.js'
 import { listActiveBanners } from '../routes/admin/banners.js'
 
-let _db: DatabaseSync | null = null
+let configDb: DatabaseSync | null = null
 
 export function initConfigDb(db: DatabaseSync) {
-  _db = db
+  configDb = db
 }
 
 export function createConfigRouter() {
   const router = express.Router()
   router.get('/', (_req, res) => {
-    const features = _db ? getFeatureFlags(_db) : {}
+    const features = configDb ? getFeatureFlags(configDb) : {}
     const banners: Record<string, Array<{ id: number; text: string }>> = {}
-    if (_db) {
+    if (configDb) {
       for (const page of ['shop', 'music', 'main', 'bio', 'donate', 'news', 'blog', 'gallery', 'video', 'radio']) {
-        banners[page] = listActiveBanners(_db, page)
+        banners[page] = listActiveBanners(configDb, page)
       }
     }
     res.setHeader('Cache-Control', 'no-store')
