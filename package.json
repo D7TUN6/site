@@ -25,9 +25,9 @@
     "postinstall": "echo ok"
   },
   "dependencies": {
-    "@x402/core": "^2.15.0",
-    "@x402/evm": "^2.15.0",
-    "@x402/express": "^2.15.0",
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/express": "^2.34.0",
     "busboy": "^1.6.0",
     "cookie-parser": "^1.4.7",
     "dompurify": "^3.4.15",
