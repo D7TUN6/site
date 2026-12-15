@@ -495,6 +495,7 @@ async function main() {
   const releases = allReleases.filter((r) => !r.hidden)
   const payload = { generatedAt: new Date().toISOString(), releases }
   // Atomic write: write to temp file, then rename to prevent partial reads
+  await mkdir(path.dirname(OUT_PATH), { recursive: true })
   const tmpPath = OUT_PATH + '.tmp'
   await writeFile(tmpPath, `${JSON.stringify(payload, null, 2)}\n`)
   await rename(tmpPath, OUT_PATH)
