@@ -1,0 +1,17 @@
+.git
+**/node_modules
+dist
+dist.bak*
+backups
+.backups
+logs
+tmp
+.cache
+.vite
+.env
+*.db
+*.db-*
+*.bak*
+*.corrupt-*
+public/media
+server/generated

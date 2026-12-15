@@ -1,0 +1,69 @@
+FROM docker.io/oven/bun:1 AS bunbin
+
+FROM docker.io/library/node:24-trixie-slim AS build
+COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN mkdir -p src/generated server/generated
+RUN npm run build
+RUN mkdir -p /app/generated-seed && cp -a src/generated/. /app/generated-seed/
+RUN cd packages/admin && bun install && bun run build
+RUN cd worker && npm ci --omit=dev
+
+FROM docker.io/library/debian:13-slim AS sysdeps
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg icecast2 liquidsoap curl bash coreutils ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /libs && for b in /usr/bin/bash /usr/bin/curl /usr/bin/cp /usr/bin/ffmpeg /usr/bin/icecast /usr/bin/liquidsoap; do ldd "$b" 2>/dev/null | awk '/=> \// {print $3}'; ldd "$b" 2>/dev/null | awk '/^\// {print $1}'; done > /tmp/libs.txt \
+ && find /usr/lib/liquidsoap -name '*.so' -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
+ && sort -u /tmp/libs.txt | while read -r lib; do real=$(readlink -f "$lib"); dest="$(dirname "$real")/$(basename "$lib")"; mkdir -p "/libs$(dirname "$dest")"; cp "$real" "/libs$dest" 2>/dev/null || true; done
+
+FROM docker.io/library/python:3.14-slim-trixie AS venv
+RUN python3 -m venv /opt/radio-venv && /opt/radio-venv/bin/pip install --no-cache-dir essentia
+RUN mkdir -p /libs && for b in /usr/local/bin/python3.14; do ldd "$b" 2>/dev/null | awk '/=> \// {print $3}'; ldd "$b" 2>/dev/null | awk '/^\// {print $1}'; done > /tmp/libs.txt \
+ && find /opt/radio-venv -name '*.so' -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
+ && sort -u /tmp/libs.txt | while read -r lib; do real=$(readlink -f "$lib"); dest="$(dirname "$real")/$(basename "$lib")"; mkdir -p "/libs$(dirname "$dest")"; cp "$real" "/libs$dest" 2>/dev/null || true; done
+
+FROM gcr.io/distroless/cc-debian13:nonroot
+
+COPY --from=sysdeps /libs/ /
+COPY --from=venv /libs/ /
+COPY --from=sysdeps /usr/bin/bash /usr/bin/bash
+COPY --from=sysdeps /usr/bin/curl /usr/bin/curl
+COPY --from=sysdeps /usr/bin/cp /usr/bin/cp
+COPY --from=sysdeps /usr/bin/ffmpeg /usr/bin/ffmpeg
+COPY --from=sysdeps /usr/bin/icecast /usr/bin/icecast
+COPY --from=sysdeps /usr/bin/liquidsoap /usr/bin/liquidsoap
+COPY --from=sysdeps /usr/lib/liquidsoap /usr/lib/liquidsoap
+COPY --from=sysdeps /usr/share/icecast /usr/share/icecast
+COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=venv /usr/local/bin/python3.14 /usr/local/bin/python3.14
+COPY --from=venv /usr/local/lib/python3.14 /usr/local/lib/python3.14
+COPY --from=venv /opt/radio-venv /opt/radio-venv
+
+COPY --from=build /app/node_modules /app/node_modules
+COPY --from=build /app/dist /app/dist
+COPY --from=build /app/server /app/server
+COPY --from=build /app/src /app/src
+COPY --from=build /app/worker /app/worker
+COPY --from=build /app/packages/admin/dist /app/packages/admin/dist
+COPY --from=build /app/radio /app/radio
+COPY --from=build /app/scripts /app/scripts
+COPY --from=build /app/content /app/content
+COPY --from=build /app/public /app/public
+COPY --from=build /app/generated-seed /app/generated-seed
+COPY --from=build /app/package.json /app/package.json
+
+WORKDIR /app
+
+ENV PATH=/usr/local/bin:/usr/bin:/bin \
+    NODE_ENV=production \
+    HOME=/data \
+    DB_PATH=/data/db/app.db \
+    RADIO_ESSENTIA_PYTHON=/opt/radio-venv/bin/python
+
+USER 1000:100
+VOLUME ["/data"]
+ENTRYPOINT ["/usr/local/bin/bun", "/app/server/container-entrypoint.ts"]
+CMD ["web"]
