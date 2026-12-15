@@ -9,9 +9,10 @@ function displayUrl(url: string): string {
 }
 
 function buildDirs(lang: Lang): LinkDir[] {
-  const names = lang === 'ru'
-    ? { music: 'музыка', community: 'сообщества', dev: 'dev' }
-    : { music: 'music', community: 'community', dev: 'dev' }
+  const names =
+    lang === 'ru'
+      ? { music: 'музыка', community: 'сообщества', dev: 'dev' }
+      : { music: 'music', community: 'community', dev: 'dev' }
   return [
     {
       path: '~/links/music',
@@ -19,8 +20,6 @@ function buildDirs(lang: Lang): LinkDir[] {
       rows: [
         { tag: 'BC', label: 'bandcamp', url: 'https://d7tun6.bandcamp.com', note: 'albums / merch / physical' },
         { tag: 'SC', label: 'soundcloud', url: 'https://soundcloud.com/d7tun6', note: 'demos / unreleased / idm' },
-        { tag: 'SP', label: 'spotify', url: 'https://open.spotify.com/artist/3kxsK6GeWVOpm90RqqfYZy', note: 'streaming' },
-        { tag: 'YM', label: 'yandex music', url: 'https://music.yandex.ru/artist/25225583', note: 'streaming' },
       ],
     },
     {
@@ -34,16 +33,14 @@ function buildDirs(lang: Lang): LinkDir[] {
     {
       path: '~/links/dev',
       name: names.dev,
-      rows: [
-        { tag: 'GH', label: 'github', url: 'https://github.com/D7TUN6', note: 'nixos / rust / dotfiles' },
-      ],
+      rows: [{ tag: 'GH', label: 'github', url: 'https://github.com/D7TUN6', note: 'nixos / rust / dotfiles' }],
     },
   ]
 }
 
 function dirContentMax(dir: LinkDir): number {
   return Math.max(
-    ...dir.rows.map((r) => `[${r.tag}] ${r.label}`.length + 4 + displayUrl(r.url).length + 3 + r.note.length + 2)
+    ...dir.rows.map((r) => `[${r.tag}] ${r.label}`.length + 4 + displayUrl(r.url).length + 3 + r.note.length + 2),
   )
 }
 
@@ -171,8 +168,14 @@ export function LinksPage(props: { lang: Lang }) {
       return (
         <div class="links-line links-row">
           <span class="links-row-literal">{`| ${left} -> `}</span>
-          <a class="links-url" href={line.row.url} target="_blank" rel="noreferrer noopener">{url}</a>
-          <span class="links-row-literal">{`   [${line.row.note}]`}{' '.repeat(padRight)}{' |'}</span>
+          <a class="links-url" href={line.row.url} target="_blank" rel="noreferrer noopener">
+            {url}
+          </a>
+          <span class="links-row-literal">
+            {`   [${line.row.note}]`}
+            {' '.repeat(padRight)}
+            {' |'}
+          </span>
         </div>
       )
     }
@@ -181,38 +184,63 @@ export function LinksPage(props: { lang: Lang }) {
 
   return (
     <div class="links-page">
+      <h1 class="sr-only">{props.lang === 'ru' ? 'ссылки' : 'links'}</h1>
       <div class="links-module">
         <div class="links-term">
-        <div class="links-cmd" aria-live="polite">
-          <span class="links-prompt">$</span><span>{COMMAND.slice(0, cmdChars())}</span>
-          <Show when={!doneTyping()}>
-            <span class="links-cursor" aria-hidden="true">&#9608;</span>
-          </Show>
-        </div>
-
-        <Show when={loading() && !printing()}>
-          <div class="links-loading">
-            {props.lang === 'ru' ? 'загрузка' : 'loading'}<span class="links-loading-dots">{'.'.repeat(dots())}</span>
-          </div>
-        </Show>
-
-        <Show when={revealed() > 0}>
-          <div class="links-output">
-            <For each={flatLines()}>
-              {(line, i) => (
-                <Show when={i() < revealed()}>
-                  {renderLine(line)}
+          <div class="links-cmd" aria-live="polite">
+            <span class="links-prompt">$</span>
+            <span class="links-cmd-text">
+              {/* Reserve the full command width while the visible copy types. */}
+              <span class="links-cmd-ghost" aria-hidden="true">
+                {COMMAND}
+              </span>
+              <span class="links-cmd-typed">
+                {COMMAND.slice(0, cmdChars())}
+                <Show when={!doneTyping()}>
+                  <span class="links-cursor" aria-hidden="true">
+                    &#9608;
+                  </span>
                 </Show>
-              )}
-            </For>
+              </span>
+            </span>
           </div>
-        </Show>
 
-        <Show when={allDone()}>
-          <div class="links-cmd links-cmd-idle">
-            <span class="links-prompt">$</span><span class="links-cursor" aria-hidden="true">&#9608;</span>
+          <div class="links-body">
+            <Show when={loading() && !printing()}>
+              <div class="links-loading">
+                {props.lang === 'ru' ? 'загрузка' : 'loading'}
+                <span class="links-loading-dots">{'.'.repeat(dots())}</span>
+              </div>
+            </Show>
+
+            {/* Every line is mounted up front so the window reaches its final
+                size immediately; unrevealed slots stay invisible but keep
+                their space until the reveal counter reaches them. */}
+            <div class="links-output">
+              <For each={flatLines()}>
+                {(line, i) => (
+                  <div
+                    class="links-line-slot"
+                    classList={{ 'is-pending': i() >= revealed() }}
+                    aria-hidden={i() >= revealed()}
+                  >
+                    {renderLine(line)}
+                  </div>
+                )}
+              </For>
+            </div>
+
+            <div
+              class="links-cmd links-cmd-idle"
+              classList={{ 'links-slot-hidden': !allDone() }}
+              aria-hidden={!allDone()}
+            >
+              <span class="links-prompt">$</span>
+              <span class="links-cursor" aria-hidden="true">
+                &#9608;
+              </span>
+            </div>
           </div>
-        </Show>
         </div>
       </div>
     </div>

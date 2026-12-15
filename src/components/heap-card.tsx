@@ -17,7 +17,7 @@ export function HeapCard(props: {
       class={`blog-card heap-card${props.animate === false ? '' : ' card-entering'}`}
       href={props.href}
       onClick={(e) => props.onClick(e)}
-      style={{ '--card-index': String(props.index % HEAP_BLOCKS), height: `${block().height}px` }}
+      style={{ '--card-index': String(props.index % HEAP_BLOCKS), '--card-height': `${block().height}px` }}
       onAnimationEnd={(e) => {
         if (e.animationName === 'heap-tetris-drop') {
           const el = e.currentTarget
@@ -34,12 +34,7 @@ export function HeapCard(props: {
   )
 }
 
-export function HeapControl(props: {
-  filledBlocks: number
-  sector: number
-  hasMore: boolean
-  onAllocate: () => void
-}) {
+export function HeapControl(props: { filledBlocks: number; sector: number; hasMore: boolean; onAllocate: () => void }) {
   return (
     <div class="heap-control">
       <Show when={props.hasMore}>
@@ -48,7 +43,8 @@ export function HeapControl(props: {
         </button>
       </Show>
       <div class="heap-status">
-        heap_status: {props.filledBlocks}/{HEAP_BLOCKS} blocks filled <span class="heap-status-sep">|</span> status: {props.hasMore ? 'ready_for_allocation' : 'heap_exhausted'}
+        heap_status: {props.filledBlocks}/{HEAP_BLOCKS} blocks filled <span class="heap-status-sep">|</span> status:{' '}
+        {props.hasMore ? 'ready_for_allocation' : 'heap_exhausted'}
       </div>
     </div>
   )

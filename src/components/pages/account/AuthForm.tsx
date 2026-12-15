@@ -1,6 +1,6 @@
-import { Show, createSignal } from 'solid-js'
-import { login, register } from '@/lib/api/auth'
-import { adminLogin } from '@/lib/api/admin'
+import { Show } from 'solid-js'
+import { Alert, Button, Field, Input } from '@/components/ui'
+import { useAuthForm } from '@/features/account/useAuthForm'
 import type { UiCopy } from '@/lib/uiText'
 import type { Lang } from '@/types/content'
 import type { AuthState } from '@/types/auth'
@@ -12,61 +12,55 @@ export function AuthForm(props: {
   setSession: (state: AuthState | ((prev: AuthState) => AuthState)) => void
   setIsAdmin: (value: boolean | ((prev: boolean) => boolean)) => void
 }) {
-  const [email, setEmail] = createSignal('')
-  const [password, setPassword] = createSignal('')
-  const [authMode, setAuthMode] = createSignal<'login' | 'register'>('login')
-  const [authStatus, setAuthStatus] = createSignal<'idle' | 'loading' | 'error' | 'ok'>('idle')
-  const [authMessage, setAuthMessage] = createSignal('')
-
-  async function submitAuth() {
-    const setSession = props.setSession
-    const setIsAdmin = props.setIsAdmin
-    setAuthStatus('loading')
-    setAuthMessage('')
-    try {
-      const payload = { email: email().trim(), password: password() }
-      const result = authMode() === 'login' ? await login(payload) : await register(payload)
-      setSession({ authenticated: Boolean(result?.user), user: result?.user ?? null })
-      await adminLogin(payload)
-        .then(() => setIsAdmin(true))
-        .catch(() => setIsAdmin(false))
-      setAuthStatus('idle')
-    } catch (error) {
-      if (authMode() === 'login') {
-        const payload = { email: email().trim(), password: password() }
-        const adminResult = await adminLogin(payload).catch(() => null)
-        if (adminResult?.ok) {
-          setIsAdmin(true)
-          setAuthStatus('ok')
-          setAuthMessage(props.lang === 'ru' ? 'Вход выполнен как админ. Перенаправляю в /admin.' : 'Logged in as admin. Redirecting to /admin.')
-          props.navigate(`/${props.lang}/admin`)
-          return
-        }
-      }
-      setAuthStatus('error')
-      setAuthMessage(error instanceof Error ? error.message : 'Authentication failed')
-    }
-  }
+  const auth = useAuthForm({
+    lang: () => props.lang,
+    setSession: (...args) => props.setSession(...args),
+    setIsAdmin: (...args) => props.setIsAdmin(...args),
+    navigate: (...args) => props.navigate(...args),
+  })
 
   return (
     <section class="auth" aria-label={props.lang === 'ru' ? 'Вход или регистрация' : 'Sign in or register'}>
       <div class="auth-tabs" role="tablist">
-        <button class={`shop-btn ${authMode() === 'login' ? 'is-active' : 'shop-btn-secondary'}`} type="button" role="tab" aria-selected={authMode() === 'login'} onClick={() => setAuthMode('login')}>{props.copy.login}</button>
-        <button class={`shop-btn ${authMode() === 'register' ? 'is-active' : 'shop-btn-secondary'}`} type="button" role="tab" aria-selected={authMode() === 'register'} onClick={() => setAuthMode('register')}>{props.copy.register}</button>
+        <Button
+          variant={auth.mode() === 'login' ? 'primary' : 'secondary'}
+          role="tab"
+          aria-selected={auth.mode() === 'login'}
+          onClick={() => auth.setMode('login')}
+        >
+          {props.copy.login}
+        </Button>
+        <Button
+          variant={auth.mode() === 'register' ? 'primary' : 'secondary'}
+          role="tab"
+          aria-selected={auth.mode() === 'register'}
+          onClick={() => auth.setMode('register')}
+        >
+          {props.copy.register}
+        </Button>
       </div>
       <div class="auth-form">
-        <label class="form-field">
-          <span class="form-label">email</span>
-          <input class="form-input" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} />
-        </label>
-        <label class="form-field">
-          <span class="form-label">password</span>
-          <input class="form-input" type="password" value={password()} onInput={(e) => setPassword(e.currentTarget.value)} />
-        </label>
+        <Field label="email">
+          <Input type="email" value={auth.email()} onInput={(event) => auth.setEmail(event.currentTarget.value)} />
+        </Field>
+        <Field label="password">
+          <Input
+            type="password"
+            value={auth.password()}
+            onInput={(event) => auth.setPassword(event.currentTarget.value)}
+          />
+        </Field>
         <div class="auth-actions">
-          <button class="shop-btn" type="button" disabled={authStatus() === 'loading'} onClick={submitAuth}>{authMode() === 'login' ? props.copy.authLogin : props.copy.authRegister}</button>
+          <Button loading={auth.status() === 'loading'} onClick={() => void auth.submit()}>
+            {auth.mode() === 'login' ? props.copy.authLogin : props.copy.authRegister}
+          </Button>
         </div>
-        <Show when={authStatus() === 'error'}><p class="cart-empty" role="alert">{authMessage()}</p></Show>
+        <Show when={auth.status() === 'error'}>
+          <Alert tone="error">{auth.message()}</Alert>
+        </Show>
+        <Show when={auth.status() === 'success' && auth.message()}>
+          <Alert tone="success">{auth.message()}</Alert>
+        </Show>
       </div>
     </section>
   )

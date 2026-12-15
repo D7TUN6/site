@@ -22,12 +22,37 @@ import ruContact from '../../content/mdx/ru/base/contact.mdx?raw'
 import ruGit from '../../content/mdx/ru/base/git.mdx?raw'
 
 function cleanup(source: string): string {
-  return source.replace(/^---[\s\S]*?---\n?/m, '').replace(/^import\s+.+$/gm, '').trim()
+  return source
+    .replace(/^---[\s\S]*?---\n?/m, '')
+    .replace(/^import\s+.+$/gm, '')
+    .trim()
 }
 
 const pages: Record<Lang, Record<string, string>> = {
-  en: { main: cleanup(enMain), bio: cleanup(enBio), links: cleanup(enLinks), donate: cleanup(enDonate), news: cleanup(enNews), blog: cleanup(enBlog), shop: cleanup(enShop), legal: cleanup(enLegal), contact: cleanup(enContact), git: cleanup(enGit) },
-  ru: { main: cleanup(ruMain), bio: cleanup(ruBio), links: cleanup(ruLinks), donate: cleanup(ruDonate), news: cleanup(ruNews), blog: cleanup(ruBlog), shop: cleanup(ruShop), legal: cleanup(ruLegal), contact: cleanup(ruContact), git: cleanup(ruGit) },
+  en: {
+    main: cleanup(enMain),
+    bio: cleanup(enBio),
+    links: cleanup(enLinks),
+    donate: cleanup(enDonate),
+    news: cleanup(enNews),
+    blog: cleanup(enBlog),
+    shop: cleanup(enShop),
+    legal: cleanup(enLegal),
+    contact: cleanup(enContact),
+    git: cleanup(enGit),
+  },
+  ru: {
+    main: cleanup(ruMain),
+    bio: cleanup(ruBio),
+    links: cleanup(ruLinks),
+    donate: cleanup(ruDonate),
+    news: cleanup(ruNews),
+    blog: cleanup(ruBlog),
+    shop: cleanup(ruShop),
+    legal: cleanup(ruLegal),
+    contact: cleanup(ruContact),
+    git: cleanup(ruGit),
+  },
 }
 
 export function getPageMarkdown(lang: Lang, route: string): string {

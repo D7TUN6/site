@@ -21,7 +21,10 @@ export function TagInput(props: TagInputProps) {
   const filtered = () => {
     const q = input().toLowerCase().trim()
     const existing = new Set(props.tags.map((t) => t.toLowerCase()))
-    return props.suggestions(q).filter((s) => !existing.has(s.toLowerCase())).slice(0, 12)
+    return props
+      .suggestions(q)
+      .filter((s) => !existing.has(s.toLowerCase()))
+      .slice(0, 12)
   }
 
   function addTag(tag: string) {
@@ -79,7 +82,9 @@ export function TagInput(props: TagInputProps) {
           {(tag, i) => (
             <span class="tag-input-tag">
               {tag}
-              <button type="button" class="tag-input-tag-remove" onClick={() => removeTag(i())}>×</button>
+              <button type="button" class="tag-input-tag-remove" onClick={() => removeTag(i())}>
+                ×
+              </button>
             </span>
           )}
         </For>
@@ -88,8 +93,12 @@ export function TagInput(props: TagInputProps) {
             ref={inputRef}
             class="tag-input-field"
             value={input()}
-            placeholder={props.tags.length === 0 ? (props.placeholder || 'type to search...') : ''}
-            onInput={(e) => { setInput(e.currentTarget.value); setShowSuggestions(true); setHighlightIdx(-1) }}
+            placeholder={props.tags.length === 0 ? props.placeholder || 'type to search...' : ''}
+            onInput={(e) => {
+              setInput(e.currentTarget.value)
+              setShowSuggestions(true)
+              setHighlightIdx(-1)
+            }}
             onFocus={() => setShowSuggestions(true)}
             onKeyDown={handleKeyDown}
           />

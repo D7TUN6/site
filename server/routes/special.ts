@@ -1,56 +1,37 @@
-import { Elysia } from 'elysia'
-import type { DatabaseSync } from '../lib/sqlite.js'
-import { getSpecialData, localizeSpecial, type Lang, type SpecialData } from '../lib/special-content.js'
+import express from 'express'
+import type { DatabaseSync } from 'node:sqlite'
+import { getSpecialData, localizeSpecial } from '../lib/special-content.js'
 import { subscribeSpecialEvents } from '../lib/special-events.js'
 
-function resolveLang(value: unknown): Lang {
-  return value === 'ru' ? 'ru' : 'en'
-}
-
 export function createSpecialRouter({ db }: { db: DatabaseSync }) {
-  return new Elysia({ prefix: '/api/special' })
-    .get('/', ({ query, set }) => {
-      const lang = resolveLang(query['lang'])
-      set.headers['cache-control'] = 'no-cache'
-      return { ok: true, lang, special: localizeSpecial(getSpecialData(db), lang) }
+  const router = express.Router()
+  const resolveLang = (value: unknown) => value === 'ru' ? 'ru' : 'en'
+
+  router.get('/', (req, res) => {
+    const lang = resolveLang(req.query.lang)
+    res.set('Cache-Control', 'no-cache')
+    return res.json({ ok: true, lang, special: localizeSpecial(getSpecialData(db), lang) })
+  })
+
+  router.get('/events', (req, res) => {
+    const lang = resolveLang(req.query.lang)
+    res.set({
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
     })
-    .get('/events', ({ query, request, set }) => {
-      const lang = resolveLang(query['lang'])
-      const encoder = new TextEncoder()
-      const stream = new ReadableStream<Uint8Array>({
-        start(controller) {
-          let closed = false
-          const push = (chunk: string) => {
-            if (closed) return
-            try {
-              controller.enqueue(encoder.encode(chunk))
-            } catch {
-              closed = true
-            }
-          }
-          const send = (data: SpecialData) => {
-            push(`data: ${JSON.stringify({ ok: true, lang, special: localizeSpecial(data, lang) })}\n\n`)
-          }
-
-          push(':connected\n\n')
-          const unsubscribe = subscribeSpecialEvents(send)
-          const heartbeat = setInterval(() => push(':heartbeat\n\n'), 30_000)
-
-          const cleanup = () => {
-            if (closed) return
-            closed = true
-            clearInterval(heartbeat)
-            unsubscribe()
-            try { controller.close() } catch { /* already closed */ }
-          }
-
-          request.signal.addEventListener('abort', cleanup)
-        },
-      })
-
-      set.headers['content-type'] = 'text/event-stream'
-      set.headers['cache-control'] = 'no-cache'
-      set.headers['connection'] = 'keep-alive'
-      return new Response(stream)
+    res.flushHeaders()
+    const send = (data: ReturnType<typeof getSpecialData>) => {
+      res.write(`data: ${JSON.stringify({ ok: true, lang, special: localizeSpecial(data, lang) })}\n\n`)
+    }
+    res.write(':connected\n\n')
+    const unsubscribe = subscribeSpecialEvents(send)
+    const heartbeat = setInterval(() => res.write(':heartbeat\n\n'), 30_000)
+    req.on('close', () => {
+      clearInterval(heartbeat)
+      unsubscribe()
     })
+  })
+
+  return router
 }

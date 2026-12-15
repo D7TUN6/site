@@ -1,15 +1,28 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Elysia } from 'elysia'
-import type { DatabaseSync } from '../lib/sqlite.js'
+import express from 'express'
+import type { DatabaseSync } from 'node:sqlite'
 import type { VideoEntry } from '../../src/types/content.js'
-import { parseFrontmatter } from '../lib/frontmatter.js'
 
 const ROOT = process.cwd()
 const VIDEO_DIR = path.join(ROOT, 'public', 'media', 'video')
 
-function parseVideoFrontmatter(raw: string): Record<string, unknown> {
-  const attrs = parseFrontmatter(raw)
+function parseFrontmatter(raw: string): Record<string, unknown> {
+  const match = raw.match(/^---\n([\s\S]*?)\n---\n?/)
+  if (!match) return {}
+  const body = match[1]
+  const attrs: Record<string, unknown> = {}
+  for (const line of body.split('\n')) {
+    const sep = line.indexOf(':')
+    if (sep === -1) continue
+    const key = line.slice(0, sep).trim()
+    const rawVal = line.slice(sep + 1).trim()
+    let val: unknown = rawVal.replace(/^["']|["']$/g, '').replace(/\\n/g, '\n')
+    if (rawVal === 'true') val = true
+    else if (rawVal === 'false') val = false
+    else if (/^\d+$/.test(rawVal)) val = Number(rawVal)
+    attrs[key] = val
+  }
   const sourcesMatch = raw.match(/^sources:\n((?:[ \t].*(?:\n|$))*)/m)
   if (sourcesMatch) {
     const block = sourcesMatch[1]
@@ -49,15 +62,16 @@ async function loadVideoEntries(): Promise<VideoEntry[]> {
   } catch {
     return []
   }
-  const directories = dirs.filter((d) => d.isDirectory())
-  const entries = await Promise.all(directories.map(async (dirent) => {
+  const entries: VideoEntry[] = []
+  for (const dirent of dirs) {
+    if (!dirent.isDirectory()) continue
     const slug = dirent.name
     const mdxPath = path.join(VIDEO_DIR, slug, 'index.mdx')
     try {
       const raw = await readFile(mdxPath, 'utf-8')
-      const attrs = parseVideoFrontmatter(raw)
+      const attrs = parseFrontmatter(raw)
       const contentBody = raw.replace(/^---[\s\S]*?---\n?/, '').trim()
-      return {
+      entries.push({
         slug,
         title: String(attrs.title ?? slug),
         date: String(attrs.date ?? ''),
@@ -65,14 +79,13 @@ async function loadVideoEntries(): Promise<VideoEntry[]> {
         thumbnail: attrs.thumbnail ? (String(attrs.thumbnail).startsWith('/') ? String(attrs.thumbnail) : `/media/video/${slug}/videos/${String(attrs.thumbnail)}`) : '',
         sources: Array.isArray(attrs.sources) ? (attrs.sources as Array<{ url: string; type: string; resolution?: string }>) : [],
         description: attrs.description ? String(attrs.description) : contentBody || '',
-      } satisfies VideoEntry
+      })
     } catch {
-      return null
+      continue
     }
-  }))
-  const result = entries.filter((e): e is VideoEntry => e !== null)
-  result.sort((a, b) => b.date.localeCompare(a.date))
-  return result
+  }
+  entries.sort((a, b) => b.date.localeCompare(a.date))
+  return entries
 }
 
 function getartistid(db: DatabaseSync, slug?: string, id?: string): number | null {
@@ -91,66 +104,59 @@ function getartistid(db: DatabaseSync, slug?: string, id?: string): number | nul
 }
 
 export function createVideoRouter({ db }: { db: DatabaseSync }) {
-  return new Elysia({ prefix: '/api/video' })
-    .get('/entries', async ({ query, set }) => {
-      try {
-        const artistSlug = typeof query.artist_slug === 'string' ? query.artist_slug.trim() : ''
-        const artistIdParam = typeof query.artist_id === 'string' ? query.artist_id.trim() : ''
+  const router = express.Router()
 
-        if (!artistSlug && !artistIdParam) {
-          const entries = await loadVideoEntries()
-          return { ok: true, entries }
-        }
+  router.get('/entries', async (req, res) => {
+    try {
+      const artistSlug = typeof req.query.artist_slug === 'string' ? req.query.artist_slug.trim() : ''
+      const artistIdParam = typeof req.query.artist_id === 'string' ? req.query.artist_id.trim() : ''
 
-        const aid = getartistid(db, artistSlug || undefined, artistIdParam || undefined)
-        if (!aid) return { ok: true, entries: [] }
-
-        const rows = db.prepare(
-          "select slug, title, date, duration, thumbnail, description from videos where artist_id = ? order by date desc"
-        ).all(aid) as Array<{ slug: string; title: string; date: string; duration: number | null; thumbnail: string; description: string }>
-
-        return { ok: true, entries: rows }
-      } catch (err) {
-        console.error('video entries failed', err)
-        set.status = 500
-        return { error: 'Unable to load video entries' }
+      if (!artistSlug && !artistIdParam) {
+        const entries = await loadVideoEntries()
+        return res.json({ ok: true, entries })
       }
-    })
-    .get('/entries/:s', async ({ params, query, set }) => {
-      try {
-        const slug = params.s
-        const artistSlug = typeof query.artist_slug === 'string' ? query.artist_slug.trim() : ''
-        const artistIdParam = typeof query.artist_id === 'string' ? query.artist_id.trim() : ''
 
-        if (!artistSlug && !artistIdParam) {
-          const entries = await loadVideoEntries()
-          const entry = entries.find((e) => e.slug === slug)
-          if (!entry) {
-            set.status = 404
-            return { error: 'Not found' }
-          }
-          return { ok: true, entry }
-        }
+      const aid = getartistid(db, artistSlug, artistIdParam)
+      if (!aid) return res.json({ ok: true, entries: [] })
 
-        const aid = getartistid(db, artistSlug || undefined, artistIdParam || undefined)
-        if (!aid) {
-          set.status = 404
-          return { error: 'Not found' }
-        }
+      const rows = db.prepare(
+        "select slug, title, date, duration, thumbnail, description from videos where artist_id = ? order by date desc"
+      ).all(aid) as Array<{ slug: string; title: string; date: string; duration: number | null; thumbnail: string; description: string }>
 
-        const row = db.prepare(
-          "select slug, title, date, duration, thumbnail, description from videos where artist_id = ? and slug = ? limit 1"
-        ).get(aid, slug) as { slug: string; title: string; date: string; duration: number | null; thumbnail: string; description: string } | undefined
-        if (!row) {
-          set.status = 404
-          return { error: 'Not found' }
-        }
+      return res.json({ ok: true, entries: rows })
+    } catch (err) {
+      console.error('video entries failed', err)
+      return res.status(500).json({ error: 'Unable to load video entries' })
+    }
+  })
 
-        return { ok: true, entry: row }
-      } catch (err) {
-        console.error('video entry failed', err)
-        set.status = 500
-        return { error: 'Unable to load entry' }
+  router.get('/entries/:s', async (req, res) => {
+    try {
+      const slug = req.params.s
+      const artistSlug = typeof req.query.artist_slug === 'string' ? req.query.artist_slug.trim() : ''
+      const artistIdParam = typeof req.query.artist_id === 'string' ? req.query.artist_id.trim() : ''
+
+      if (!artistSlug && !artistIdParam) {
+        const entries = await loadVideoEntries()
+        const entry = entries.find((e) => e.slug === slug)
+        if (!entry) return res.status(404).json({ error: 'Not found' })
+        return res.json({ ok: true, entry })
       }
-    })
+
+      const aid = getartistid(db, artistSlug, artistIdParam)
+      if (!aid) return res.status(404).json({ error: 'Not found' })
+
+      const row = db.prepare(
+        "select slug, title, date, duration, thumbnail, description from videos where artist_id = ? and slug = ? limit 1"
+      ).get(aid, slug) as { slug: string; title: string; date: string; duration: number | null; thumbnail: string; description: string } | undefined
+      if (!row) return res.status(404).json({ error: 'Not found' })
+
+      return res.json({ ok: true, entry: row })
+    } catch (err) {
+      console.error('video entry failed', err)
+      return res.status(500).json({ error: 'Unable to load entry' })
+    }
+  })
+
+  return router
 }

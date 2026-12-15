@@ -26,7 +26,6 @@ export class PlayerEngine {
   private destroyHls() {
     this.hlsManager.destroy()
     this.audioEngineManager.pendingAutoplay = false
-    this.audioEngineManager.playRequestInFlight = false
   }
 
   /**
@@ -53,10 +52,15 @@ export class PlayerEngine {
   }
 
   private applyTrackSource(playbackUrl: string, targetUrl: string, autoplay: boolean) {
+    const shouldAutoplay = autoplay || this.audioEngineManager.pendingAutoplay
     this.destroyHls()
-    if (this.audio.src !== targetUrl) { this.audio.src = playbackUrl; this.audio.load() }
+    this.audioEngineManager.pendingAutoplay = shouldAutoplay
+    if (this.audio.src !== targetUrl) {
+      this.audio.src = playbackUrl
+      this.audio.load()
+    }
     this.audioEngineManager.attachSource()
-    if (autoplay) void this.audioEngineManager.requestImmediatePlayback()
+    if (shouldAutoplay) void this.audioEngineManager.requestImmediatePlayback()
     this.audioEngineManager.flushPendingAutoplay()
   }
 
@@ -68,13 +72,18 @@ export class PlayerEngine {
     if (track.streamUrl && playbackUrl === track.streamUrl) {
       if (this.audioEngineManager.canUseNativeHls(track)) {
         this.destroyHls()
-        if (this.audio.src !== targetUrl) { this.audio.src = track.streamUrl; this.audio.load() }
+        this.audioEngineManager.pendingAutoplay = autoplay
+        if (this.audio.src !== targetUrl) {
+          this.audio.src = track.streamUrl
+          this.audio.load()
+        }
         this.audioEngineManager.attachSource()
         if (autoplay) void this.audioEngineManager.requestImmediatePlayback()
         this.audioEngineManager.flushPendingAutoplay()
         return
       }
       this.destroyHls()
+      this.audioEngineManager.pendingAutoplay = autoplay
       const usedHls = await this.hlsManager.attachHlsTrack(
         track,
         this.audio,
@@ -98,6 +107,7 @@ export class PlayerEngine {
     this.consecutiveAudioErrors = 0
     if (playing) this.audio.pause()
     this.destroyHls()
+    this.audioEngineManager.pendingAutoplay = playing
     this.audio.src = url
     this.audio.load()
     getAudioEngine().attachSource()
@@ -110,11 +120,13 @@ export class PlayerEngine {
   }
 
   loadBlank() {
+    this.audioEngineManager.cancelPendingPlay()
     this.audio.removeAttribute('src')
     this.audio.load()
   }
 
   pause() {
+    this.audioEngineManager.cancelPendingPlay()
     this.audio.pause()
   }
 

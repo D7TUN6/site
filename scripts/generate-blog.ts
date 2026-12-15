@@ -18,7 +18,10 @@ function parseFrontmatter(source: string): Record<string, string> {
     const i = line.indexOf(':')
     if (i === -1) continue
     const key = line.slice(0, i).trim()
-    const value = line.slice(i + 1).trim().replace(/^["']|["']$/g, '')
+    const value = line
+      .slice(i + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '')
     if (key) data[key] = value
   }
   return data
@@ -50,11 +53,7 @@ async function scan(): Promise<Record<string, ArticleMeta[]>> {
 async function main() {
   const news = await scan()
   await mkdir(path.dirname(OUT_PATH), { recursive: true })
-  await writeFile(
-    OUT_PATH,
-    JSON.stringify({ generatedAt: new Date().toISOString(), news }, null, 2),
-    'utf-8',
-  )
+  await writeFile(OUT_PATH, JSON.stringify({ generatedAt: new Date().toISOString(), news }, null, 2), 'utf-8')
   console.log(`Generated news-manifest.json (news ru=${news.ru.length} en=${news.en.length})`)
 }
 

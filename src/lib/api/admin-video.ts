@@ -20,7 +20,11 @@ export function createAdminVideo(data: { title: string; date?: string; descripti
   })
 }
 
-export function uploadAdminVideoWithProgress(slug: string, file: File, onProgress?: (loaded: number, total: number) => void): Promise<{ ok: boolean; slug: string; thumbnail: string; playlist: string }> {
+export function uploadAdminVideoWithProgress(
+  slug: string,
+  file: File,
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<{ ok: boolean; slug: string; thumbnail: string; playlist: string }> {
   return new Promise((resolve, reject) => {
     const fd = new FormData()
     fd.append('file', file)
@@ -36,7 +40,9 @@ export function uploadAdminVideoWithProgress(slug: string, file: File, onProgres
         const payload = JSON.parse(xhr.responseText)
         if (xhr.status >= 200 && xhr.status < 300) resolve(payload)
         else reject(new Error(payload.error || 'Upload failed'))
-      } catch { reject(new Error('Invalid response')) }
+      } catch {
+        reject(new Error('Invalid response'))
+      }
     }
     xhr.ontimeout = () => reject(new Error('Upload timed out'))
     xhr.onerror = () => reject(new Error('Network error'))
@@ -59,10 +65,13 @@ export function deleteAdminVideo(slug: string) {
 }
 
 export function generateVideoThumbnails(slug: string) {
-  return apiFetchJson<{ ok: boolean; thumbnails: string[] }>(`/api/admin/video/${encodeURIComponent(slug)}/generate-thumbnails`, {
-    method: 'POST',
-    body: JSON.stringify({}),
-  })
+  return apiFetchJson<{ ok: boolean; thumbnails: string[] }>(
+    `/api/admin/video/${encodeURIComponent(slug)}/generate-thumbnails`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    },
+  )
 }
 
 export function setVideoThumbnail(slug: string, thumbnail: string) {

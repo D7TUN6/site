@@ -110,7 +110,9 @@ export function releaseHasTagExact(release: ReleaseEntry, tag: string): boolean 
   return getReleaseTags(release).some((t) => t.trim().toLowerCase() === wanted)
 }
 
-export function groupMusicReleasesByTag(releases: ReleaseEntry[]): Array<{ tag: MusicTag; label: string; releases: ReleaseEntry[] }> {
+export function groupMusicReleasesByTag(
+  releases: ReleaseEntry[],
+): Array<{ tag: MusicTag; label: string; releases: ReleaseEntry[] }> {
   const grouped = new Map<MusicTag, ReleaseEntry[]>()
 
   for (const tag of MUSIC_TAG_ORDER) {

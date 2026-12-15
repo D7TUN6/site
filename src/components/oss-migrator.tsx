@@ -39,11 +39,14 @@ function decodeAnswers(value: unknown): Record<string, string> {
   return Object.fromEntries(entries)
 }
 
-function shouldAskQuestion(questionId: string, roleOptionId: string | undefined, answers: Record<string, string>): boolean {
+function shouldAskQuestion(
+  questionId: string,
+  roleOptionId: string | undefined,
+  answers: Record<string, string>,
+): boolean {
   if (questionId === 'role') return true
   if (!roleOptionId) return false
 
-  
   if (questionId === 'os') return true
   if (questionId === 'linux_skill') return answers.os === 'linux'
   if (questionId === 'build_from_source') return true
@@ -58,7 +61,6 @@ function shouldAskQuestion(questionId: string, roleOptionId: string | undefined,
   if (questionId === 'use_type') return true
   if (questionId === 'declarative_config') return true
 
-  
   if (questionId === 'teacher_stack') return roleOptionId === 'role_teacher'
   if (questionId === 'dev_dependencies') return roleOptionId === 'role_dev'
   if (questionId === 'music_priority') return roleOptionId === 'role_music'
@@ -68,7 +70,6 @@ function shouldAskQuestion(questionId: string, roleOptionId: string | undefined,
 
   return true
 }
-
 
 const questions = questionsSource as OssQuestion[]
 const alternatives = alternativesSource as OssAlternative[]
@@ -101,8 +102,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
     const urlParams = new URLSearchParams(window.location.search)
     const answersParam = urlParams.get('a')
     const initialAnswers = decodeAnswers(answersParam)
-    
-    
+
     const nextAnswers: Record<string, string> = {}
     for (const question of questions) {
       const optionId = initialAnswers[question.id]
@@ -110,9 +110,9 @@ export function OssMigrationWizard(props: { lang: Lang }) {
       if (!question.options.some((opt) => opt.id === optionId)) continue
       nextAnswers[question.id] = optionId
     }
-    
+
     setAnswers(nextAnswers)
-    
+
     const roleFromQuery = nextAnswers['role'] ?? ''
     const filtered = questions.filter((q) => shouldAskQuestion(q.id, roleFromQuery, nextAnswers))
     const answeredFiltered = filtered.filter((q) => Boolean(nextAnswers[q.id])).length
@@ -154,7 +154,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
       teacher: 0,
       developer: 0,
       musician: 0,
-      casual: 0
+      casual: 0,
     }
 
     const selectedSoftware = new Set<string>()
@@ -191,8 +191,6 @@ export function OssMigrationWizard(props: { lang: Lang }) {
       )
     }
 
-    
-    
     const osAnswer = answers()['os'] ?? ''
     const willingness = answers()['willingness'] ?? ''
     const wantsLinux = willingness === 'wants_linux' || willingness === 'ready_for_linux'
@@ -203,22 +201,24 @@ export function OssMigrationWizard(props: { lang: Lang }) {
     const systemStability = answers()['system_stability'] ?? ''
     const workflow = answers()['workflow'] ?? ''
     const declarativeConfig = answers()['declarative_config'] ?? ''
-    
-    
+
     if (osAnswer === 'linux' && willingness === 'no_linux') {
       return {
         readinessScore: 0,
         profile: 'casual',
-        recommendedDistro: { name: props.lang === 'ru' ? 'Остаться на текущей ОС' : 'Stay on current OS', url: 'https://ubuntu.com' },
+        recommendedDistro: {
+          name: props.lang === 'ru' ? 'Остаться на текущей ОС' : 'Stay on current OS',
+          url: 'https://ubuntu.com',
+        },
         recommendedAudio: [],
         alternatives: [],
-        communities: []
+        communities: [],
       }
     }
-    
+
     let readinessPoints = 0
     const maxReadinessPoints = 14
-    
+
     if (wantsLinux) readinessPoints += 3
     if (buildFromSource === 'build_sometimes' || buildFromSource === 'build_yes') readinessPoints += 3
     if (stabilityVsNew === 'balance' || stabilityVsNew === 'new_first') readinessPoints += 2
@@ -226,12 +226,13 @@ export function OssMigrationWizard(props: { lang: Lang }) {
     if (workflow === 'workflow_hard') readinessPoints += 0
     if (willingness === 'wants_linux') readinessPoints += 2
     if (declarativeConfig === 'declarative_yes') readinessPoints += 2
-    
+
     const readinessScore = Math.max(0, Math.min(100, Math.round((readinessPoints / maxReadinessPoints) * 100)))
 
-    const profile = Object.entries(profileScores)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key]) => key)[0] || 'casual'
+    const profile =
+      Object.entries(profileScores)
+        .sort((a, b) => b[1] - a[1])
+        .map(([key]) => key)[0] || 'casual'
 
     const roleProfile: Record<string, string> = {
       role_gamer: 'gamer',
@@ -242,16 +243,18 @@ export function OssMigrationWizard(props: { lang: Lang }) {
       role_dev: 'developer',
       role_music: 'musician',
       role_advanced: 'developer',
-      role_casual: 'casual'
+      role_casual: 'casual',
     }
 
     const primaryProfile = roleProfile[answers()['role'] ?? ''] || profile || 'casual'
-    
+
     let distro = { name: strings().profiles.casual, url: 'https://ubuntu.com' }
     if (!wantsLinux) {
-      distro = { name: props.lang === 'ru' ? 'Остаться на текущей ОС' : 'Stay on current OS', url: 'https://ubuntu.com' }
+      distro = {
+        name: props.lang === 'ru' ? 'Остаться на текущей ОС' : 'Stay on current OS',
+        url: 'https://ubuntu.com',
+      }
     } else if (buildFromSource === 'build_yes' && stabilityVsNew === 'new_first') {
-      
       if (hardwareSupport === 'hardware_special') {
         distro = { name: 'Arch Linux', url: 'https://archlinux.org' }
       } else if (hardwareSupport === 'hardware_mac') {
@@ -260,7 +263,6 @@ export function OssMigrationWizard(props: { lang: Lang }) {
         distro = { name: 'Gentoo', url: 'https://www.gentoo.org' }
       }
     } else if (stabilityVsNew === 'new_first') {
-      
       if (useType === 'use_experiment') {
         distro = { name: 'Fedora Workstation', url: 'https://fedoraproject.org' }
       } else if (hardwareSupport === 'hardware_mac') {
@@ -273,7 +275,6 @@ export function OssMigrationWizard(props: { lang: Lang }) {
         distro = { name: 'Pop!_OS', url: 'https://pop.system76.com' }
       }
     } else if (stabilityVsNew === 'stability_first' || systemStability === 'stability_high') {
-      
       if (useType === 'use_work' || useType === 'use_production') {
         distro = { name: 'Debian', url: 'https://www.debian.org' }
       } else if (hardwareSupport === 'hardware_laptop' || hardwareSupport === 'hardware_mac') {
@@ -292,8 +293,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
     } else {
       distro = { name: 'Pop!_OS', url: 'https://pop.system76.com' }
     }
-    
-    
+
     if (declarativeConfig === 'declarative_yes') {
       distro = { name: 'NixOS', url: 'https://nixos.org' }
     }
@@ -310,7 +310,11 @@ export function OssMigrationWizard(props: { lang: Lang }) {
       { name: 'Fedora Community', url: 'https://fedoraproject.org/community', lang: props.lang },
       { name: 'LibreOffice Community', url: 'https://www.libreoffice.org/community', lang: props.lang },
       { name: 'Krita Community', url: 'https://krita.org/community', lang: props.lang },
-      { name: props.lang === 'ru' ? 'Linux.org.ru' : 'Linux.org.ru (RU)', url: 'https://www.linux.org.ru', lang: props.lang },
+      {
+        name: props.lang === 'ru' ? 'Linux.org.ru' : 'Linux.org.ru (RU)',
+        url: 'https://www.linux.org.ru',
+        lang: props.lang,
+      },
     ]
 
     return {
@@ -319,7 +323,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
       recommendedDistro: distro,
       recommendedAudio,
       alternatives: alternativesList,
-      communities
+      communities,
     }
   }
 
@@ -364,7 +368,13 @@ export function OssMigrationWizard(props: { lang: Lang }) {
         <p class="oss-subtitle">{strings().subtitle}</p>
       </header>
 
-      <div class="oss-progress now-playing-progress is-static" role="progressbar" aria-valuenow={progressPct()} aria-valuemin={0} aria-valuemax={100}>
+      <div
+        class="oss-progress now-playing-progress is-static"
+        role="progressbar"
+        aria-valuenow={progressPct()}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <span class="now-playing-progress-buffer" style={{ width: '100%' }} />
         <span class="now-playing-progress-fill" style={{ width: `${progressPct()}%` }} />
       </div>
@@ -373,7 +383,9 @@ export function OssMigrationWizard(props: { lang: Lang }) {
         {(current) => (
           <section class="oss-card">
             <div class="oss-meta">
-              <div class="oss-step">{strings().stepLabel} {step() + 1} / {visibleQuestions().length}</div>
+              <div class="oss-step">
+                {strings().stepLabel} {step() + 1} / {visibleQuestions().length}
+              </div>
             </div>
 
             <h2 class="oss-question">{current().question[props.lang]}</h2>
@@ -392,7 +404,9 @@ export function OssMigrationWizard(props: { lang: Lang }) {
               <button type="button" class="shop-btn shop-btn-secondary" disabled={step() === 0} onClick={back}>
                 {strings().back}
               </button>
-              <button type="button" class="shop-btn shop-btn-secondary" onClick={reset}>{strings().reset}</button>
+              <button type="button" class="shop-btn shop-btn-secondary" onClick={reset}>
+                {strings().reset}
+              </button>
             </div>
           </section>
         )}
@@ -465,9 +479,15 @@ export function OssMigrationWizard(props: { lang: Lang }) {
             </div>
 
             <div class="oss-actions">
-              <button type="button" class="shop-btn" onClick={reset}>{strings().restart}</button>
-              <button type="button" class="shop-btn shop-btn-secondary" onClick={copyShareUrl}>{strings().copyLink}</button>
-              <a class="shop-btn shop-btn-secondary" href={shareUrl()}>{strings().openShare}</a>
+              <button type="button" class="shop-btn" onClick={reset}>
+                {strings().restart}
+              </button>
+              <button type="button" class="shop-btn shop-btn-secondary" onClick={copyShareUrl}>
+                {strings().copyLink}
+              </button>
+              <a class="shop-btn shop-btn-secondary" href={shareUrl()}>
+                {strings().openShare}
+              </a>
             </div>
           </section>
         )}

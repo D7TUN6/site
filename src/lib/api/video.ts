@@ -12,7 +12,9 @@ export function getVideoEntry(slug: string, artistSlug?: string) {
   const params = new URLSearchParams()
   params.set('_t', String(Date.now()))
   if (artistSlug) params.set('artist_slug', artistSlug)
-  return apiFetchJson<{ ok: boolean; entry: VideoEntry }>(`/api/video/entries/${encodeURIComponent(slug)}?${params.toString()}`)
+  return apiFetchJson<{ ok: boolean; entry: VideoEntry }>(
+    `/api/video/entries/${encodeURIComponent(slug)}?${params.toString()}`,
+  )
 }
 
 export type VideoStats = {

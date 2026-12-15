@@ -4,5 +4,7 @@ export type PickupPoint = { id: string; provider: string; name: string; address:
 
 export function searchPickupPoints(provider: string, q: string, city: string) {
   const params = new URLSearchParams({ provider, q, city })
-  return apiFetchJson<{ ok: boolean; provider: string; points: PickupPoint[] }>(`/api/shipping/pickup-points?${params.toString()}`)
+  return apiFetchJson<{ ok: boolean; provider: string; points: PickupPoint[] }>(
+    `/api/shipping/pickup-points?${params.toString()}`,
+  )
 }

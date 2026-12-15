@@ -30,7 +30,10 @@ function parseFrontmatter(source: string): Record<string, string> {
     const i = line.indexOf(':')
     if (i === -1) continue
     const key = line.slice(0, i).trim()
-    const value = line.slice(i + 1).trim().replace(/^["']|["']$/g, '')
+    const value = line
+      .slice(i + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '')
     if (key) data[key] = value
   }
   return data
@@ -158,16 +161,28 @@ async function main() {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <!-- ── static pages ── -->
-${urls.filter(u => !u.loc.includes('/music/') && !u.loc.includes('/shop/') && !u.loc.includes('/news/')).map(urlEntry).join('\n')}
+${urls
+  .filter((u) => !u.loc.includes('/music/') && !u.loc.includes('/shop/') && !u.loc.includes('/news/'))
+  .map(urlEntry)
+  .join('\n')}
 
   <!-- ── music releases ── -->
-${urls.filter(u => u.loc.includes('/music/')).map(urlEntry).join('\n')}
+${urls
+  .filter((u) => u.loc.includes('/music/'))
+  .map(urlEntry)
+  .join('\n')}
 
   <!-- ── shop products ── -->
-${urls.filter(u => u.loc.includes('/shop/')).map(urlEntry).join('\n')}
+${urls
+  .filter((u) => u.loc.includes('/shop/'))
+  .map(urlEntry)
+  .join('\n')}
 
   <!-- ── news posts ── -->
-${urls.filter(u => u.loc.includes('/news/')).map(urlEntry).join('\n')}
+${urls
+  .filter((u) => u.loc.includes('/news/'))
+  .map(urlEntry)
+  .join('\n')}
 </urlset>
 `
 

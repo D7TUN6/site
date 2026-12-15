@@ -2,8 +2,9 @@ import { For, Show, createEffect, createSignal } from 'solid-js'
 import type { Lang } from '@/types/content'
 import type { AdminArtist } from '@/lib/api/admin'
 
-function __l(lang: string, en: string, ru: string): string { return lang === 'ru' ? ru : en }
-
+import { localized } from '@/lib/localize'
+import { EmptyState, LoadingState } from '@/components/ui'
+import { toErrorMessage } from '@/lib/async-state'
 export function AdminArtistsPanel(props: {
   lang: Lang
   getArtists: () => Promise<{ ok: boolean; artists: AdminArtist[] }>
@@ -19,7 +20,7 @@ export function AdminArtistsPanel(props: {
       const data = await props.getArtists()
       setArtists(data.artists)
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to load artists')
+      setErrorMsg(toErrorMessage(err, 'Failed to load artists'))
     }
     setLoading(false)
   }
@@ -29,26 +30,44 @@ export function AdminArtistsPanel(props: {
       await props.verifyArtist(id, !current)
       await loadArtists()
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to toggle verification')
+      setErrorMsg(toErrorMessage(err, 'Failed to toggle verification'))
     }
   }
 
-  createEffect(() => { loadArtists() })
+  createEffect(() => {
+    loadArtists()
+  })
 
   return (
     <section class="admin-orders">
       <Show when={errorMsg()}>
-        <div class="confirm-overlay" role="dialog" aria-modal="true" aria-label={__l(props.lang, 'Error', 'Ошибка')} onClick={() => setErrorMsg(null)}>
+        <div
+          class="confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={localized(props.lang, 'Error', 'Ошибка')}
+          onClick={() => setErrorMsg(null)}
+        >
           <div class="confirm-dialog" onClick={(e) => e.stopPropagation()}>
-            <p class="confirm-text" role="alert">{errorMsg()}</p>
+            <p class="confirm-text" role="alert">
+              {errorMsg()}
+            </p>
             <div class="confirm-actions">
-              <button class="shop-btn" onClick={() => setErrorMsg(null)}>{__l(props.lang, 'ok', 'ок')}</button>
+              <button class="shop-btn" onClick={() => setErrorMsg(null)}>
+                {localized(props.lang, 'ok', 'ок')}
+              </button>
             </div>
           </div>
         </div>
       </Show>
-      <Show when={!loading() || artists().length > 0} fallback={<p class="shop-empty">{__l(props.lang, 'loading...', 'загрузка...')}</p>}>
-        <Show when={artists().length > 0} fallback={<p class="shop-empty">{__l(props.lang, 'no artists', 'нет артистов')}</p>}>
+      <Show
+        when={!loading() || artists().length > 0}
+        fallback={<LoadingState label={localized(props.lang, 'loading...', 'загрузка...')} />}
+      >
+        <Show
+          when={artists().length > 0}
+          fallback={<EmptyState message={localized(props.lang, 'no artists', 'нет артистов')} />}
+        >
           <For each={artists()}>
             {(artist) => (
               <div class="admin-order-card">
@@ -56,10 +75,14 @@ export function AdminArtistsPanel(props: {
                   <h2>
                     {artist.name}
                     <Show when={artist.verified}>
-                      <span class="verified-badge" title={__l(props.lang, 'verified', 'верифицирован')}>✓</span>
+                      <span class="verified-badge" title={localized(props.lang, 'verified', 'верифицирован')}>
+                        ✓
+                      </span>
                     </Show>
                   </h2>
-                  <span class={`order-status ${artist.status === 'approved' ? 'shop-status-available' : artist.status === 'rejected' ? 'shop-status-sold_out' : ''}`}>
+                  <span
+                    class={`order-status ${artist.status === 'approved' ? 'shop-status-available' : artist.status === 'rejected' ? 'shop-status-sold_out' : ''}`}
+                  >
                     {artist.status}
                   </span>
                 </div>
@@ -70,8 +93,13 @@ export function AdminArtistsPanel(props: {
                   </Show>
                 </div>
                 <div class="auth-actions">
-                  <button class={`shop-btn ${artist.verified ? 'is-active' : 'shop-btn-secondary'}`} onClick={() => toggleVerify(artist.id, artist.verified)}>
-                    {artist.verified ? (__l(props.lang, 'verified', 'верифицирован')) : (__l(props.lang, 'verify', 'верифицировать'))}
+                  <button
+                    class={`shop-btn ${artist.verified ? 'is-active' : 'shop-btn-secondary'}`}
+                    onClick={() => toggleVerify(artist.id, artist.verified)}
+                  >
+                    {artist.verified
+                      ? localized(props.lang, 'verified', 'верифицирован')
+                      : localized(props.lang, 'verify', 'верифицировать')}
                   </button>
                 </div>
               </div>

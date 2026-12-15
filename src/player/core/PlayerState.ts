@@ -35,7 +35,9 @@ export class PlayerStateManager {
       this.listeners.set(slice, set)
     }
     set.add(fn)
-    return () => { set?.delete(fn) }
+    return () => {
+      set?.delete(fn)
+    }
   }
 
   subscribeAll(fn: () => void): () => void {
@@ -44,8 +46,8 @@ export class PlayerStateManager {
   }
 
   notify(slice: string) {
-    this.listeners.get(slice)?.forEach(fn => fn())
-    this.allListeners.forEach(fn => fn())
+    this.listeners.get(slice)?.forEach((fn) => fn())
+    this.allListeners.forEach((fn) => fn())
   }
 
   updateField<K extends keyof PlayerState>(key: K, value: PlayerState[K]) {
@@ -56,7 +58,7 @@ export class PlayerStateManager {
   setState(partial: Partial<PlayerState>) {
     const keys = Object.keys(partial) as (keyof PlayerState)[]
     for (const key of keys) {
-      (this._state as Record<keyof PlayerState, unknown>)[key] = partial[key]
+      ;(this._state as Record<keyof PlayerState, unknown>)[key] = partial[key]
     }
     for (const key of keys) {
       this.notify(key)

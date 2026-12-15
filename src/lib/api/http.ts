@@ -16,7 +16,11 @@ export async function apiFetchJson<T>(url: string, init: RequestInit = {}): Prom
 
   const text = await response.text()
   let data: { error?: string } | null
-  try { data = text.trim() ? JSON.parse(text) : null } catch { data = null }
+  try {
+    data = text.trim() ? JSON.parse(text) : null
+  } catch {
+    data = null
+  }
 
   if (!response.ok) {
     const message = data?.error || `Request failed: ${response.status}`

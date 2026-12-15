@@ -1,42 +1,41 @@
-import { Elysia } from 'elysia'
+import { Router } from 'express'
 import { AutoEqService } from '../lib/autoeq-service.js'
 
 export function createEqRouter(cacheDir: string) {
+  const router = Router()
   const service = new AutoEqService(cacheDir)
 
-  return new Elysia({ prefix: '/api' })
-    .get('/eq/search', async ({ query, set }) => {
-      try {
-        const q = typeof query.q === 'string' ? query.q : ''
-        const results = await service.search(q)
-        return { results }
-      } catch (err) {
-        set.status = 500
-        return { error: 'Search failed', detail: err instanceof Error ? err.message : 'Unknown' }
-      }
-    })
-    .get('/eq/profile', async ({ query, set }) => {
-      try {
-        const id = query.id
-        if (typeof id !== 'string' || !id) {
-          set.status = 400
-          return { error: 'Missing id parameter' }
-        }
+  router.get('/eq/search', async (req, res) => {
+    try {
+      const q = (req.query.q as string) || ''
+      const results = await service.search(q)
+      res.json({ results })
+    } catch (err) {
+      res.status(500).json({ error: 'Search failed', detail: err instanceof Error ? err.message : 'Unknown' })
+    }
+  })
 
-        const profile = await service.getProfile(id)
-        return profile
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unknown'
-        if (msg.startsWith('Profile not found')) {
-          set.status = 404
-          return { error: msg }
-        }
-        if (msg.startsWith('Invalid profile')) {
-          set.status = 400
-          return { error: msg }
-        }
-        set.status = 500
-        return { error: 'Profile fetch failed', detail: msg }
+  router.get('/eq/profile', async (req, res) => {
+    try {
+      const id = req.query.id as string
+      if (!id) {
+        res.status(400).json({ error: 'Missing id parameter' })
+        return
       }
-    })
+
+      const profile = await service.getProfile(id)
+      res.json(profile)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown'
+      if (msg.startsWith('Profile not found')) {
+        res.status(404).json({ error: msg })
+      } else if (msg.startsWith('Invalid profile')) {
+        res.status(400).json({ error: msg })
+      } else {
+        res.status(500).json({ error: 'Profile fetch failed', detail: msg })
+      }
+    }
+  })
+
+  return router
 }

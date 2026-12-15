@@ -1,4 +1,13 @@
-import type { AudioEngineState } from './types.js'
+import type { AudioEngineState, PatchRoute } from './types.js'
+
+/** The factory signal path: four units in fixed-chain order. */
+export const DEFAULT_PATCH_ROUTES: PatchRoute[] = [
+  { id: 'patch-input-biscuit', from: 'input', to: 'biscuit' },
+  { id: 'patch-biscuit-dimension', from: 'biscuit', to: 'dimension' },
+  { id: 'patch-dimension-spaceEcho', from: 'dimension', to: 'spaceEcho' },
+  { id: 'patch-spaceEcho-midiverb', from: 'spaceEcho', to: 'midiverb' },
+  { id: 'patch-midiverb-output', from: 'midiverb', to: 'output' },
+]
 
 const DEFAULT_STATE: AudioEngineState = {
   eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -33,6 +42,41 @@ const DEFAULT_STATE: AudioEngineState = {
   delayFeedback: 0.4,
   delayMix: 0.5,
   normalizationMode: 'standard',
+  patchRoutes: DEFAULT_PATCH_ROUTES,
+  dimensionCEnabled: false,
+  dimensionCVariant: 's',
+  dimensionCMode: 0,
+  dimensionCLevel: 0.72,
+  dimensionCDepth: 0.5,
+  spaceEchoEnabled: false,
+  spaceEchoMode: 1,
+  spaceEchoRate: 0.45,
+  spaceEchoIntensity: 0.35,
+  spaceEchoBass: 0.5,
+  spaceEchoTreble: 0.5,
+  spaceEchoEchoVolume: 0.55,
+  spaceEchoReverbVolume: 0.35,
+  spaceEchoStereo: 0.7,
+  midiverbEnabled: false,
+  midiverbMode: 'algo',
+  midiverbProgram: 16,
+  midiverbInput: 0.7,
+  midiverbMix: 0.32,
+  midiverbOutput: 0.75,
+  biscuitEnabled: false,
+  biscuitDrive: 0.35,
+  biscuitClock: 0.62,
+  biscuitNaked: 0.4,
+  biscuitDressed: 0.85,
+  biscuitFreq: 0.6,
+  biscuitQ: 0.32,
+  biscuitFilter: 'lp',
+  biscuitBits: 255,
+  biscuitInvert: 0,
+  biscuitBrain: 'wave',
+  biscuitBrainOn: false,
+  biscuitBrainAmount: 0.5,
+  biscuitBrainRate: 0.4,
 }
 
 export class AudioStateManager {

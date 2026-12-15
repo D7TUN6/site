@@ -1,22 +1,34 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Elysia } from 'elysia'
+import express from 'express'
+import type { DatabaseSync } from 'node:sqlite'
 import { enforceSameOrigin } from '../../lib/request-origin.js'
 import { requireAdmin } from '../../middleware/require-auth.js'
 import { ROOT } from './shared.js'
-import { exists, spawnRebuild } from '../../lib/media-convert.js'
-import { isTrackLocked } from '../../lib/release-availability.js'
-import { regenerateRadioStream } from '../../lib/radio/stream-generator.js'
+import {
+  createJingle,
+  deleteJingle,
+  getJingle,
+  listJingles,
+  topTrackStats,
+  updateJingle,
+} from '../../lib/radio-stats.js'
+import {
+  JINGLE_DIR,
+  buildRadioPlaylists,
+  ensureRadioAssets,
+  loadRadioCatalog,
+} from '../../lib/radio-programming.js'
 
 const RADIO_ROOT = path.join(ROOT, 'public', 'media', 'radio')
 
-type ManifestTrack = { index?: number; title: string; sourceUrl: string | null; previewable?: boolean }
+type ManifestTrack = { index?: number; title: string; sourceUrl: string | null }
 type ManifestRelease = {
   sourceDirName?: string
   albumName?: string
   coverUrl?: string
   coverPreviewUrl?: string
-  releaseDate?: string
   tracks: ManifestTrack[]
 }
 
@@ -41,111 +53,203 @@ async function readScheduleJson(): Promise<Array<{ day: string; start: string; e
   }
 }
 
-async function writeRadioMdx(uploadedTracks: string[], releaseTrackNames: string[], schedule: Array<{ day: string; start: string; end: string; label: string }>) {
-  const allTracks = [...releaseTrackNames, ...uploadedTracks.map((f) => `[uploaded] ${f}`)]
-  const tracksStr = allTracks.map((t) => `  - ${t}`).join('\n')
-  const scheduleStr = schedule.map((s) => `  - day: "${s.day}"\n    start: "${s.start}"\n    end: "${s.end}"\n    label: "${s.label}"`).join('\n')
-  const mdx = `---
-tracks:
-${tracksStr}
-schedule:
-${scheduleStr}
----
-`
-  await writeFile(path.join(RADIO_ROOT, 'index.mdx'), mdx, 'utf-8')
-}
-
-async function collectAllRadioSources(manifestPath: string, shuffle = true): Promise<{ files: string[]; names: string[]; albums: string[]; coverUrls: string[] }> {
-  const releases = await readManifest(manifestPath)
-  const files: string[] = []
-  const names: string[] = []
-  const albums: string[] = []
-  const coverUrls: string[] = []
-
-  for (const release of releases) {
-    if (!Array.isArray(release.tracks)) continue
-    const sorted = [...release.tracks].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
-    const album = release.albumName || release.sourceDirName || ''
-    const coverUrl = release.coverPreviewUrl || release.coverUrl || ''
-    for (const track of sorted) {
-      if (!track.sourceUrl) continue
-      if (isTrackLocked(release, track)) continue
-      const abs = path.resolve(ROOT, 'public', track.sourceUrl.replace(/^\/+/, ''))
-      if (await exists(abs)) {
-        files.push(abs)
-        names.push(track.title)
-        albums.push(album)
-        coverUrls.push(coverUrl)
-      }
+async function readAnalysisSummary() {
+  try {
+    const raw = await readFile(path.join(ROOT, 'src', 'generated', 'radio-analysis.json'), 'utf8')
+    const parsed = JSON.parse(raw) as { generatedAt?: string; tracks?: Array<{ bucket?: string }> }
+    const buckets: Record<string, number> = {}
+    for (const t of parsed.tracks || []) {
+      const b = t.bucket || 'unknown'
+      buckets[b] = (buckets[b] || 0) + 1
     }
+    return { generatedAt: parsed.generatedAt || null, analysed: (parsed.tracks || []).length, buckets }
+  } catch {
+    return { generatedAt: null, analysed: 0, buckets: {} as Record<string, number> }
   }
+}
 
-  if (shuffle && files.length > 0) {
-    const indices = Array.from({ length: files.length }, (_, i) => i)
-    for (let i = indices.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [indices[i], indices[j]] = [indices[j], indices[i]]
+type AnalyzeState = { running: boolean; startedAt: number | null; error: string | null; output: string }
+let analyzeState: AnalyzeState = { running: false, startedAt: null, error: null, output: '' }
+
+function startAnalysis(manifestPath: string, db: DatabaseSync): boolean {
+  if (analyzeState.running) return false
+  const out = path.join(ROOT, 'src', 'generated', 'radio-analysis.json')
+  const script = path.join(ROOT, 'scripts', 'radio', 'analyze-radio.py')
+  analyzeState = { running: true, startedAt: Date.now(), error: null, output: '' }
+  const child = spawn('bash', [path.join(ROOT, 'scripts', 'radio', 'analyze.sh'), manifestPath, out, '--jobs', '3'], {
+    cwd: ROOT,
+    env: { ...process.env, RADIO_ROOT: ROOT },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let tail = ''
+  const collect = (chunk: Buffer) => {
+    tail = (tail + chunk.toString()).slice(-4000)
+  }
+  child.stdout.on('data', collect)
+  child.stderr.on('data', collect)
+  child.on('error', (err) => {
+    analyzeState = { running: false, startedAt: analyzeState.startedAt, error: err.message, output: tail }
+  })
+  child.on('close', (code) => {
+    analyzeState = {
+      running: false,
+      startedAt: analyzeState.startedAt,
+      error: code === 0 ? null : `analysis exited with ${code}`,
+      output: tail,
     }
-    const shuffledFiles = indices.map((i) => files[i])
-    const shuffledNames = indices.map((i) => names[i])
-    const shuffledAlbums = indices.map((i) => albums[i])
-    const shuffledCovers = indices.map((i) => coverUrls[i])
-    return { files: shuffledFiles, names: shuffledNames, albums: shuffledAlbums, coverUrls: shuffledCovers }
+    if (code === 0) {
+      void buildRadioPlaylists(ROOT, db).catch((err) => console.error('radio: rebuild after analysis failed', err))
+    }
+  })
+  return true
+}
+
+function jingleInput(body: Record<string, unknown>) {
+  return {
+    text: typeof body.text === 'string' ? body.text : '',
+    slug: typeof body.slug === 'string' ? body.slug : undefined,
+    variant: typeof body.variant === 'string' ? body.variant : undefined,
+    speed: typeof body.speed === 'number' ? body.speed : undefined,
+    pitch: typeof body.pitch === 'number' ? body.pitch : undefined,
+    throat: typeof body.throat === 'number' ? body.throat : undefined,
+    mouth: typeof body.mouth === 'number' ? body.mouth : undefined,
+    enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
   }
-
-  return { files, names, albums, coverUrls }
 }
 
-async function regenerateHlsStream(manifestPath: string) {
-  // Delegate to the guarded generator: single-flight + cross-process lock,
-  // locked-track filtering and atomic tmp-swap of segments/stream.m3u8.
-  // Encoding takes many minutes, so this is fire-and-forget.
-  const started = regenerateRadioStream(manifestPath, { force: true })
-  started.catch((err) => console.error('admin radio regeneration failed', err))
-  return started
-}
+export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync; manifestPath: string }) {
+  const router = express.Router()
 
-export function createAdminRadioRouter({ manifestPath }: { manifestPath: string }) {
-  return new Elysia({ prefix: '/api/admin/radio' })
-    .get('/', async ({ set }) => {
-      try {
-        const { names: trackNames } = await collectAllRadioSources(manifestPath, false)
-        const schedule = await readScheduleJson()
-        return { ok: true, tracks: trackNames, schedule }
-      } catch (err) {
-        console.error('admin radio list failed', err)
-        set.status = 500
-        return { error: 'Unable to list radio data' }
-      }
-    }, { beforeHandle: requireAdmin })
-    .post('/schedule', async ({ body, set }) => {
-      const b = (body || {}) as Record<string, unknown>
-      const schedule = Array.isArray(b.schedule) ? b.schedule as Array<{ day: string; start: string; end: string; label: string }> : []
-      if (schedule.length === 0) {
-        set.status = 400
-        return { error: 'schedule is required' }
-      }
+  router.get('/', requireAdmin, async (_req, res) => {
+    try {
+      const catalog = await loadRadioCatalog(ROOT)
+      const schedule = await readScheduleJson()
+      res.status(200).json({
+        ok: true,
+        tracks: catalog.tracks.map((t) => t.title),
+        schedule,
+        jingles: listJingles(db),
+        analysis: await readAnalysisSummary(),
+        analyze: analyzeState,
+        buckets: {
+          heavy: catalog.heavy.length,
+          deep: catalog.deep.length,
+          night: catalog.night.length,
+          rejected: catalog.rejected.length,
+        },
+        stats: topTrackStats(db, 15),
+      })
+    } catch (err) {
+      console.error('admin radio list failed', err)
+      res.status(500).json({ error: 'Unable to list radio data' })
+    }
+  })
 
-      try {
-        await writeScheduleJson(schedule)
-        const { names: releaseTrackNames } = await collectAllRadioSources(manifestPath, false)
-        await writeRadioMdx([], releaseTrackNames, schedule)
-        spawnRebuild()
-        return { ok: true }
-      } catch (err) {
-        console.error('admin radio schedule failed', err)
-        set.status = 500
-        return { error: 'Unable to update schedule' }
-      }
-    }, { beforeHandle: [enforceSameOrigin, requireAdmin] })
-    .post('/regenerate-stream', async ({ set }) => {
-      try {
-        await regenerateHlsStream(manifestPath)
-        return { ok: true }
-      } catch (err) {
-        console.error('admin radio regenerate stream failed', err)
-        set.status = 500
-        return { error: 'Unable to regenerate stream' }
-      }
-    }, { beforeHandle: [enforceSameOrigin, requireAdmin] })
+  router.post('/schedule', enforceSameOrigin, requireAdmin, async (req, res) => {
+    const schedule = Array.isArray(req.body?.schedule) ? req.body.schedule as Array<{ day: string; start: string; end: string; label: string }> : []
+    if (schedule.length === 0) return res.status(400).json({ error: 'schedule is required' })
+    try {
+      await writeScheduleJson(schedule)
+      return res.json({ ok: true })
+    } catch (err) {
+      console.error('admin radio schedule failed', err)
+      return res.status(500).json({ error: 'Unable to update schedule' })
+    }
+  })
+
+  router.post('/rebuild', enforceSameOrigin, requireAdmin, async (_req, res) => {
+    try {
+      const result = await ensureRadioAssets(ROOT, db)
+      return res.json({ ok: true, ...result })
+    } catch (err) {
+      console.error('admin radio rebuild failed', err)
+      return res.status(500).json({ error: 'Unable to rebuild playlists' })
+    }
+  })
+
+  // Old name kept so existing bookmarks still work.
+  router.post('/regenerate-stream', enforceSameOrigin, requireAdmin, async (_req, res) => {
+    try {
+      const result = await ensureRadioAssets(ROOT, db)
+      return res.json({ ok: true, ...result })
+    } catch (err) {
+      console.error('admin radio regenerate failed', err)
+      return res.status(500).json({ error: 'Unable to rebuild playlists' })
+    }
+  })
+
+  router.post('/jingles', enforceSameOrigin, requireAdmin, async (req, res) => {
+    const input = jingleInput(req.body || {})
+    if (!input.text.trim()) return res.status(400).json({ error: 'text is required' })
+    try {
+      const jingle = createJingle(db, input)
+      await ensureRadioAssets(ROOT, db)
+      return res.json({ ok: true, jingle: getJingle(db, jingle.id) })
+    } catch (err) {
+      console.error('admin radio create jingle failed', err)
+      return res.status(500).json({ error: 'Unable to create jingle' })
+    }
+  })
+
+  router.put('/jingles/:id', enforceSameOrigin, requireAdmin, async (req, res) => {
+    const id = Number(req.params.id)
+    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid jingle id' })
+    try {
+      const jingle = updateJingle(db, id, jingleInput(req.body || {}))
+      if (!jingle) return res.status(404).json({ error: 'Jingle not found' })
+      await ensureRadioAssets(ROOT, db)
+      return res.json({ ok: true, jingle })
+    } catch (err) {
+      console.error('admin radio update jingle failed', err)
+      return res.status(500).json({ error: 'Unable to update jingle' })
+    }
+  })
+
+  router.post('/jingles/:id/regenerate', enforceSameOrigin, requireAdmin, async (req, res) => {
+    const id = Number(req.params.id)
+    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid jingle id' })
+    try {
+      const jingle = getJingle(db, id)
+      if (!jingle) return res.status(404).json({ error: 'Jingle not found' })
+      // Touch updated_at so ensureRadioAssets re-renders this file.
+      updateJingle(db, id, { text: jingle.text })
+      await ensureRadioAssets(ROOT, db)
+      return res.json({ ok: true })
+    } catch (err) {
+      console.error('admin radio regenerate jingle failed', err)
+      return res.status(500).json({ error: 'Unable to regenerate jingle' })
+    }
+  })
+
+  router.delete('/jingles/:id', enforceSameOrigin, requireAdmin, async (req, res) => {
+    const id = Number(req.params.id)
+    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid jingle id' })
+    try {
+      const jingle = getJingle(db, id)
+      if (!jingle) return res.status(404).json({ error: 'Jingle not found' })
+      deleteJingle(db, id)
+      await rm(path.join(ROOT, JINGLE_DIR, jingle.fileName), { force: true }).catch(() => {})
+      await ensureRadioAssets(ROOT, db)
+      return res.json({ ok: true })
+    } catch (err) {
+      console.error('admin radio delete jingle failed', err)
+      return res.status(500).json({ error: 'Unable to delete jingle' })
+    }
+  })
+
+  router.post('/analyze', enforceSameOrigin, requireAdmin, (req, res) => {
+    const started = startAnalysis(manifestPath, db)
+    if (!started) return res.status(409).json({ error: 'Analysis already running', analyze: analyzeState })
+    res.json({ ok: true, analyze: analyzeState })
+  })
+
+  router.get('/analyze', requireAdmin, (_req, res) => {
+    res.json({ ok: true, analyze: analyzeState })
+  })
+
+  router.get('/stats', requireAdmin, (_req, res) => {
+    res.json({ ok: true, stats: topTrackStats(db, 50) })
+  })
+
+  return router
 }

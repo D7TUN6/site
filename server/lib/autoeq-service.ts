@@ -1,6 +1,6 @@
-import { mkdir, readFile, writeFile, stat } from 'node:fs/promises'
+import { existsSync, createReadStream, createWriteStream } from 'node:fs'
+import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
-import { serverFetch } from './http-agent.js'
 
 const GITHUB_API = 'https://api.github.com/repos/jaakkopasanen/AutoEQ/contents/results'
 const RAW_BASE = 'https://raw.githubusercontent.com/jaakkopasanen/AutoEQ/master/results'
@@ -36,7 +36,7 @@ function mapFilterType(type: string): ProfileFilter['type'] {
 const FILTER_RE = /^filter\s+\d+:\s+(?:(?:on|off)\s+)?(\w+)\s+fc\s+([\d.]+)(?:\s+hz)?\s+gain\s+([-.\d]+)(?:\s+db)?\s+q\s+([\d.]+)/i
 const PREAMP_RE = /^preamp:\s+([-.\d]+)/i
 
-function parsePeaceEq(text: string): EqProfile {
+export function parsePeaceEq(text: string): EqProfile {
   const lines = text.split('\n')
   let preamp = 0
   const filters: ProfileFilter[] = []
@@ -61,7 +61,7 @@ function parsePeaceEq(text: string): EqProfile {
   return { preamp, filters }
 }
 
-function validateProfile(profile: EqProfile): string | null {
+export function validateProfile(profile: EqProfile): string | null {
   if (profile.filters.length === 0) return 'Profile contains no filters'
   for (const f of profile.filters) {
     if (f.frequency <= 0) return 'Filter has invalid frequency (<= 0)'
@@ -86,15 +86,12 @@ export class AutoEqService {
     if (this.#index && Date.now() - this.#lastFetch < INDEX_TTL) return this.#index
 
     const cachePath = path.join(this.#cacheDir, 'autoeq-index.json')
-    try {
-      const cacheStat = await stat(cachePath)
-      if (Date.now() - cacheStat.mtimeMs < INDEX_TTL) {
-        const raw = await readFile(cachePath, 'utf-8')
-        this.#index = JSON.parse(raw)
-        this.#lastFetch = Date.now()
-        return this.#index!
-      }
-    } catch { /* cache miss */ }
+    if (existsSync(cachePath) && Date.now() - (await stat(cachePath)).mtimeMs < INDEX_TTL) {
+      const raw = await readFile(cachePath, 'utf-8')
+      this.#index = JSON.parse(raw)
+      this.#lastFetch = Date.now()
+      return this.#index!
+    }
 
     try {
       const entries = await this.#fetchIndexFromGitHub()
@@ -103,15 +100,14 @@ export class AutoEqService {
       await mkdir(this.#cacheDir, { recursive: true })
       await writeFile(cachePath, JSON.stringify(entries))
       return entries
-    } catch (err) {
-      console.error('AutoEq fetchIndex failed', err)
+    } catch {
       if (this.#index) return this.#index
-      try {
+      if (existsSync(cachePath)) {
         const raw = await readFile(cachePath, 'utf-8')
         this.#index = JSON.parse(raw)
         this.#lastFetch = Date.now()
         return this.#index!
-      } catch { /* no cache fallback */ }
+      }
       return []
     }
   }
@@ -132,8 +128,8 @@ export class AutoEqService {
             path: `${brand.name}/${model.name}`,
           })
         }
-      } catch (err) {
-        console.error('AutoEq skip brand failed', err)
+      } catch {
+        // skip brands that fail
       }
     }
 
@@ -142,7 +138,7 @@ export class AutoEqService {
 
   async #githubList(subpath: string): Promise<Array<{ name: string; type: string }>> {
     const url = subpath ? `${GITHUB_API}/${encodeURIComponent(subpath)}` : GITHUB_API
-    const res = await serverFetch(url, {
+    const res = await fetch(url, {
       headers: { Accept: 'application/vnd.github.v3+json', 'User-Agent': 'd7tun6-site' },
     })
     if (!res.ok) throw new Error(`GitHub API error: ${res.status} ${res.statusText}`)
@@ -168,7 +164,7 @@ export class AutoEqService {
     const filename = `${entry.model} ParametricEQ.txt`
     const url = `${RAW_BASE}/${encodeURIComponent(entry.brand)}/${encodeURIComponent(entry.model)}/${encodeURIComponent(filename)}`
 
-    const res = await serverFetch(url)
+    const res = await fetch(url)
     if (!res.ok) throw new Error(`Failed to fetch profile (HTTP ${res.status}) for ${entry.brand} ${entry.model}`)
 
     const text = await res.text()

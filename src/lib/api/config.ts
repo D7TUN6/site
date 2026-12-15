@@ -10,6 +10,19 @@ export type PublicConfig = {
   yookassa: { shopId: string | null; returnUrl: string | null }
 }
 
-export function getPublicConfig(): Promise<PublicConfig> {
+type InitialState = { __INITIAL_CONFIG__?: PublicConfig }
+
+/** Server-inlined public config (present on first HTML paint, see server/app.ts). */
+export function getInlineConfig(): PublicConfig | null {
+  if (typeof window === 'undefined') return null
+  const config = (window as unknown as InitialState).__INITIAL_CONFIG__
+  return config && config.ok ? config : null
+}
+
+export function getPublicConfig(forceFresh = false): Promise<PublicConfig> {
+  if (!forceFresh) {
+    const inline = getInlineConfig()
+    if (inline) return Promise.resolve(inline)
+  }
   return apiFetchJson<PublicConfig>('/api/config')
 }

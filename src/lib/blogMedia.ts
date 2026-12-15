@@ -79,10 +79,12 @@ function enhanceAudio(audio: HTMLAudioElement): () => void {
   const time = make('span', 'blog-player-time')
   time.textContent = '0:00 / -:--'
 
-  const muteBtn = makeButton( 'blog-player-btn blog-player-btn-mute')
+  const muteBtn = makeButton('blog-player-btn blog-player-btn-mute')
   muteBtn.type = 'button'
   muteBtn.setAttribute('aria-label', 'Mute')
-  const renderMuteIcon = (muted: boolean) => { muteBtn.innerHTML = muted ? ICON_VOLUME_X : ICON_VOLUME }
+  const renderMuteIcon = (muted: boolean) => {
+    muteBtn.innerHTML = muted ? ICON_VOLUME_X : ICON_VOLUME
+  }
   renderMuteIcon(audio.muted)
 
   bar.append(playBtn, seek, time, muteBtn)
@@ -95,7 +97,13 @@ function enhanceAudio(audio: HTMLAudioElement): () => void {
     time.textContent = `${fmtTime(audio.currentTime)} / ${dur > 0 ? fmtTime(dur) : '-:--'}`
   }
   const updateIcon = () => setPlayPauseIcon(pIcon, !audio.paused)
-  const toggle = () => { if (audio.paused) { void audio.play().catch(() => {}) } else { audio.pause() } }
+  const toggle = () => {
+    if (audio.paused) {
+      void audio.play().catch(() => {})
+    } else {
+      audio.pause()
+    }
+  }
 
   let dragging = false
   const onSeekDown = (e: Event) => {
@@ -103,7 +111,11 @@ function enhanceAudio(audio: HTMLAudioElement): () => void {
     if (typeof pe.button === 'number' && pe.button !== 0) return
     dragging = true
     seek.classList.add('is-dragging')
-    try { seek.setPointerCapture(pe.pointerId) } catch { /* noop */ }
+    try {
+      seek.setPointerCapture(pe.pointerId)
+    } catch {
+      /* noop */
+    }
     audio.currentTime = clamp01(ratioFromPointer(pe, seek)) * (audio.duration || 0)
   }
   const onSeekMove = (e: Event) => {
@@ -118,11 +130,17 @@ function enhanceAudio(audio: HTMLAudioElement): () => void {
   add(playBtn, 'click', toggle)
   add(audio, 'play', updateIcon)
   add(audio, 'pause', updateIcon)
-  add(audio, 'ended', () => { setPlayPauseIcon(pIcon, false); audio.currentTime = 0 })
+  add(audio, 'ended', () => {
+    setPlayPauseIcon(pIcon, false)
+    audio.currentTime = 0
+  })
   add(audio, 'timeupdate', updateSeek)
   add(audio, 'loadedmetadata', updateSeek)
   add(audio, 'durationchange', updateSeek)
-  add(muteBtn, 'click', () => { audio.muted = !audio.muted; renderMuteIcon(audio.muted) })
+  add(muteBtn, 'click', () => {
+    audio.muted = !audio.muted
+    renderMuteIcon(audio.muted)
+  })
   add(seek, 'pointerdown', onSeekDown)
   add(seek, 'pointermove', onSeekMove)
   add(seek, 'pointerup', onSeekUp)
@@ -155,7 +173,7 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
   seek.append(buf, fill, knob)
 
   const row = make('div', 'custom-video-controls-row')
-  const playBtn = makeButton( 'custom-video-btn')
+  const playBtn = makeButton('custom-video-btn')
   playBtn.type = 'button'
   playBtn.setAttribute('aria-label', 'Play/Pause')
   const pIcon = make('span', 'release-player-icon-play')
@@ -163,10 +181,12 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
   const time = make('span', 'custom-video-time')
   time.textContent = '0:00 / -:--'
   const spacer = make('div', 'custom-video-spacer')
-  const muteBtn = makeButton( 'custom-video-btn')
+  const muteBtn = makeButton('custom-video-btn')
   muteBtn.type = 'button'
   muteBtn.setAttribute('aria-label', 'Mute')
-  const renderMuteIcon = (muted: boolean) => { muteBtn.innerHTML = muted ? ICON_VOLUME_X : ICON_VOLUME }
+  const renderMuteIcon = (muted: boolean) => {
+    muteBtn.innerHTML = muted ? ICON_VOLUME_X : ICON_VOLUME
+  }
   renderMuteIcon(video.muted)
   const volume = document.createElement('input')
   volume.type = 'range'
@@ -176,7 +196,7 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
   volume.step = '0.05'
   volume.value = String(video.muted ? 0 : video.volume)
   volume.setAttribute('aria-label', 'Volume')
-  const fsBtn = makeButton( 'custom-video-btn')
+  const fsBtn = makeButton('custom-video-btn')
   fsBtn.type = 'button'
   fsBtn.setAttribute('aria-label', 'Fullscreen')
   fsBtn.innerHTML = ICON_MAXIMIZE
@@ -185,7 +205,7 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
   controls.append(seek, row)
   wrap.appendChild(controls)
 
-  const center = makeButton( 'blog-video-center')
+  const center = makeButton('blog-video-center')
   center.type = 'button'
   center.setAttribute('aria-label', 'Play')
   center.append(make('span', 'release-player-icon-play'))
@@ -198,19 +218,31 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
     knob.style.left = `${pct}%`
     let bufferedPct = 0
     if (dur > 0 && video.buffered.length > 0) {
-      try { bufferedPct = clamp01(video.buffered.end(video.buffered.length - 1) / dur) * 100 } catch { /* noop */ }
+      try {
+        bufferedPct = clamp01(video.buffered.end(video.buffered.length - 1) / dur) * 100
+      } catch {
+        /* noop */
+      }
     }
     buf.style.width = `${bufferedPct}%`
     time.textContent = `${fmtTime(video.currentTime)} / ${dur > 0 ? fmtTime(dur) : '-:--'}`
   }
   const updatePlayIcon = () => setPlayPauseIcon(pIcon, !video.paused)
-  const toggle = () => { if (video.paused) { void video.play().catch(() => {}) } else { video.pause() } }
+  const toggle = () => {
+    if (video.paused) {
+      void video.play().catch(() => {})
+    } else {
+      video.pause()
+    }
+  }
 
   let hideTimer: number | undefined
   const showControls = () => {
     controls.classList.add('is-visible')
     if (hideTimer !== undefined) window.clearTimeout(hideTimer)
-    hideTimer = window.setTimeout(() => { if (!video.paused) controls.classList.remove('is-visible') }, 2600)
+    hideTimer = window.setTimeout(() => {
+      if (!video.paused) controls.classList.remove('is-visible')
+    }, 2600)
   }
   const hideControls = () => controls.classList.remove('is-visible')
 
@@ -219,14 +251,20 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
     const pe = e as PointerEvent
     if (typeof pe.button === 'number' && pe.button !== 0) return
     dragging = true
-    try { seek.setPointerCapture(pe.pointerId) } catch { /* noop */ }
+    try {
+      seek.setPointerCapture(pe.pointerId)
+    } catch {
+      /* noop */
+    }
     video.currentTime = clamp01(ratioFromPointer(pe, seek)) * (video.duration || 0)
   }
   const onSeekMove = (e: Event) => {
     if (!dragging) return
     video.currentTime = clamp01(ratioFromPointer(e as PointerEvent, seek)) * (video.duration || 0)
   }
-  const onSeekUp = () => { dragging = false }
+  const onSeekUp = () => {
+    dragging = false
+  }
 
   const updateFsIcon = () => {
     fsBtn.innerHTML = document.fullscreenElement === wrap ? ICON_MINIMIZE : ICON_MAXIMIZE
@@ -246,7 +284,11 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
     wrap.classList.add('is-paused')
     controls.classList.add('is-visible')
   })
-  add(video, 'ended', () => { setPlayPauseIcon(pIcon, false); wrap.classList.add('is-paused'); controls.classList.add('is-visible') })
+  add(video, 'ended', () => {
+    setPlayPauseIcon(pIcon, false)
+    wrap.classList.add('is-paused')
+    controls.classList.add('is-visible')
+  })
   add(video, 'timeupdate', updateTime)
   add(video, 'loadedmetadata', updateTime)
   add(video, 'progress', updateTime)
@@ -262,7 +304,11 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
     renderMuteIcon(video.muted)
   })
   add(fsBtn, 'click', () => {
-    if (document.fullscreenElement === wrap) { void document.exitFullscreen() } else { void wrap.requestFullscreen?.().catch(() => {}) }
+    if (document.fullscreenElement === wrap) {
+      void document.exitFullscreen()
+    } else {
+      void wrap.requestFullscreen?.().catch(() => {})
+    }
   })
   add(document, 'fullscreenchange', updateFsIcon)
   add(wrap, 'pointerenter', showControls)
@@ -284,10 +330,20 @@ function enhanceVideo(video: HTMLVideoElement): () => void {
 export function enhanceBlogMedia(root: HTMLElement): () => void {
   const cleanups: Array<() => void> = []
   root.querySelectorAll('audio.blog-media').forEach((el) => {
-    try { cleanups.push(enhanceAudio(el as HTMLAudioElement)) } catch (err) { console.warn('blog audio enhance failed', err) }
+    try {
+      cleanups.push(enhanceAudio(el as HTMLAudioElement))
+    } catch (err) {
+      console.warn('blog audio enhance failed', err)
+    }
   })
   root.querySelectorAll('video.blog-media').forEach((el) => {
-    try { cleanups.push(enhanceVideo(el as HTMLVideoElement)) } catch (err) { console.warn('blog video enhance failed', err) }
+    try {
+      cleanups.push(enhanceVideo(el as HTMLVideoElement))
+    } catch (err) {
+      console.warn('blog video enhance failed', err)
+    }
   })
-  return () => { cleanups.forEach((cleanup) => cleanup()) }
+  return () => {
+    cleanups.forEach((cleanup) => cleanup())
+  }
 }

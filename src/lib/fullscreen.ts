@@ -14,11 +14,17 @@ export type WebkitElement = HTMLElement & {
 export type FullscreenFunc = () => Promise<void> | void
 
 export function isFullscreen(doc: WebkitDocument): boolean {
-  return !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.webkitCurrentFullScreenElement || doc.webkitIsFullScreen)
+  return !!(
+    doc.fullscreenElement ||
+    doc.webkitFullscreenElement ||
+    doc.webkitCurrentFullScreenElement ||
+    doc.webkitIsFullScreen
+  )
 }
 
 export function requestFullscreen(el: WebkitElement): void {
-  const req = (el.requestFullscreen ?? el.webkitRequestFullscreen ?? el.webkitEnterFullscreen) as FullscreenFunc | undefined
+  const req = (el.requestFullscreen ?? el.webkitRequestFullscreen ?? el.webkitEnterFullscreen) as
+    FullscreenFunc | undefined
   if (!req) return
   const result = req.call(el) as Promise<void> | undefined
   result?.catch?.(() => {})
@@ -31,7 +37,8 @@ export function videoElementFullscreen(el: WebkitElement | null | undefined): bo
 }
 
 export function exitFullscreen(doc: WebkitDocument): void {
-  const exit = (doc.exitFullscreen ?? doc.webkitExitFullscreen ?? doc.webkitCancelFullScreen) as FullscreenFunc | undefined
+  const exit = (doc.exitFullscreen ?? doc.webkitExitFullscreen ?? doc.webkitCancelFullScreen) as
+    FullscreenFunc | undefined
   if (!exit) return
   const result = exit.call(doc) as Promise<void> | undefined
   result?.catch?.(() => {})

@@ -1,6 +1,8 @@
 import type { LikesData, MetricsData } from '@/lib/api/social'
 
-export async function fetchSocialData(slug: string): Promise<{ likesData: LikesData | null; metricsData: MetricsData | null }> {
+export async function fetchSocialData(
+  slug: string,
+): Promise<{ likesData: LikesData | null; metricsData: MetricsData | null }> {
   try {
     const [l, m] = await Promise.all([
       import('@/lib/api/social').then((mod) => mod.getLikes(slug)),

@@ -208,6 +208,10 @@ in {
         # liquidsoap reads config from /etc, needs network to stream.
         # /etc/d7tun6-radio/ is world-readable by default.
         ReadWritePaths = [ "/var/lib/d7tun6-radio" ];
+
+        # liquidsoap's playlist sync shells out to curl; make sure the
+        # sandboxed unit can resolve it (and coreutils for cp).
+        path = [ pkgs.curl pkgs.coreutils pkgs.bash ];
       } // radioHardening;
 
       script = ''
@@ -218,33 +222,19 @@ in {
         export ICECAST_SOURCE_PASSWORD="${icecastPass}"
         export ICECAST_MOUNT="/stream.ogg"
 
-        # fetch playlist from local server into runtime dir (not /tmp)
-        ${pkgs.curl}/bin/curl --retry 3 --retry-delay 5 \
-          -o /run/d7tun6-radio/playlist.m3u8 \
+        # Seed the playlist liquidsoap watches. The systemd playlist
+        # generator refreshes the served copy; liquidsoap re-syncs it every
+        # minute while on air.
+        ${pkgs.curl}/bin/curl -fsS --retry 3 --retry-delay 5 \
+          -o /tmp/radio_playlist.m3u8 \
           "http://${cfg.playlistHost}:${toString cfg.playlistPort}/media/radio/playlist.m3u8"
 
         exec ${pkgs.liquidsoap}/bin/liquidsoap /etc/d7tun6-radio/liquidsoap.liq
       '';
     };
 
-    # ──────────────────────────────────────────────────
-    #  caddy reverse proxy for icecast
-    #  (no `encode` block: a live ogg stream isn't compressible and caddy ≥2.11
-    #   rejects the old numeric compression levels)
-    # ──────────────────────────────────────────────────
-    services.caddy.virtualHosts."${cfg.domain}".extraConfig = ''
-      header {
-        cache-control "public, max-age=300"
-        strict-transport-security "max-age=63072000; includesubdomains; preload"
-        x-content-type-options "nosniff"
-        x-frame-options "deny"
-      }
-      reverse_proxy 127.0.0.1:8000 {
-        transport http {
-          read_timeout 600s
-          write_timeout 600s
-        }
-      }
-    '';
+    # The public site proxies /api/radio/stream to loopback icecast, so no
+    # separate radio.<domain> virtual host (and no ACME order for a name that
+    # may not have DNS) is needed here.
   };
 }

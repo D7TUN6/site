@@ -11,7 +11,7 @@
 .loader {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  padding: 14px 14px;
+  padding: var(--space-14) var(--space-14);
   position: relative;
   text-align: center;
   width: min(288px, 100%);
@@ -29,7 +29,7 @@
 .loader p {
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: var(--font-size-09);
   font-weight: 700;
   letter-spacing: 0.14em;
   margin: 0;
@@ -39,10 +39,10 @@
 .spinner {
   animation: spin 1s linear infinite;
   border: 3px solid var(--spinner-border);
-  border-radius: 0;
+  border-radius: var(--radius-none);
   border-top-color: var(--accent-hot);
   height: 26px;
-  margin: 0 auto 16px;
+  margin: 0 auto var(--space-16);
   width: 26px;
   will-change: transform;
 }
@@ -52,16 +52,16 @@
   font-family: var(--font-ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  margin: 0 8px;
+  margin: 0 var(--space-8);
 }
 
 .error-page {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  margin: 19px auto;
+  margin: var(--space-19) auto;
   max-width: 780px;
   overflow: hidden;
-  padding: 13px 13px 14px;
+  padding: var(--space-13) var(--space-13) var(--space-14);
   position: relative;
   text-align: left;
 }
@@ -71,7 +71,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: rgba(183, 166, 255, 0.72);
+  background: rgba(var(--color-accent-rgb), 0.72);
 }
 
 .error-title {
@@ -79,29 +79,29 @@
   font-size: clamp(1.7rem, 2.4vw, 2.3rem);
   font-weight: 900;
   letter-spacing: 0.08em;
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8);
   text-transform: uppercase;
 }
 
 .error-text {
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: var(--font-size-095);
   letter-spacing: 0.04em;
   line-height: 1.6;
-  margin: 0 0 11px;
+  margin: 0 0 var(--space-11);
 }
 
 .error-details {
   border: 1px solid var(--ui-border);
-  border-radius: 0;
+  border-radius: var(--radius-none);
   background: var(--ui-surface-2);
   color: var(--text-color);
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: var(--font-size-09);
   letter-spacing: 0.02em;
-  margin-top: 8px;
-  padding: 8px 10px;
+  margin-top: var(--space-8);
+  padding: var(--space-8) var(--space-10);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -109,8 +109,8 @@
 .error-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 11px;
+  gap: var(--space-8);
+  margin-top: var(--space-11);
 }
 
 @keyframes spin {

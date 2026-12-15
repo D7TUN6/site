@@ -105,11 +105,25 @@ describe('redis key patterns', () => {
 
   it('all keys have v1: prefix', () => {
     const keys = [
-      k.manifest(), k.release('a'), k.galleryIndex(), k.galleryEntry('a'),
-      k.videoIndex(), k.videoEntry('a'), k.shopIndex(), k.shopProduct('a'),
-      k.banner('a'), k.siteConfig(), k.radioCatalog(),
-      k.adminSession('a'), k.userSession('a'), k.order('a'), k.orderIndex(),
-      k.job('a'), k.queue('a'), k.cacheVersion('a'), k.downloadJob('a'),
+      k.manifest(),
+      k.release('a'),
+      k.galleryIndex(),
+      k.galleryEntry('a'),
+      k.videoIndex(),
+      k.videoEntry('a'),
+      k.shopIndex(),
+      k.shopProduct('a'),
+      k.banner('a'),
+      k.siteConfig(),
+      k.radioCatalog(),
+      k.adminSession('a'),
+      k.userSession('a'),
+      k.order('a'),
+      k.orderIndex(),
+      k.job('a'),
+      k.queue('a'),
+      k.cacheVersion('a'),
+      k.downloadJob('a'),
       k.publicUrl('a', 1, 'mp3'),
     ]
     for (const key of keys) {

@@ -34,7 +34,7 @@ export function generateOpenApi(baseUrl: string) {
           },
         },
       },
-      '/api/download/prepare': {
+      '/api/releases/prepare': {
         post: {
           summary: 'Prepare audio download',
           operationId: 'prepareDownload',

@@ -1,28 +1,26 @@
 import crypto from 'node:crypto'
-import type { DatabaseSync } from './sqlite.js'
-import { serializeCookie } from './cookies.js'
+import type { DatabaseSync } from 'node:sqlite'
+import type { Response } from 'express'
 import { getOptionalEnv, getAppSecret, isProduction } from './config.js'
 
 export const USER_SESSION_COOKIE = 'sid'
 export const ADMIN_SESSION_COOKIE = 'asid'
-const USER_SESSION_TTL_MS = Number(getOptionalEnv('USER_SESSION_TTL_MS', String(30 * 24 * 60 * 60 * 1000)))
-const ADMIN_SESSION_TTL_MS = Number(getOptionalEnv('ADMIN_SESSION_TTL_MS', String(8 * 60 * 60 * 1000)))
+const USER_SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30
+const ADMIN_SESSION_TTL_MS = 1000 * 60 * 60 * 8
 
 function cookieBaseOptions() {
   const domain = getOptionalEnv('COOKIE_DOMAIN', '')
-  const siteHost = getOptionalEnv('SITE_HOST', '')
-  const validDomain = domain && siteHost && domain === siteHost ? domain : ''
-  return { httpOnly: true as const, sameSite: 'lax' as const, secure: isProduction(), path: '/', ...(validDomain ? { domain: validDomain } : {}) }
+  return { httpOnly: true as const, sameSite: 'lax' as const, secure: isProduction(), path: '/', ...(domain ? { domain } : {}) }
 }
 
 function makeToken() { return crypto.randomBytes(32).toString('base64url') }
 function hashToken(token: string) { return crypto.createHmac('sha256', getAppSecret()).update(token).digest('hex') }
 function nowMs() { return Date.now() }
 
-export function setUserSessionCookie(token: string) { return serializeCookie(USER_SESSION_COOKIE, token, { ...cookieBaseOptions(), maxAge: USER_SESSION_TTL_MS }) }
-export function clearUserSessionCookie() { return serializeCookie(USER_SESSION_COOKIE, '', { ...cookieBaseOptions(), maxAge: 0 }) }
-export function setAdminSessionCookie(token: string) { return serializeCookie(ADMIN_SESSION_COOKIE, token, { ...cookieBaseOptions(), maxAge: ADMIN_SESSION_TTL_MS }) }
-export function clearAdminSessionCookie() { return serializeCookie(ADMIN_SESSION_COOKIE, '', { ...cookieBaseOptions(), maxAge: 0 }) }
+export function setUserSessionCookie(res: Response, token: string) { res.cookie(USER_SESSION_COOKIE, token, { ...cookieBaseOptions(), maxAge: USER_SESSION_TTL_MS }) }
+export function clearUserSessionCookie(res: Response) { res.cookie(USER_SESSION_COOKIE, '', { ...cookieBaseOptions(), maxAge: 0 }) }
+export function setAdminSessionCookie(res: Response, token: string) { res.cookie(ADMIN_SESSION_COOKIE, token, { ...cookieBaseOptions(), maxAge: ADMIN_SESSION_TTL_MS }) }
+export function clearAdminSessionCookie(res: Response) { res.cookie(ADMIN_SESSION_COOKIE, '', { ...cookieBaseOptions(), maxAge: 0 }) }
 
 export function createUserSession(db: DatabaseSync, { userId, ip = null, userAgent = null }: { userId: number; ip?: string | null; userAgent?: string | null }) {
   const token = makeToken(); const tokenHash = hashToken(token); const createdAt = nowMs(); const expiresAt = createdAt + USER_SESSION_TTL_MS

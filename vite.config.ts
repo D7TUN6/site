@@ -2,11 +2,18 @@ import path from 'node:path'
 import { defineConfig } from 'vite'
 import solid from 'vite-plugin-solid'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [solid()],
+  // Dev/preview serve `public/` from the source tree. During a build do not
+  // copy it into `dist/`: the Bun server resolves these files straight from
+  // `public/` at runtime.
+  publicDir: command === 'serve' ? 'public' : false,
   build: {
     minify: 'esbuild',
     cssMinify: 'esbuild',
+    // Emit .vite/manifest.json so the prerender step can resolve hashed chunk
+    // files for per-route <link rel=modulepreload> injection.
+    manifest: true,
     rollupOptions: {
       output: {
         manualChunks(id: string) {
@@ -35,4 +42,4 @@ export default defineConfig({
       '@': path.resolve(__dirname, 'src'),
     },
   },
-})
+}))

@@ -1,23 +1,23 @@
 .projects-grid {
   display: grid;
-  gap: 17px;
+  gap: var(--space-17);
   grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
-  margin-top: 11px;
+  margin-top: var(--space-11);
   max-width: 768px;
 }
 
 .projects-index {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-14);
 }
 
 .project-card-desc {
   color: var(--muted-color);
   display: block;
   font-family: var(--font-ui);
-  font-size: 0.8rem;
+  font-size: var(--font-size-08);
   letter-spacing: 0.06em;
   line-height: 1.35;
-  margin-top: 8px;
+  margin-top: var(--space-8);
   text-transform: lowercase;
 }
 
@@ -32,21 +32,21 @@
 .projects-grid .release-card {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
-  padding: 10px;
+  padding: var(--space-10);
 }
 
 .oss-container {
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
   box-shadow: var(--glass-shadow);
-  margin-bottom: 14px;
+  margin-bottom: var(--space-14);
   max-width: 720px;
-  padding: 14px;
+  padding: var(--space-14);
 }
 
 .oss-container .oss-head {
@@ -55,8 +55,8 @@
 
 .oss-head {
   display: grid;
-  gap: 6px;
-  margin-bottom: 11px;
+  gap: var(--space-6);
+  margin-bottom: var(--space-11);
   max-width: 688px;
 }
 
@@ -67,42 +67,42 @@
 }
 
 .oss-progress {
-  margin: 14px 0 18px;
+  margin: var(--space-14) 0 var(--space-18);
   max-width: 688px;
 }
 
 .oss-card {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
   max-width: 688px;
-  padding: 13px;
+  padding: var(--space-13);
 }
 
 .oss-meta {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-8);
 }
 
 .oss-step {
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.82rem;
+  font-size: var(--font-size-082);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .oss-question {
-  font-size: 1.2rem;
-  margin: 0 0 10px;
+  font-size: var(--font-size-12);
+  margin: 0 0 var(--space-10);
 }
 
 .oss-options {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .oss-option {
@@ -112,55 +112,55 @@
 .oss-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 13px;
+  gap: var(--space-8);
+  margin-top: var(--space-13);
 }
 
 .oss-result-top {
   display: grid;
-  gap: 11px;
+  gap: var(--space-11);
   grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
-  margin-bottom: 14px;
+  margin-bottom: var(--space-14);
 }
 
 .oss-metric {
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
-  padding: 10px;
+  padding: var(--space-10);
 }
 
 .oss-metric-label {
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.82rem;
+  font-size: var(--font-size-082);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .oss-metric-value {
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: var(--font-size-155);
   font-weight: 800;
   letter-spacing: 0.06em;
-  margin-top: 6px;
+  margin-top: var(--space-6);
   text-transform: uppercase;
 }
 
 .oss-block {
-  margin-top: 13px;
+  margin-top: var(--space-13);
 }
 
 .oss-block-title {
-  font-size: 1.05rem;
-  margin: 0 0 8px;
+  font-size: var(--font-size-105);
+  margin: 0 0 var(--space-8);
 }
 
 .oss-alt-grid {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
   grid-template-columns: repeat(auto-fit, minmax(192px, 1fr));
 }
 
@@ -169,13 +169,16 @@
   border: 1px solid var(--ui-border);
   color: inherit;
   display: grid;
-  gap: 5px;
-  padding: 10px;
+  gap: var(--space-5);
+  padding: var(--space-10);
   text-decoration: none;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  
+  
   box-shadow: var(--glass-shadow);
-  transition: border-color var(--transition-speed), background-color var(--transition-speed), transform var(--transition-speed);
+  transition:
+    border-color var(--transition-speed),
+    background-color var(--transition-speed),
+    transform var(--transition-speed);
 }
 
 .oss-alt-card:hover,
@@ -189,7 +192,7 @@
 .oss-alt-from {
   color: var(--muted-color);
   font-family: var(--font-ui);
-  font-size: 0.82rem;
+  font-size: var(--font-size-082);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -202,7 +205,7 @@
 
 .oss-alt-to {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--font-size-1);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -211,5 +214,5 @@
 .oss-communities {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
 }

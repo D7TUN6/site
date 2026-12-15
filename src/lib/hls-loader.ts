@@ -2,11 +2,11 @@ import type { Loader, LoaderCallbacks, LoaderConfiguration, LoaderContext, Loade
 
 type HlsLightModule = typeof import('hls.js/light')
 
-let _hlsModule: HlsLightModule | null = null
+let hlsModule: HlsLightModule | null = null
 
 export async function getHlsLight(): Promise<HlsLightModule['default']> {
-  if (!_hlsModule) _hlsModule = await import('hls.js/light')
-  return _hlsModule.default
+  if (!hlsModule) hlsModule = await import('hls.js/light')
+  return hlsModule.default
 }
 
 const CACHE_NAME = 'hls-segments-v1'
@@ -14,7 +14,12 @@ const CACHEABLE_EXT = /\.m3u8(\?|$)/i
 
 function makeStats(): LoaderStats {
   return {
-    aborted: false, loaded: 0, retry: 0, total: 0, chunkCount: 0, bwEstimate: 0,
+    aborted: false,
+    loaded: 0,
+    retry: 0,
+    total: 0,
+    chunkCount: 0,
+    bwEstimate: 0,
     loading: { start: 0, end: 0, first: 0 },
     parsing: { start: 0, end: 0 },
     buffering: { start: 0, end: 0, first: 0 },
@@ -28,8 +33,12 @@ export class CachedHlsLoader implements Loader<LoaderContext> {
   stats: LoaderStats = makeStats()
   context!: LoaderContext
 
-  get maxBufferSize() { return 0 }
-  get maxBufferLength() { return 0 }
+  get maxBufferSize() {
+    return 0
+  }
+  get maxBufferLength() {
+    return 0
+  }
 
   async load(context: LoaderContext, _config: LoaderConfiguration, callbacks: LoaderCallbacks<LoaderContext>) {
     this.context = context
@@ -65,16 +74,24 @@ export class CachedHlsLoader implements Loader<LoaderContext> {
       stats.chunkCount = 1
       this.stats = stats
       if (response.ok && CACHEABLE_EXT.test(url)) {
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(url, new Response(blob, { headers: response.headers }))
-        }).catch(() => {})
+        caches
+          .open(CACHE_NAME)
+          .then((cache) => {
+            cache.put(url, new Response(blob, { headers: response.headers }))
+          })
+          .catch(() => {})
       }
       callbacks.onSuccess({ url, data: blob } as unknown as LoaderResponse, stats, context, null)
     } catch (err) {
       if (this._aborted) {
         callbacks.onAbort?.(this.stats, context, null)
       } else {
-        callbacks.onError?.({ code: 0, text: err instanceof Error ? err.message : 'Fetch error' }, context, null, this.stats)
+        callbacks.onError?.(
+          { code: 0, text: err instanceof Error ? err.message : 'Fetch error' },
+          context,
+          null,
+          this.stats,
+        )
       }
     }
   }

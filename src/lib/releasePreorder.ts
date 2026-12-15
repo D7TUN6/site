@@ -37,7 +37,10 @@ export function isPreOrder(release: Pick<ReleaseEntry, 'releaseDate'>): boolean 
 }
 
 /** A track is locked during pre-order when it is not flagged as previewable. */
-export function isTrackLocked(release: Pick<ReleaseEntry, 'releaseDate'>, track: Pick<ReleaseTrack, 'previewable'>): boolean {
+export function isTrackLocked(
+  release: Pick<ReleaseEntry, 'releaseDate'>,
+  track: Pick<ReleaseTrack, 'previewable'>,
+): boolean {
   if (!isPreOrder(release)) return false
   return track.previewable === false
 }

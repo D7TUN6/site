@@ -1,87 +1,154 @@
-import { Elysia } from 'elysia'
-import { readArticles, readArticlesLang, readArticle, readPages, type MdxArticle } from '../lib/mdx-utils.js'
-import { MemoryCache } from '../lib/in-memory-cache.js'
+import express from 'express'
+import path from 'node:path'
+import fs from 'node:fs/promises'
 
-const manifestCache = new MemoryCache<{ news: Record<string, MdxArticle[]>; blog: Record<string, MdxArticle[]>; pages: Record<string, Record<string, string>> }>(5000)
+function parseMdx(source: string): { frontmatter: Record<string, string>; body: string } {
+  const normalized = source.replace(/^\uFEFF/, '')
+  if (!normalized.startsWith('---\n')) return { frontmatter: {}, body: normalized.trim() }
+  const endIndex = normalized.indexOf('\n---\n', 4)
+  if (endIndex === -1) return { frontmatter: {}, body: normalized.trim() }
+  const raw = normalized.slice(4, endIndex)
+  const body = normalized.slice(endIndex + 5).trim()
+  const frontmatter: Record<string, string> = {}
+  for (const line of raw.split('\n')) {
+    const sep = line.indexOf(':')
+    if (sep === -1) continue
+    const key = line.slice(0, sep).trim()
+    const value = line.slice(sep + 1).trim().replace(/^['"]|['"]$/g, '')
+    if (key) frontmatter[key] = value
+  }
+  return { frontmatter, body }
+}
+
+function getSlugFromPath(filePath: string): string {
+  return filePath.split('/').pop()?.replace(/\.mdx$/, '') ?? ''
+}
 
 export function createContentRouter({ contentRoot }: { contentRoot: string }) {
-  return new Elysia({ prefix: '/api/content' })
-    .get('/blog', async ({ query, set }) => {
-      try {
-        const lang = query['lang'] === 'en' ? 'en' : 'ru'
-        const posts = await readArticlesLang(contentRoot, lang, 'blog', false)
-        posts.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-        set.status = 200
-        return { ok: true, lang, posts }
-      } catch {
-        set.status = 500
-        return { ok: false, error: 'Failed to read blog' }
+  const router = express.Router()
+
+  router.get('/manifest', async (_req, res) => {
+    try {
+      const result: {
+        news: Record<string, Array<{ slug: string; title: string; excerpt: string; publishedAt: string; content: string }>>
+        blog: Record<string, Array<{ slug: string; title: string; excerpt: string; publishedAt: string; content: string }>>
+        pages: Record<string, Record<string, string>>
+      } = { news: { en: [], ru: [] }, blog: { en: [], ru: [] }, pages: { en: {}, ru: {} } }
+
+      for (const lang of ['en', 'ru'] as const) {
+        // News
+        const newsDir = path.join(contentRoot, lang, 'news')
+        try {
+          const files = await fs.readdir(newsDir)
+          for (const file of files) {
+            if (!file.endsWith('.mdx')) continue
+            const source = await fs.readFile(path.join(newsDir, file), 'utf-8')
+            const { frontmatter, body } = parseMdx(source)
+            const slug = frontmatter.slug?.trim() || getSlugFromPath(file)
+            result.news[lang].push({
+              slug,
+              title: frontmatter.title?.trim() || slug,
+              excerpt: frontmatter.excerpt?.trim() || '',
+              publishedAt: frontmatter.publishedAt?.trim() || '',
+              content: body,
+            })
+          }
+          result.news[lang].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        } catch {}
+
+        // Blog
+        const blogDir = path.join(contentRoot, lang, 'blog')
+        try {
+          const files = await fs.readdir(blogDir)
+          for (const file of files) {
+            if (!file.endsWith('.mdx')) continue
+            const source = await fs.readFile(path.join(blogDir, file), 'utf-8')
+            const { frontmatter, body } = parseMdx(source)
+            const slug = frontmatter.slug?.trim() || getSlugFromPath(file)
+            result.blog[lang].push({
+              slug,
+              title: frontmatter.title?.trim() || slug,
+              excerpt: frontmatter.excerpt?.trim() || '',
+              publishedAt: frontmatter.publishedAt?.trim() || '',
+              content: body,
+            })
+          }
+          result.blog[lang].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        } catch {}
+
+        // Pages
+        const baseDir = path.join(contentRoot, lang, 'base')
+        try {
+          const files = await fs.readdir(baseDir)
+          for (const file of files) {
+            if (!file.endsWith('.mdx')) continue
+            const source = await fs.readFile(path.join(baseDir, file), 'utf-8')
+            const { body } = parseMdx(source)
+            result.pages[lang][file.replace(/\.mdx$/, '')] = body
+          }
+        } catch {}
       }
-    })
-    .get('/blog/:slug', async ({ params, query, set }) => {
-      try {
-        const { slug } = params
-        if (!slug || slug.includes('..') || slug.includes('/') || slug.includes('\\')) {
-          set.status = 400
-          return { error: 'Invalid slug' }
-        }
-        const lang = query['lang'] === 'en' ? 'en' : 'ru'
-        const post = await readArticle(contentRoot, lang, 'blog', slug)
-        if (!post) {
-          set.status = 404
-          return { ok: false, error: 'Not found' }
-        }
-        set.status = 200
-        return { ok: true, lang, post }
-      } catch {
-        set.status = 500
-        return { ok: false, error: 'Failed to get post' }
+
+      return res.status(200).json({ ok: true, ...result })
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: 'Failed to build manifest' })
+    }
+  })
+
+  router.get('/blog', async (req, res) => {
+    const lang = req.query.lang === 'ru' ? 'ru' : 'en'
+    try {
+      const blogDir = path.join(contentRoot, lang, 'blog')
+      const files = await fs.readdir(blogDir)
+      const posts = []
+      for (const file of files) {
+        if (!file.endsWith('.mdx')) continue
+        const source = await fs.readFile(path.join(blogDir, file), 'utf-8')
+        const { frontmatter } = parseMdx(source)
+        const slug = frontmatter.slug?.trim() || getSlugFromPath(file)
+        posts.push({
+          slug,
+          title: frontmatter.title?.trim() || slug,
+          excerpt: frontmatter.excerpt?.trim() || '',
+          publishedAt: frontmatter.publishedAt?.trim() || '',
+        })
       }
-    })
-    .get('/manifest', async ({ set }) => {
-      try {
-        const cached = manifestCache.get()
-        if (cached) {
-          set.status = 200
-          return { ok: true, ...cached }
-        }
-        const [news, blog, pages] = await Promise.all([
-          readArticles(contentRoot, 'news'),
-          readArticles(contentRoot, 'blog'),
-          readPages(contentRoot),
-        ])
-        const result = { news, blog, pages }
-        manifestCache.set(result)
-        set.status = 200
-        return { ok: true, ...result }
-      } catch {
-        set.status = 500
-        return { ok: false, error: 'Failed to build manifest' }
+      posts.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+      return res.status(200).json({ ok: true, posts })
+    } catch {
+      return res.status(500).json({ ok: false, posts: [] })
+    }
+  })
+
+  // GET single article from public API
+  router.get('/:type/:slug', async (req, res) => {
+    try {
+      const { type, slug } = req.params
+      if (type !== 'news' && type !== 'blog') return res.status(404).json({ error: 'Not found' })
+      const result: Record<string, { slug: string; title: string; excerpt: string; publishedAt: string; content: string } | null> = { en: null, ru: null }
+      for (const lang of ['en', 'ru'] as const) {
+        const filePath = path.join(contentRoot, lang, type, `${slug}.mdx`)
+        try {
+          const source = await fs.readFile(filePath, 'utf-8')
+          const { frontmatter, body } = parseMdx(source)
+          result[lang] = {
+            slug: frontmatter.slug?.trim() || slug,
+            title: frontmatter.title?.trim() || slug,
+            excerpt: frontmatter.excerpt?.trim() || '',
+            publishedAt: frontmatter.publishedAt?.trim() || '',
+            content: body,
+          }
+        } catch {}
       }
-    })
-    .get('/:type/:slug', async ({ params, set }) => {
-      try {
-        const { type, slug } = params
-        if (type !== 'news' && type !== 'blog') {
-          set.status = 404
-          return { error: 'Not found' }
-        }
-        if (slug.includes('..') || slug.includes('/') || slug.includes('\\')) {
-          set.status = 400
-          return { error: 'Invalid slug' }
-        }
-        const result: Record<string, MdxArticle | null> = { en: null, ru: null }
-        const [enResult, ruResult] = await Promise.all([
-          readArticle(contentRoot, 'en', type, slug),
-          readArticle(contentRoot, 'ru', type, slug),
-        ])
-        result.en = enResult
-        result.ru = ruResult
-        set.status = 200
-        return { ok: true, ...result }
-      } catch {
-        set.status = 500
-        return { ok: false, error: 'Failed to get article' }
+      if (type === 'blog' && typeof req.query.lang === 'string') {
+        const lang = req.query.lang === 'ru' ? 'ru' : 'en'
+        return res.status(200).json({ ok: true, post: result[lang] })
       }
-    })
+      return res.status(200).json({ ok: true, ...result })
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: 'Failed to get article' })
+    }
+  })
+
+  return router
 }

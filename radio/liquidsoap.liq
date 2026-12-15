@@ -62,6 +62,15 @@ radio_src = playlist(local_playlist, mode = "normal", reload_mode = "watch", rel
 # silence so output.icecast always has an infallible source feeding it.
 radio = amplify(1.0, fallback(track_sensitive = false, [radio_src, blank()]))
 
+# ── loudness normalisation (EBU R128, -23 LUFS) ──
+# Dynamic gain control over the whole broadcast: quietly-mastered tracks get
+# pushed up (bounded by gain_max), loud ones are pulled down to the EBU
+# broadcast target every listener hears. lufs=true makes the intensity
+# measurement LUFS-based instead of RMS. track_sensitive keeps the gain
+# evaluation per-track, so a loud intro of the next track can't duck the
+# rest of the airplay.
+radio = normalize(lufs = true, target = -23., radio)
+
 # ── output to icecast ──
 # Ogg Vorbis mount: the site's <audio> player consumes a native ogg stream
 # (hls.js is out of the radio path), and the "Artist - Title" tags come from

@@ -1,15 +1,15 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { DatabaseSync } from './sqlite.js'
+import { DatabaseSync } from 'node:sqlite'
 import { runmigration } from './migration.js'
 
 function defaultDbPath(rootDir: string) {
   return path.join(rootDir, 'server', 'generated', 'app.db')
 }
 
-export async function openAppDb({ rootDir }: { rootDir: string }) {
+export function openAppDb({ rootDir }: { rootDir: string }) {
   const dbPath = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : defaultDbPath(rootDir)
-  await mkdir(path.dirname(dbPath), { recursive: true })
+  mkdirSync(path.dirname(dbPath), { recursive: true })
 
   const db = new DatabaseSync(dbPath)
   db.exec('PRAGMA journal_mode = WAL;')
@@ -18,7 +18,7 @@ export async function openAppDb({ rootDir }: { rootDir: string }) {
   db.exec('PRAGMA busy_timeout = 5000;')
 
   migrate(db)
-  await runmigration(db).catch((err) => console.error('migration failed', err))
+  runmigration(db).catch((err) => console.error('migration failed', err))
   return { db, dbPath }
 }
 
@@ -212,8 +212,6 @@ function migrate(db: DatabaseSync) {
       stream_url TEXT NOT NULL DEFAULT '',
       preview_url TEXT,
       source_url TEXT,
-      track_loudness REAL,
-      album_loudness REAL,
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS tracks_artist_id_idx ON tracks(artist_id);
@@ -297,21 +295,6 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS support_tickets_user_id_idx ON support_tickets(user_id);
     CREATE INDEX IF NOT EXISTS support_tickets_status_idx ON support_tickets(status);
-  `)
 
-  // Blog comments
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS comments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      post_slug TEXT NOT NULL,
-      author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,
-      content TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'deleted')),
-      created_at INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS comments_post_slug_idx ON comments(post_slug, status);
-    CREATE INDEX IF NOT EXISTS comments_author_id_idx ON comments(author_id);
-    CREATE INDEX IF NOT EXISTS comments_parent_id_idx ON comments(parent_id);
   `)
 }

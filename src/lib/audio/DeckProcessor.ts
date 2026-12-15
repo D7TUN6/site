@@ -11,6 +11,7 @@ export class DeckProcessor {
   private _tapeChewTimer: ReturnType<typeof setInterval> | null = null
   private _tapeChewActive = false
 
+  deckInputSum!: GainNode
   deckInputGain!: GainNode
   deckOutputGain!: GainNode
   deckOutGate!: GainNode
@@ -46,6 +47,9 @@ export class DeckProcessor {
   private createNodes(): void {
     const ctx = this.ctx
     const safe = createSafeParams(ctx.sampleRate)
+
+    this.deckInputSum = ctx.createGain()
+    this.deckInputSum.gain.value = 1
 
     this.deckInputGain = ctx.createGain()
     this.deckInputGain.gain.value = 0.7
@@ -137,7 +141,7 @@ export class DeckProcessor {
     this.deckDolbyRectifier = ctx.createWaveShaper()
     const rectCurve = new Float32Array(256) as Float32Array<ArrayBuffer>
     for (let i = 0; i < 256; i++) {
-      rectCurve[i] = Math.abs((i / 127.5) - 1)
+      rectCurve[i] = Math.abs(i / 127.5 - 1)
     }
     this.deckDolbyRectifier.curve = rectCurve
     this.deckDolbyEnvelopeLpf = ctx.createBiquadFilter()
@@ -161,7 +165,9 @@ export class DeckProcessor {
     this.dspOutput = ctx.createGain()
     this.dspOutput.gain.value = 1
     this.deckOutGate.connect(this.dspOutput)
-    // deckBypass is connected via connect()
+    this.deckInputSum.connect(this.deckInputGain)
+    this.deckInputSum.connect(this.deckBypass)
+    this.deckBypass.connect(this.dspOutput)
 
     const now = ctx.currentTime
     this.deckWowLfo.start(now)
@@ -172,10 +178,16 @@ export class DeckProcessor {
     this.startChewTimer()
   }
 
+  get inputNode(): AudioNode {
+    return this.deckInputSum
+  }
+
+  get outputNode(): AudioNode {
+    return this.dspOutput
+  }
+
   connect(prev: AudioNode): AudioNode {
-    prev.connect(this.deckInputGain)
-    prev.connect(this.deckBypass)
-    this.deckBypass.connect(this.dspOutput)
+    prev.connect(this.deckInputSum)
     return this.dspOutput
   }
 
@@ -264,10 +276,13 @@ export class DeckProcessor {
         this._tapeChewActive = true
         const chewFreq = 2000 + Math.random() * 6000
         this.deckTapeChewLowpass.frequency.value = clampFreq(chewFreq)
-        setTimeout(() => {
-          this.deckTapeChewLowpass.frequency.value = this.ctx.sampleRate / 2 - 1
-          this._tapeChewActive = false
-        }, 100 + Math.random() * 200)
+        setTimeout(
+          () => {
+            this.deckTapeChewLowpass.frequency.value = this.ctx.sampleRate / 2 - 1
+            this._tapeChewActive = false
+          },
+          100 + Math.random() * 200,
+        )
       }
     }, 3000)
   }
@@ -314,6 +329,7 @@ export class DeckProcessor {
   resetRefs(): void {
     this.stopNodes()
     this.stopChewTimer()
+    this.deckInputSum = null!
     this.deckInputGain = null!
     this.deckOutputGain = null!
     this.deckOutGate = null!
@@ -344,16 +360,32 @@ export class DeckProcessor {
 
   collectNodes(target: Set<object>): void {
     const nodes: (AudioNode | null)[] = [
-      this.deckInputGain, this.deckOutputGain, this.deckOutGate, this.deckBypass,
-      this.deckNakamichiShaper, this.deckHeadBump,
-      this.deckDolbyShelving, this.deckEqHighpass, this.deckEqLowpass,
-      this.deckTapeChewLowpass, this.deckWowDelay, this.deckAzimuthDelayR,
-      this.deckWowLfo, this.deckWowGain,
-      this.deckFlutterLfo, this.deckFlutterGain,
-      this.deckMotorWhine, this.deckMotorWhineFilter, this.deckMotorWhineGain,
-      this.deckAzimuthLfo, this.deckAzimuthGain,
-      this.deckDolbySidechainHpf, this.deckDolbyRectifier,
-      this.deckDolbyEnvelopeLpf, this.deckDolbyModGain,
+      this.deckInputSum,
+      this.deckInputGain,
+      this.deckOutputGain,
+      this.deckOutGate,
+      this.deckBypass,
+      this.deckNakamichiShaper,
+      this.deckHeadBump,
+      this.deckDolbyShelving,
+      this.deckEqHighpass,
+      this.deckEqLowpass,
+      this.deckTapeChewLowpass,
+      this.deckWowDelay,
+      this.deckAzimuthDelayR,
+      this.deckWowLfo,
+      this.deckWowGain,
+      this.deckFlutterLfo,
+      this.deckFlutterGain,
+      this.deckMotorWhine,
+      this.deckMotorWhineFilter,
+      this.deckMotorWhineGain,
+      this.deckAzimuthLfo,
+      this.deckAzimuthGain,
+      this.deckDolbySidechainHpf,
+      this.deckDolbyRectifier,
+      this.deckDolbyEnvelopeLpf,
+      this.deckDolbyModGain,
       this.dspOutput,
     ]
     for (const n of nodes) {
@@ -362,4 +394,7 @@ export class DeckProcessor {
   }
 }
 
-registerPlugin('deck', DeckProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin)
+registerPlugin(
+  'deck',
+  DeckProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+)

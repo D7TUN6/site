@@ -1,7 +1,11 @@
-
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'bun:test'
-import { readPreferredLanguage, resolvePreferredLanguage, persistPreferredLanguage, PREFERRED_LANGUAGE_STORAGE_KEY } from '@/lib/languagePreference'
+import {
+  readPreferredLanguage,
+  resolvePreferredLanguage,
+  persistPreferredLanguage,
+  PREFERRED_LANGUAGE_STORAGE_KEY,
+} from '@/lib/languagePreference'
 
 beforeEach(() => {
   if (typeof window !== 'undefined') {

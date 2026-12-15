@@ -7,9 +7,11 @@ import { cssUrl } from '@/lib/media'
 import { formatShopMoney } from '@/lib/ruble'
 import { UiSelect, type UiSelectOption } from '@/components/ui-select'
 import { ArtistFilterSwitcher } from '@/components/artist-filter-switcher'
+import { ShopCover, ShopGalleryImage, ShopPlaceholder } from '@/components/shop-placeholder'
 import type { Lang } from '@/types/content'
 import type { UiCopy } from '@/lib/uiText'
 
+import { EmptyState } from '@/components/ui'
 function formatCount(count: number): string {
   return String(Math.max(0, Math.floor(count)))
 }
@@ -29,7 +31,7 @@ export function ShopPage(props: {
   let searchRef: HTMLInputElement | undefined
 
   const shopCategories = createMemo(() =>
-    Array.from(new Set(shopProducts.map((p) => p.category).filter(Boolean))).sort((a, b) => a.localeCompare(b))
+    Array.from(new Set(shopProducts.map((p) => p.category).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
   )
 
   const shopCategoryOptions = createMemo<UiSelectOption[]>(() => [
@@ -43,7 +45,9 @@ export function ShopPage(props: {
     const artist = shopArtistSlug()
     return shopProducts.filter((p) => {
       if (category !== 'all' && p.category !== category) return false
-      if (artist && p.artistSlug !== artist) return false
+      // Older manifests had no artistSlug; treat those products as D7TUN6 so an
+      // artist filter can never blank the shop.
+      if (artist && (p.artistSlug || 'd7tun6') !== artist) return false
       if (!q) return true
       return `${p.title} ${p.category}`.toLowerCase().includes(q)
     })
@@ -52,14 +56,10 @@ export function ShopPage(props: {
   const searchSuggestions = createMemo(() => {
     const q = shopSearch().trim().toLowerCase()
     if (!q || q.length < 2) return []
-    return shopProducts.filter((p) =>
-      `${p.title} ${p.category}`.toLowerCase().includes(q)
-    ).slice(0, 8)
+    return shopProducts.filter((p) => `${p.title} ${p.category}`.toLowerCase().includes(q)).slice(0, 8)
   })
 
-  const showSuggestions = createMemo(() =>
-    searchFocused() && searchSuggestions().length > 0
-  )
+  const showSuggestions = createMemo(() => searchFocused() && searchSuggestions().length > 0)
 
   const shopIntroHtml = createMemo(() => {
     const src = getPageMarkdown(props.lang, 'shop').replace(/^# .*\r?\n+/, '')
@@ -95,11 +95,16 @@ export function ShopPage(props: {
                   <button
                     type="button"
                     class="shop-autocomplete-item"
-                    onMouseDown={(e) => { e.preventDefault(); handleSuggestionClick(suggestion.slug) }}
+                    onMouseDown={(e) => {
+                      e.preventDefault()
+                      handleSuggestionClick(suggestion.slug)
+                    }}
                   >
                     <span class="shop-autocomplete-title">{suggestion.title}</span>
                     <span class="shop-autocomplete-meta">
-                      <Show when={suggestion.category}><span class="shop-badge">{suggestion.category}</span></Show>
+                      <Show when={suggestion.category}>
+                        <span class="shop-badge">{suggestion.category}</span>
+                      </Show>
                       <span class="shop-autocomplete-price">{formatShopMoney(suggestion.price, props.lang)}</span>
                     </span>
                   </button>
@@ -123,36 +128,59 @@ export function ShopPage(props: {
         <For each={filteredShopProducts()}>
           {(product) => (
             <div class="shop-card">
-              <a class="shop-card-link" href={`/${props.lang}/shop/${product.slug}`} onClick={(e) => props.navigate(`/${props.lang}/shop/${product.slug}`, e)}>
+              <a
+                class="shop-card-link"
+                href={`/${props.lang}/shop/${product.slug}`}
+                onClick={(e) => props.navigate(`/${props.lang}/shop/${product.slug}`, e)}
+              >
                 <div class="shop-cover-wrap">
-                  <Show when={product.coverPreviewUrl || product.coverUrl} fallback={<div class="shop-cover shop-cover-empty" />}>
-                    <div class="progressive-cover shop-cover" style={{ 'background-image': cssUrl(product.coverPreviewUrl || product.coverUrl) }}>
-                      <img class="shop-cover-img" src={product.coverUrl || product.coverPreviewUrl || ''} alt={product.title} loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add('loaded')} />
-                    </div>
-                  </Show>
+                  <ShopCover product={product} alt={product.title} />
                   <Show when={product.status !== 'available'}>
                     <span class={`shop-status-badge shop-status-${product.status} shop-card-status`}>
-                      {product.status === 'sold_out' ? (props.lang === 'ru' ? 'распродано' : 'sold out') : (props.lang === 'ru' ? 'скоро' : 'coming soon')}
+                      {product.status === 'sold_out'
+                        ? props.lang === 'ru'
+                          ? 'распродано'
+                          : 'sold out'
+                        : props.lang === 'ru'
+                          ? 'скоро'
+                          : 'coming soon'}
                     </span>
                   </Show>
                 </div>
                 <div class="shop-card-meta">
-                  <span class="shop-title"><span>{product.title}</span></span>
+                  <span class="shop-title">
+                    <span>{product.title}</span>
+                  </span>
                   <div class="shop-card-badges">
-                    <Show when={product.category}><span class="shop-badge">{product.category}</span></Show>
+                    <Show when={product.category}>
+                      <span class="shop-badge">{product.category}</span>
+                    </Show>
                   </div>
                   <span class="shop-price">{formatShopMoney(product.price, props.lang)}</span>
                 </div>
               </a>
-              <button type="button" class="shop-btn" disabled={product.status !== 'available'} onClick={() => props.incrementCart(product.slug, 1)}>
-                {product.status === 'available' ? props.copy.shopAddToCart : (product.status === 'sold_out' ? (props.lang === 'ru' ? 'распродано' : 'sold out') : (props.lang === 'ru' ? 'скоро' : 'coming soon'))}
+              <button
+                type="button"
+                class="shop-btn"
+                disabled={product.status !== 'available'}
+                onClick={() => props.incrementCart(product.slug, 1)}
+              >
+                {product.status === 'available'
+                  ? props.copy.shopAddToCart
+                  : product.status === 'sold_out'
+                    ? props.lang === 'ru'
+                      ? 'распродано'
+                      : 'sold out'
+                    : props.lang === 'ru'
+                      ? 'скоро'
+                      : 'coming soon'}
               </button>
             </div>
           )}
         </For>
       </div>
       <Show when={filteredShopProducts().length === 0}>
-        <p class="shop-empty">{props.copy.shopEmpty}</p>
+        <EmptyState message={props.copy.shopEmpty} />
       </Show>
     </>
   )
@@ -216,7 +244,13 @@ export function ShopProductPage(props: {
     <Show when={shopProduct()}>
       {(item) => (
         <>
-          <a class="content-link-plain" href={`/${props.lang}/shop`} onClick={(e) => props.navigate(`/${props.lang}/shop`, e)}>{props.copy.shopBack}</a>
+          <a
+            class="content-link-plain"
+            href={`/${props.lang}/shop`}
+            onClick={(e) => props.navigate(`/${props.lang}/shop`, e)}
+          >
+            {props.copy.shopBack}
+          </a>
           <section class="shop-product" aria-label={props.lang === 'ru' ? 'Товар' : 'Product'}>
             <section class="shop-gallery" aria-label={props.lang === 'ru' ? 'Галерея' : 'Gallery'}>
               <div
@@ -224,43 +258,73 @@ export function ShopProductPage(props: {
                 role="button"
                 tabIndex={0}
                 onClick={() => openProductLightbox(galleryIndex())}
-                onKeyDown={(e) => { if (e.key === 'Enter') openProductLightbox(galleryIndex()) }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') openProductLightbox(galleryIndex())
+                }}
               >
-                <Show when={shopProductImages().length > 0} fallback={<div class="shop-gallery-img shop-gallery-empty" />}>
-                  <div class="progressive-cover shop-gallery-img" style={{ 'background-image': cssUrl(shopProductImages()[galleryIndex()]) }}>
-                    <img class="shop-gallery-img-inner" src={shopProductImages()[galleryIndex()]} alt={item().title} loading="eager" decoding="async" onLoad={(e) => e.currentTarget.classList.add('loaded')} />
-                  </div>
+                <Show
+                  when={shopProductImages().length > 0}
+                  fallback={<ShopPlaceholder class="shop-gallery-img shop-gallery-empty" />}
+                >
+                  <ShopGalleryImage
+                    src={shopProductImages()[galleryIndex()]}
+                    alt={item().title}
+                  />
                 </Show>
                 <Show when={item().status !== 'available'}>
-                  <span class={`shop-status-badge shop-status-${item().status} shop-gallery-status`}>{shopProductStatusLabel()}</span>
+                  <span class={`shop-status-badge shop-status-${item().status} shop-gallery-status`}>
+                    {shopProductStatusLabel()}
+                  </span>
                 </Show>
                 <Show when={shopProductImages().length > 1}>
-                  <span class="shop-gallery-zoom" aria-hidden="true">⤢</span>
+                  <span class="shop-gallery-zoom" aria-hidden="true">
+                    ⤢
+                  </span>
                 </Show>
               </div>
               <Show when={shopProductImages().length > 1}>
                 <div class="shop-gallery-thumbs">
                   <For each={shopProductImages()}>
                     {(img, index) => (
-                      <button type="button" class={`shop-gallery-thumb-btn ${index() === galleryIndex() ? 'is-active' : ''}`} aria-label={`${item().title} ${index() + 1}`} onClick={() => setGalleryIndex(index())}>
+                      <button
+                        type="button"
+                        class={`shop-gallery-thumb-btn ${index() === galleryIndex() ? 'is-active' : ''}`}
+                        aria-label={`${item().title} ${index() + 1}`}
+                        onClick={() => setGalleryIndex(index())}
+                      >
                         <div class="progressive-cover shop-gallery-thumb" style={{ 'background-image': cssUrl(img) }}>
-                          <img class="shop-gallery-thumb-inner" src={img} alt={`${item().title} ${index() + 1}`} loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add('loaded')} />
+                          <img
+                            class="shop-gallery-thumb-inner"
+                            src={img}
+                            alt={`${item().title} ${index() + 1}`}
+                            loading="lazy"
+                            decoding="async"
+                            onLoad={(e) => e.currentTarget.classList.add('loaded')}
+                          />
                         </div>
                       </button>
                     )}
                   </For>
                 </div>
                 <div class="shop-gallery-nav">
-                  <button type="button" class="shop-gallery-arrow" aria-label="prev" onClick={() => moveGallery(-1)}>‹</button>
-                  <span class="shop-gallery-counter">{galleryIndex() + 1} / {shopProductImages().length}</span>
-                  <button type="button" class="shop-gallery-arrow" aria-label="next" onClick={() => moveGallery(1)}>›</button>
+                  <button type="button" class="shop-gallery-arrow" aria-label="prev" onClick={() => moveGallery(-1)}>
+                    ‹
+                  </button>
+                  <span class="shop-gallery-counter">
+                    {galleryIndex() + 1} / {shopProductImages().length}
+                  </span>
+                  <button type="button" class="shop-gallery-arrow" aria-label="next" onClick={() => moveGallery(1)}>
+                    ›
+                  </button>
                 </div>
               </Show>
             </section>
             <section class="shop-product-main">
               <h1 class="shop-product-title">{item().title}</h1>
               <div class="shop-product-meta">
-                <Show when={item().category}><span class="shop-badge">{item().category}</span></Show>
+                <Show when={item().category}>
+                  <span class="shop-badge">{item().category}</span>
+                </Show>
                 <Show when={item().status !== 'available'}>
                   <span class={`shop-status-badge shop-status-${item().status}`}>{shopProductStatusLabel()}</span>
                 </Show>
@@ -274,18 +338,48 @@ export function ShopProductPage(props: {
               <div class="shop-product-actions">
                 <Show
                   when={item().status === 'available'}
-                  fallback={<button type="button" class="shop-btn" disabled>{shopProductStatusLabel()}</button>}
+                  fallback={
+                    <button type="button" class="shop-btn" disabled>
+                      {shopProductStatusLabel()}
+                    </button>
+                  }
                 >
                   <div class="qty-stepper" role="group" aria-label={props.lang === 'ru' ? 'количество' : 'quantity'}>
-                    <button type="button" class="qty-btn" aria-label={props.lang === 'ru' ? 'уменьшить' : 'decrease'} onClick={() => setProductQuantity(productQty() - 1)} disabled={productQty() <= 1}>−</button>
-                    <input class="qty-input" inputMode="numeric" aria-label={props.lang === 'ru' ? 'количество' : 'quantity'} value={productQty()} onInput={(e) => setProductQuantity(Number(e.currentTarget.value))} />
-                    <button type="button" class="qty-btn" aria-label={props.lang === 'ru' ? 'увеличить' : 'increase'} onClick={() => setProductQuantity(productQty() + 1)} disabled={item().quantity > 0 && productQty() >= item().quantity}>+</button>
+                    <button
+                      type="button"
+                      class="qty-btn"
+                      aria-label={props.lang === 'ru' ? 'уменьшить' : 'decrease'}
+                      onClick={() => setProductQuantity(productQty() - 1)}
+                      disabled={productQty() <= 1}
+                    >
+                      −
+                    </button>
+                    <input
+                      class="qty-input"
+                      inputMode="numeric"
+                      aria-label={props.lang === 'ru' ? 'количество' : 'quantity'}
+                      value={productQty()}
+                      onInput={(e) => setProductQuantity(Number(e.currentTarget.value))}
+                    />
+                    <button
+                      type="button"
+                      class="qty-btn"
+                      aria-label={props.lang === 'ru' ? 'увеличить' : 'increase'}
+                      onClick={() => setProductQuantity(productQty() + 1)}
+                      disabled={item().quantity > 0 && productQty() >= item().quantity}
+                    >
+                      +
+                    </button>
                   </div>
                   <button type="button" class="shop-btn" onClick={() => props.incrementCart(item().slug, productQty())}>
                     {props.copy.shopAddToCart}
                   </button>
                 </Show>
-                <a class="shop-btn shop-btn-secondary" href={`/${props.lang}/cart`} onClick={(e) => props.navigate(`/${props.lang}/cart`, e)}>
+                <a
+                  class="shop-btn shop-btn-secondary"
+                  href={`/${props.lang}/cart`}
+                  onClick={(e) => props.navigate(`/${props.lang}/cart`, e)}
+                >
                   {`${props.copy.shopToCart} (${formatCount(props.cartTotalItems())})`}
                 </a>
               </div>
@@ -298,12 +392,16 @@ export function ShopProductPage(props: {
           <Show when={lightboxOpen() && shopProductImages().length > 0}>
             <Portal>
               <div
-                ref={(el) => { el?.focus() }}
+                ref={(el) => {
+                  el?.focus()
+                }}
                 class="shop-lightbox"
                 role="dialog"
                 aria-modal="true"
                 tabIndex={-1}
-                onClick={(e) => { if (e.currentTarget === e.target) setLightboxOpen(false) }}
+                onClick={(e) => {
+                  if (e.currentTarget === e.target) setLightboxOpen(false)
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowLeft') moveLightbox(-1)
                   if (e.key === 'ArrowRight') moveLightbox(1)
@@ -311,22 +409,76 @@ export function ShopProductPage(props: {
                 }}
               >
                 <button type="button" class="overlay-close" aria-label="close" onClick={() => setLightboxOpen(false)}>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
                 </button>
                 <Show when={shopProductImages().length > 1}>
-                  <button type="button" class="shop-lightbox-arrow shop-lightbox-prev" aria-label="prev" onClick={() => moveLightbox(-1)}>
-                    <svg class="shop-lightbox-arrow-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                  <button
+                    type="button"
+                    class="shop-lightbox-arrow shop-lightbox-prev"
+                    aria-label="prev"
+                    onClick={() => moveLightbox(-1)}
+                  >
+                    <svg
+                      class="shop-lightbox-arrow-svg"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="square"
+                      stroke-linejoin="miter"
+                      aria-hidden="true"
+                    >
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
                   </button>
                 </Show>
                 <Show when={!coverLoaded()}>
                   <div class="overlay-loading" />
                 </Show>
-                <img class="shop-lightbox-img" src={shopProductImages()[lightboxIndex()]} alt={item().title} onLoad={() => setCoverLoaded(true)} />
+                <img
+                  class="shop-lightbox-img"
+                  src={shopProductImages()[lightboxIndex()]}
+                  alt={item().title}
+                  onLoad={() => setCoverLoaded(true)}
+                />
                 <Show when={shopProductImages().length > 1}>
-                  <button type="button" class="shop-lightbox-arrow shop-lightbox-next" aria-label="next" onClick={() => moveLightbox(1)}>
-                    <svg class="shop-lightbox-arrow-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                  <button
+                    type="button"
+                    class="shop-lightbox-arrow shop-lightbox-next"
+                    aria-label="next"
+                    onClick={() => moveLightbox(1)}
+                  >
+                    <svg
+                      class="shop-lightbox-arrow-svg"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="square"
+                      stroke-linejoin="miter"
+                      aria-hidden="true"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
                   </button>
-                  <div class="shop-lightbox-counter">{lightboxIndex() + 1} / {shopProductImages().length}</div>
+                  <div class="shop-lightbox-counter">
+                    {lightboxIndex() + 1} / {shopProductImages().length}
+                  </div>
                 </Show>
               </div>
             </Portal>

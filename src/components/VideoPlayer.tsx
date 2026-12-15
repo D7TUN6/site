@@ -2,7 +2,14 @@ import { For, createEffect, createSignal, onCleanup } from 'solid-js'
 import type Hls from 'hls.js'
 import { getHls } from '@/lib/hls-full-loader.js'
 import { VideoControls } from '@/components/VideoControls.js'
-import { isFullscreen, requestFullscreen, exitFullscreen, videoElementFullscreen, type WebkitDocument, type WebkitElement } from '@/lib/fullscreen'
+import {
+  isFullscreen,
+  requestFullscreen,
+  exitFullscreen,
+  videoElementFullscreen,
+  type WebkitDocument,
+  type WebkitElement,
+} from '@/lib/fullscreen'
 
 export function CustomVideoPlayer(props: {
   sources: Array<{ url: string; type: string; resolution?: string }>
@@ -14,8 +21,21 @@ export function CustomVideoPlayer(props: {
   let hlsInstance: Hls | null = null
   const VOLUME_KEY = 'video-volume'
   const MUTED_KEY = 'video-muted'
-  function loadVolume() { try { const v = parseFloat(localStorage.getItem(VOLUME_KEY) || ''); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1 } catch { return 1 } }
-  function loadMuted() { try { return localStorage.getItem(MUTED_KEY) === 'true' } catch { return false } }
+  function loadVolume() {
+    try {
+      const v = parseFloat(localStorage.getItem(VOLUME_KEY) || '')
+      return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1
+    } catch {
+      return 1
+    }
+  }
+  function loadMuted() {
+    try {
+      return localStorage.getItem(MUTED_KEY) === 'true'
+    } catch {
+      return false
+    }
+  }
   const [playing, setPlaying] = createSignal(false)
   const [currentTime, setCurrentTime] = createSignal(0)
   const [duration, setDuration] = createSignal(0)
@@ -51,53 +71,102 @@ export function CustomVideoPlayer(props: {
     setHlsLevels([])
     setCurrentLevel(-1)
     setQualityOpen(false)
-    const hlsSources = props.sources.filter((s) => s.type === 'application/vnd.apple.mpegurl' || s.type === 'application/x-mpegurl')
-    const mp4Sources = props.sources.filter((s) => s.type !== 'application/vnd.apple.mpegurl' && s.type !== 'application/x-mpegurl')
+    const hlsSources = props.sources.filter(
+      (s) => s.type === 'application/vnd.apple.mpegurl' || s.type === 'application/x-mpegurl',
+    )
+    const mp4Sources = props.sources.filter(
+      (s) => s.type !== 'application/vnd.apple.mpegurl' && s.type !== 'application/x-mpegurl',
+    )
     // Reset previous
-    if (hlsInstance) { try { hlsInstance.destroy() } catch {} ; hlsInstance = null }
+    if (hlsInstance) {
+      try {
+        hlsInstance.destroy()
+      } catch {}
+      hlsInstance = null
+    }
     if (videoRef) {
-      try { videoRef.removeAttribute('src'); videoRef.load() } catch {}
+      try {
+        videoRef.removeAttribute('src')
+        videoRef.load()
+      } catch {}
     }
     if (hlsSources.length > 0) {
       const hlsUrl = hlsSources[0].url
       // Check native HLS first (Safari / iOS WebKit)
       const canNative = (() => {
-        try { return !!videoRef.canPlayType('application/vnd.apple.mpegurl') || !!videoRef.canPlayType('application/x-mpegURL') } catch { return false }
+        try {
+          return (
+            !!videoRef.canPlayType('application/vnd.apple.mpegurl') || !!videoRef.canPlayType('application/x-mpegURL')
+          )
+        } catch {
+          return false
+        }
       })()
-      getHls().then((Hls) => {
-        if (!videoRef) return
-        if (Hls.isSupported()) {
-          hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: false })
-          hlsInstance.loadSource(hlsUrl)
-          hlsInstance.attachMedia(videoRef)
-          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (!hlsInstance) return
-            const levels = hlsInstance.levels.map((l, i) => ({
-              index: i,
-              label: `${l.height}p`
-            })).filter((l) => !l.label.startsWith('0'))
-            setHlsLevels(levels)
-          })
-          hlsInstance.on(Hls.Events.ERROR, (_evt, data) => {
-            if (data?.fatal && canNative) {
-              try { hlsInstance?.destroy(); hlsInstance = null } catch {}
-              try { videoRef.src = hlsUrl; videoRef.load() } catch {}
-            }
-          })
-        } else if (canNative || mp4Sources.length === 0) {
-          // Native HLS (iPhone 6s Safari iOS 15) – use direct src, keep <source> fallback
+      getHls()
+        .then((hls) => {
+          if (!videoRef) return
+          if (hls.isSupported()) {
+            hlsInstance = new hls({ enableWorker: true, lowLatencyMode: false })
+            hlsInstance.loadSource(hlsUrl)
+            hlsInstance.attachMedia(videoRef)
+            hlsInstance.on(hls.Events.MANIFEST_PARSED, () => {
+              if (!hlsInstance) return
+              const levels = hlsInstance.levels
+                .map((l, i) => ({
+                  index: i,
+                  label: `${l.height}p`,
+                }))
+                .filter((l) => !l.label.startsWith('0'))
+              setHlsLevels(levels)
+            })
+            hlsInstance.on(hls.Events.ERROR, (_evt, data) => {
+              if (data?.fatal && canNative) {
+                try {
+                  hlsInstance?.destroy()
+                  hlsInstance = null
+                } catch {}
+                try {
+                  videoRef.src = hlsUrl
+                  videoRef.load()
+                } catch {}
+              }
+            })
+          } else if (canNative || mp4Sources.length === 0) {
+            // Native HLS (iPhone 6s Safari iOS 15) – use direct src, keep <source> fallback
+            try {
+              videoRef.src = hlsUrl
+              videoRef.load()
+            } catch {}
+          }
+        })
+        .catch(() => {
+          if (canNative) {
+            try {
+              videoRef.src = hlsUrl
+              videoRef.load()
+            } catch {}
+          }
+        })
+      onCleanup(() => {
+        if (hlsInstance) {
           try {
-            videoRef.src = hlsUrl
+            hlsInstance.destroy()
+          } catch {}
+          hlsInstance = null
+        }
+        if (videoRef) {
+          try {
+            videoRef.pause()
+            videoRef.removeAttribute('src')
             videoRef.load()
           } catch {}
         }
-      }).catch(() => {
-        if (canNative) { try { videoRef.src = hlsUrl; videoRef.load() } catch {} }
       })
-      onCleanup(() => { if (hlsInstance) { try { hlsInstance.destroy() } catch {} ; hlsInstance = null } })
     } else if (mp4Sources.length > 0) {
       // no HLS, let <source> tags handle mp4
-      try { videoRef.load() } catch {}
+      try {
+        videoRef.load()
+      } catch {}
     }
   })
 
@@ -109,7 +178,17 @@ export function CustomVideoPlayer(props: {
 
   onCleanup(() => {
     if (controlsTimer) clearTimeout(controlsTimer)
-    if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null }
+    if (hlsInstance) {
+      hlsInstance.destroy()
+      hlsInstance = null
+    }
+    if (videoRef) {
+      try {
+        videoRef.pause()
+        videoRef.removeAttribute('src')
+        videoRef.load()
+      } catch {}
+    }
   })
 
   function onPlayPause() {
@@ -118,8 +197,12 @@ export function CustomVideoPlayer(props: {
     else videoRef.pause()
   }
 
-  function onVideoPlay() { setPlaying(true) }
-  function onVideoPause() { setPlaying(false) }
+  function onVideoPlay() {
+    setPlaying(true)
+  }
+  function onVideoPause() {
+    setPlaying(false)
+  }
   function onVideoTimeUpdate() {
     if (!videoRef) return
     setCurrentTime(videoRef.currentTime)
@@ -139,10 +222,15 @@ export function CustomVideoPlayer(props: {
     if (!videoRef) return
     const err = videoRef.error
     // Fallback to mp4 if HLS failed and mp4 exists
-    const mp4 = props.sources.find(s => s.type === 'video/mp4' || s.type === 'video/webm')
+    const mp4 = props.sources.find((s) => s.type === 'video/mp4' || s.type === 'video/webm')
     if (err && mp4 && videoRef.src !== mp4.url) {
       try {
-        if (hlsInstance) { try { hlsInstance.destroy() } catch {} ; hlsInstance = null }
+        if (hlsInstance) {
+          try {
+            hlsInstance.destroy()
+          } catch {}
+          hlsInstance = null
+        }
         videoRef.src = mp4.url
         videoRef.load()
         videoRef.play().catch(() => {})
@@ -153,11 +241,18 @@ export function CustomVideoPlayer(props: {
   function showControlsTemporarily() {
     setShowControls(true)
     if (controlsTimer) clearTimeout(controlsTimer)
-    controlsTimer = setTimeout(() => { if (playing()) setShowControls(false) }, 3000)
+    controlsTimer = setTimeout(() => {
+      if (playing()) setShowControls(false)
+    }, 3000)
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLButtonElement) return
+    if (
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement ||
+      e.target instanceof HTMLButtonElement
+    )
+      return
     switch (e.key) {
       case 'k':
       case 'K':
@@ -192,7 +287,9 @@ export function CustomVideoPlayer(props: {
         if (!videoRef) return
         videoRef.muted = !videoRef.muted
         setMuted(videoRef.muted)
-        try { localStorage.setItem(MUTED_KEY, String(videoRef.muted)) } catch {}
+        try {
+          localStorage.setItem(MUTED_KEY, String(videoRef.muted))
+        } catch {}
         break
       case 'ArrowLeft':
         e.preventDefault()
@@ -209,11 +306,15 @@ export function CustomVideoPlayer(props: {
         if (!videoRef) return
         videoRef.volume = Math.min(1, (videoRef.volume || 0) + 0.1)
         setVolume(videoRef.volume)
-        try { localStorage.setItem(VOLUME_KEY, String(videoRef.volume)) } catch {}
+        try {
+          localStorage.setItem(VOLUME_KEY, String(videoRef.volume))
+        } catch {}
         if (videoRef.volume > 0 && videoRef.muted) {
           videoRef.muted = false
           setMuted(false)
-          try { localStorage.setItem(MUTED_KEY, 'false') } catch {}
+          try {
+            localStorage.setItem(MUTED_KEY, 'false')
+          } catch {}
         }
         break
       case 'ArrowDown':
@@ -221,7 +322,9 @@ export function CustomVideoPlayer(props: {
         if (!videoRef) return
         videoRef.volume = Math.max(0, (videoRef.volume || 0) - 0.1)
         setVolume(videoRef.volume)
-        try { localStorage.setItem(VOLUME_KEY, String(videoRef.volume)) } catch {}
+        try {
+          localStorage.setItem(VOLUME_KEY, String(videoRef.volume))
+        } catch {}
         break
     }
   }
@@ -265,7 +368,9 @@ export function CustomVideoPlayer(props: {
       tabIndex={0}
       onMouseMove={showControlsTemporarily}
       onMouseEnter={() => setShowControls(true)}
-      onMouseLeave={() => { if (playing()) setShowControls(false) }}
+      onMouseLeave={() => {
+        if (playing()) setShowControls(false)
+      }}
       onTouchStart={showControlsFromInteraction}
       onTouchMove={showControlsTemporarily}
       onClick={handleContainerClick}
@@ -292,11 +397,13 @@ export function CustomVideoPlayer(props: {
         onCanPlay={onVideoLoadedMeta}
         onError={onVideoError}
         onClick={onPlayPause}
-        onTouchEnd={(e) => { e.preventDefault(); showControlsFromInteraction(); onPlayPause() }}
+        onTouchEnd={(e) => {
+          e.preventDefault()
+          showControlsFromInteraction()
+          onPlayPause()
+        }}
       >
-        <For each={props.sources}>
-          {(src) => <source src={src.url} type={src.type} />}
-        </For>
+        <For each={props.sources}>{(src) => <source src={src.url} type={src.type} />}</For>
       </video>
 
       <VideoControls

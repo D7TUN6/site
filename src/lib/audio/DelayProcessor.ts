@@ -86,7 +86,7 @@ export class DelayProcessor {
     this.chorusDelayR = ctx.createDelay(0.1)
     this.chorusDelayC = ctx.createDelay(0.1)
     this.chorusDelayL.delayTime.value = 0.015
-    this.chorusDelayR.delayTime.value = 0.020
+    this.chorusDelayR.delayTime.value = 0.02
     this.chorusDelayC.delayTime.value = 0.025
     this.chorusInput.connect(this.chorusDelayL)
     this.chorusInput.connect(this.chorusDelayR)
@@ -299,18 +299,37 @@ export class DelayProcessor {
 
   collectNodes(target: Set<object>): void {
     const nodes: (AudioNode | null)[] = [
-      this.combInput, this.combBypass, this.combGate, this.combOutput,
-      this.combDelay, this.combFeedback,
-      this.chorusInput, this.chorusBypass, this.chorusOutput,
-      this.chorusDelayL, this.chorusDelayR, this.chorusDelayC,
-      this.chorusLfoL, this.chorusLfoR, this.chorusLfoC,
-      this.chorusLfoGainL, this.chorusLfoGainR, this.chorusLfoGainC,
-      this.chorusMixDry, this.chorusMixWet,
-      this.delayInput, this.delayBypass, this.delayOutput,
-      this.delayNode, this.delayFeedbackGain,
-      this.delayLowpass, this.delayHighpass,
-      this.delayMixDry, this.delayMixWet,
-      this.delayLfo, this.delayLfoGain,
+      this.combInput,
+      this.combBypass,
+      this.combGate,
+      this.combOutput,
+      this.combDelay,
+      this.combFeedback,
+      this.chorusInput,
+      this.chorusBypass,
+      this.chorusOutput,
+      this.chorusDelayL,
+      this.chorusDelayR,
+      this.chorusDelayC,
+      this.chorusLfoL,
+      this.chorusLfoR,
+      this.chorusLfoC,
+      this.chorusLfoGainL,
+      this.chorusLfoGainR,
+      this.chorusLfoGainC,
+      this.chorusMixDry,
+      this.chorusMixWet,
+      this.delayInput,
+      this.delayBypass,
+      this.delayOutput,
+      this.delayNode,
+      this.delayFeedbackGain,
+      this.delayLowpass,
+      this.delayHighpass,
+      this.delayMixDry,
+      this.delayMixWet,
+      this.delayLfo,
+      this.delayLfoGain,
     ]
     for (const n of nodes) {
       if (n) target.add(n)
@@ -318,4 +337,7 @@ export class DelayProcessor {
   }
 }
 
-registerPlugin('delay', DelayProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin)
+registerPlugin(
+  'delay',
+  DelayProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+)

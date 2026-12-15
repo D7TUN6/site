@@ -2,9 +2,8 @@ import { Show, createEffect, createSignal } from 'solid-js'
 import type { Lang } from '@/types/content'
 import { getAdminContentPage, updateAdminContentPage } from '@/lib/api/admin-content'
 
-
-function __l(lang: string, en: string, ru: string): string { return lang === 'ru' ? ru : en }
-
+import { localized } from '@/lib/localize'
+import { toErrorMessage } from '@/lib/async-state'
 export function AdminPageEditor(props: { lang: Lang; pageKey: string; pageLabel: string }) {
   const [enContent, setEnContent] = createSignal('')
   const [ruContent, setRuContent] = createSignal('')
@@ -20,12 +19,14 @@ export function AdminPageEditor(props: { lang: Lang; pageKey: string; pageLabel:
       setEnContent(data.en?.content || '')
       setRuContent(data.ru?.content || '')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load')
+      setError(toErrorMessage(err, 'Failed to load'))
     }
     setLoading(false)
   }
 
-  createEffect(() => { load() })
+  createEffect(() => {
+    load()
+  })
 
   const handleSave = async () => {
     setSaving(true)
@@ -33,7 +34,7 @@ export function AdminPageEditor(props: { lang: Lang; pageKey: string; pageLabel:
       await updateAdminContentPage(props.pageKey, { en: { content: enContent() }, ru: { content: ruContent() } })
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed')
+      setError(toErrorMessage(err, 'Save failed'))
     }
     setSaving(false)
   }
@@ -45,7 +46,9 @@ export function AdminPageEditor(props: { lang: Lang; pageKey: string; pageLabel:
           <div class="confirm-dialog" onClick={(e) => e.stopPropagation()}>
             <p class="confirm-text">{error()}</p>
             <div class="confirm-actions">
-              <button class="shop-btn" onClick={() => setError(null)}>{__l(props.lang, 'ok', 'ок')}</button>
+              <button class="shop-btn" onClick={() => setError(null)}>
+                {localized(props.lang, 'ok', 'ок')}
+              </button>
             </div>
           </div>
         </div>
@@ -54,29 +57,53 @@ export function AdminPageEditor(props: { lang: Lang; pageKey: string; pageLabel:
       <h3>{props.pageLabel}</h3>
 
       <Show when={loading()}>
-        <div class="release-download-spinner" style="margin:24px auto" />
+        <div class="release-download-spinner admin-spinner" />
       </Show>
 
       <Show when={!loading()}>
         <div class="auth-form">
-          <div class="auth-actions" style="margin-bottom:8px">
-            <button type="button" class={`shop-btn ${lang() === 'en' ? 'is-active' : 'shop-btn-secondary'}`} onClick={() => setLang('en')}>EN</button>
-            <button type="button" class={`shop-btn ${lang() === 'ru' ? 'is-active' : 'shop-btn-secondary'}`} onClick={() => setLang('ru')}>RU</button>
+          <div class="auth-actions admin-mb-8">
+            <button
+              type="button"
+              class={`shop-btn ${lang() === 'en' ? 'is-active' : 'shop-btn-secondary'}`}
+              onClick={() => setLang('en')}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              class={`shop-btn ${lang() === 'ru' ? 'is-active' : 'shop-btn-secondary'}`}
+              onClick={() => setLang('ru')}
+            >
+              RU
+            </button>
           </div>
           <Show when={lang() === 'en'}>
             <label class="form-field form-field-full">
-              <span class="form-label">EN {__l(props.lang, 'content (MDX)', 'содержание (MDX)')}</span>
-              <textarea class="form-textarea" rows="16" value={enContent()} onInput={(e) => setEnContent(e.currentTarget.value)} />
+              <span class="form-label">EN {localized(props.lang, 'content (MDX)', 'содержание (MDX)')}</span>
+              <textarea
+                class="form-textarea"
+                rows="16"
+                value={enContent()}
+                onInput={(e) => setEnContent(e.currentTarget.value)}
+              />
             </label>
           </Show>
           <Show when={lang() === 'ru'}>
             <label class="form-field form-field-full">
-              <span class="form-label">RU {__l(props.lang, 'content (MDX)', 'содержание (MDX)')}</span>
-              <textarea class="form-textarea" rows="16" value={ruContent()} onInput={(e) => setRuContent(e.currentTarget.value)} />
+              <span class="form-label">RU {localized(props.lang, 'content (MDX)', 'содержание (MDX)')}</span>
+              <textarea
+                class="form-textarea"
+                rows="16"
+                value={ruContent()}
+                onInput={(e) => setRuContent(e.currentTarget.value)}
+              />
             </label>
           </Show>
           <div class="auth-actions">
-            <button class="shop-btn" onClick={handleSave} disabled={saving()}>{saving() ? '...' : (__l(props.lang, 'save', 'сохранить'))}</button>
+            <button class="shop-btn" onClick={handleSave} disabled={saving()}>
+              {saving() ? '...' : localized(props.lang, 'save', 'сохранить')}
+            </button>
           </div>
         </div>
       </Show>
