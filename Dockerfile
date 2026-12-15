@@ -1,6 +1,6 @@
 FROM docker.io/oven/bun:1 AS bunbin
 
-FROM docker.io/library/node:24-trixie-slim AS build
+FROM docker.io/library/node:26-trixie-slim AS build
 COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 COPY package.json package-lock.json ./
