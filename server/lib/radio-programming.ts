@@ -375,6 +375,28 @@ async function renderBeds(root: string): Promise<void> {
   }
 }
 
+async function renderSilence(root: string): Promise<void> {
+  const out = path.join(root, JINGLE_DIR, 'silence.wav')
+  if (existsSync(out)) return
+  const sampleRate = 44100
+  const dataSize = sampleRate * 10 * 2
+  const buf = Buffer.alloc(44 + dataSize)
+  buf.write('RIFF', 0)
+  buf.writeUInt32LE(36 + dataSize, 4)
+  buf.write('WAVE', 8)
+  buf.write('fmt ', 12)
+  buf.writeUInt32LE(16, 16)
+  buf.writeUInt16LE(1, 20)
+  buf.writeUInt16LE(1, 22)
+  buf.writeUInt32LE(sampleRate, 24)
+  buf.writeUInt32LE(sampleRate * 2, 28)
+  buf.writeUInt16LE(2, 32)
+  buf.writeUInt16LE(16, 34)
+  buf.write('data', 36)
+  buf.writeUInt32LE(dataSize, 40)
+  await writeFile(out, buf)
+}
+
 async function needsRender(root: string, jingle: RadioJingle): Promise<boolean> {
   try {
     const info = await stat(path.join(root, JINGLE_DIR, jingle.fileName))
@@ -471,6 +493,12 @@ export async function ensureRadioAssets(root: string, db: DatabaseSync | null): 
     await renderBeds(root)
   } catch (err) {
     console.error('radio: failed to render night beds', err)
+  }
+
+  try {
+    await renderSilence(root)
+  } catch (err) {
+    console.error('radio: failed to render silence bed', err)
   }
 
   await makeRadioAssetsReadable(root)
