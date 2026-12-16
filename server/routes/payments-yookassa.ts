@@ -15,7 +15,8 @@ function verifyWebhookSignature(req: express.Request): boolean {
   const secretKey = getOptionalEnv('YOOKASSA_SECRET_KEY', '')
   if (!secretKey) return false
   const authHeader = req.headers['authorization'] || ''
-  const match = authHeader.match(/^Basic\s+(.+)$/i)
+  if (authHeader.length > 512) return false
+  const match = authHeader.match(/^Basic\s+(\S+)$/i)
   if (!match) return false
   const expected = Buffer.from(`:${secretKey}`).toString('base64')
   const actual = Buffer.from(match[1])

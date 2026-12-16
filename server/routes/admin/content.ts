@@ -61,7 +61,7 @@ function createArticleRouter(contentRoot: string, type: 'news' | 'blog') {
 
   router.get('/:slug', async (req, res) => {
     try {
-      const { slug } = req.params
+      const slug = path.basename(req.params.slug || '')
       const result: Record<string, { slug: string; title: string; excerpt: string; publishedAt: string; content: string } | null> = { en: null, ru: null }
       for (const lang of ['en', 'ru'] as const) {
         const filePath = path.join(contentRoot, lang, type, `${slug}.mdx`)
@@ -89,7 +89,7 @@ function createArticleRouter(contentRoot: string, type: 'news' | 'blog') {
         en?: { title: string; slug: string; excerpt?: string; publishedAt?: string; content?: string }
         ru?: { title: string; slug: string; excerpt?: string; publishedAt?: string; content?: string }
       }
-      const slug = en?.slug || ru?.slug
+      const slug = path.basename(en?.slug || ru?.slug || '')
       if (!slug) return res.status(400).json({ ok: false, error: 'Slug is required' })
       for (const [lang, data] of Object.entries({ en, ru }) as Array<[string, typeof en]>) {
         if (!data) continue
@@ -108,7 +108,7 @@ function createArticleRouter(contentRoot: string, type: 'news' | 'blog') {
 
   router.put('/:slug', async (req, res) => {
     try {
-      const { slug } = req.params
+      const slug = path.basename(req.params.slug || '')
       const { en, ru } = req.body as {
         en?: { title?: string; excerpt?: string; publishedAt?: string; content?: string }
         ru?: { title?: string; excerpt?: string; publishedAt?: string; content?: string }
@@ -140,7 +140,7 @@ function createArticleRouter(contentRoot: string, type: 'news' | 'blog') {
 
   router.delete('/:slug', async (req, res) => {
     try {
-      const { slug } = req.params
+      const slug = path.basename(req.params.slug || '')
       for (const lang of ['en', 'ru']) {
         try { await fs.unlink(path.join(contentRoot, lang, type, `${slug}.mdx`)) } catch {}
       }
@@ -178,7 +178,7 @@ export function createAdminContentRouter({ contentRoot }: { contentRoot: string 
 
   router.get('/pages/:pageKey', async (req, res) => {
     try {
-      const { pageKey } = req.params
+      const pageKey = path.basename(req.params.pageKey || '')
       const result: Record<string, { content: string } | null> = { en: null, ru: null }
       for (const lang of ['en', 'ru'] as const) {
         const filePath = path.join(contentRoot, lang, 'base', `${pageKey}.mdx`)
@@ -196,7 +196,7 @@ export function createAdminContentRouter({ contentRoot }: { contentRoot: string 
 
   router.put('/pages/:pageKey', async (req, res) => {
     try {
-      const { pageKey } = req.params
+      const pageKey = path.basename(req.params.pageKey || '')
       const { en, ru } = req.body as {
         en?: { content: string }
         ru?: { content: string }

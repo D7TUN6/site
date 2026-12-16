@@ -97,7 +97,13 @@ function firstSection(source: string, name: string): string | null {
 function childText(section: string, key: string): string | null {
   const m = new RegExp(`<${key}>([\\s\\S]*?)</${key}>`).exec(section)
   if (!m) return null
-  return decodeEnt(m[1].replace(/<[^>]*>/g, '')).trim()
+  let stripped = m[1]
+  let prevStrip = ''
+  while (prevStrip !== stripped) {
+    prevStrip = stripped
+    stripped = stripped.replace(/<[^>]*>/g, '')
+  }
+  return decodeEnt(stripped).trim()
 }
 
 function parseLocale(source: string): { locale: Record<string, unknown>; ok: boolean } {

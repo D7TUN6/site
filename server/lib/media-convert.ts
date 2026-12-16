@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdir, rm, access, rename } from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import path from 'node:path'
@@ -236,11 +238,11 @@ export async function generateVideoThumbnails(src: string, destDir: string): Pro
   const base = path.basename(src, ext)
   const thumbFilenames: string[] = []
 
-  const { execSync } = await import('node:child_process')
   let duration = 0
   try {
-    const output = execSync(
-      `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${src}"`,
+    const output = execFileSync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', src],
       { encoding: 'utf-8', timeout: 15000 }
     )
     duration = parseFloat(output.trim())
@@ -313,13 +315,7 @@ function formatFileExt(fmt: AudioFormat): string {
 
 export function cacheKeyFromOpts(opts: ConvertAudioOpts): string {
   const str = `${opts.format}|${opts.sampleRate}|${opts.bitDepth}|${opts.channels}|${opts.resampler}|${opts.bitrateMode}|${opts.bitrate}`
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    const chr = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + chr
-    hash |= 0
-  }
-  return Math.abs(hash).toString(36)
+  return createHash('sha256').update(str).digest('hex').slice(0, 10)
 }
 
 export async function convertAudioToFormat(src: string, destDir: string, stem: string, opts: ConvertAudioOpts): Promise<string> {

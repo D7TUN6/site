@@ -123,7 +123,8 @@ export function createContentRouter({ contentRoot }: { contentRoot: string }) {
   // GET single article from public API
   router.get('/:type/:slug', async (req, res) => {
     try {
-      const { type, slug } = req.params
+      const { type } = req.params
+      const slug = path.basename(req.params.slug || '')
       if (type !== 'news' && type !== 'blog') return res.status(404).json({ error: 'Not found' })
       const result: Record<string, { slug: string; title: string; excerpt: string; publishedAt: string; content: string } | null> = { en: null, ru: null }
       for (const lang of ['en', 'ru'] as const) {

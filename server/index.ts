@@ -1,7 +1,9 @@
 import path from 'node:path'
 import express from 'express'
 import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
 import cookieParser from 'cookie-parser'
+import { csrfProtection } from './middleware/csrf.js'
 import { openAppDb } from './lib/db.js'
 import { cleanupExpiredSessions } from './lib/sessions.js'
 import { installSessionMiddleware } from './middleware/session.js'
@@ -89,6 +91,10 @@ app.use(cookieParser())
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: false, limit: '50mb' }))
 app.use(installSessionMiddleware({ db }))
+app.use(rateLimit({ windowMs: 60_000, limit: 3000, standardHeaders: 'draft-8', legacyHeaders: false }))
+app.use('/api', rateLimit({ windowMs: 60_000, limit: 900, standardHeaders: 'draft-8', legacyHeaders: false }))
+app.use('/api/auth', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false }))
+app.use('/api', csrfProtection())
 
 // Sliding-window visitor count for the homepage system panel.
 app.use((req, _res, next) => {

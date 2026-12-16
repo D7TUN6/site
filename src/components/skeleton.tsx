@@ -5,7 +5,7 @@ type SkeletonBlockProps = {
 }
 
 function dimensionClass(prefix: 'w' | 'h', value: string) {
-  return `sk-${prefix}-${value.replace('%', 'p').replace('px', '')}`
+  return `sk-${prefix}-${value.replace(/%|px/g, (m) => (m === '%' ? 'p' : ''))}`
 }
 
 export function SkeletonBlock(props: SkeletonBlockProps) {

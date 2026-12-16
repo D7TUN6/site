@@ -179,7 +179,7 @@ async function handleRadioRegenerate() {
     const sorted = [...(release.tracks || [])].sort((a: any, b: any) => (a.index || 0) - (b.index || 0))
     for (const track of sorted) {
       if (!track.sourceUrl) continue
-      const key = track.sourceUrl.replace(/^\/+/, '').replace(/^media\//, 'media/')
+      const key = track.sourceUrl.replace(/^\/+/, '')
       const localPath = path.join(tmpDir, `${release.slug}-${track.index}.${track.sourceUrl.split('.').pop() || 'wav'}`)
       try {
         await s3Download(key, localPath)

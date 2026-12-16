@@ -180,11 +180,12 @@ export type JingleInput = {
 }
 
 export function slugifyJingle(text: string): string {
-  const base = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
+  const dashed = text.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  let start = 0
+  while (start < dashed.length && dashed[start] === '-') start++
+  let end = dashed.length
+  while (end > start && dashed[end - 1] === '-') end--
+  const base = dashed.slice(start, end).slice(0, 40)
   return base || 'jingle'
 }
 

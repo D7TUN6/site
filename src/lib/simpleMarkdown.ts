@@ -9,9 +9,13 @@ export type MarkdownRenderOptions = {
 }
 
 function slugifyId(text: string): string {
-  const base = text
-    .toLowerCase()
-    .replace(/<[^>]+>/g, '')
+  let base = text.toLowerCase()
+  let prev = ''
+  while (prev !== base) {
+    prev = base
+    base = base.replace(/<[^>]+>/g, '')
+  }
+  base = base
     .replace(/[^a-z0-9\u0400-\u04FF]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80)

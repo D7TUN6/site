@@ -87,7 +87,7 @@ function selectorTokens(sel: string): CssToken[] {
       if (!sel.startsWith(':')) toks.push({ kind: 'tag', name: m[3].toLowerCase() })
     } else if (m[4] !== undefined) {
       const inner = m[4].trim()
-      const name = inner.split(/[=^$*|~]/)[0].replace(/^data-/, 'data-')
+      const name = inner.split(/[=^$*|~]/)[0]
       toks.push({ kind: 'attr', name })
     }
   }
