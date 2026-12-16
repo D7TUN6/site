@@ -77,7 +77,7 @@ function radioBufferLead(el: HTMLAudioElement): number {
     const end = ranges.end(ranges.length - 1)
     const lead = end - el.currentTime
     if (!Number.isFinite(lead)) return 0
-    return Math.max(0, Math.min(120, lead))
+    return Math.max(0, Math.min(10, lead))
   } catch {
     return 0
   }

@@ -620,10 +620,19 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
     drawScope()
   }
 
+  let scopeBuf: Uint8Array | null = null
+  let scopeW = 0
+  let scopeH = 0
+  let scopeDpr = 0
+
   const drawScope = () => {
     const canvas = canvasRef
     const node = scopeNode
     if (!canvas || !node) return
+    if (document.documentElement.classList.contains('effects-off')) {
+      raf = requestAnimationFrame(drawScope)
+      return
+    }
     const dpr = window.devicePixelRatio || 1
     const w = canvas.clientWidth
     const h = canvas.clientHeight
@@ -631,21 +640,29 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
       raf = requestAnimationFrame(drawScope)
       return
     }
-    canvas.width = Math.max(1, Math.floor(w * dpr))
-    canvas.height = Math.max(1, Math.floor(h * dpr))
+    if (w !== scopeW || h !== scopeH || dpr !== scopeDpr) {
+      scopeW = w
+      scopeH = h
+      scopeDpr = dpr
+      canvas.width = Math.max(1, Math.floor(w * dpr))
+      canvas.height = Math.max(1, Math.floor(h * dpr))
+    }
     const ctx = canvas.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const data = new Uint8Array(node.analyser.fftSize)
-    node.analyser.getByteTimeDomainData(data)
+    if (scopeBuf === null || scopeBuf.length !== node.analyser.fftSize) {
+      scopeBuf = new Uint8Array(node.analyser.fftSize)
+    }
+    node.analyser.getByteTimeDomainData(scopeBuf)
+    const data = scopeBuf
     ctx.fillStyle = 'rgba(7, 7, 12, 0.9)'
     ctx.fillRect(0, 0, w, h)
     ctx.strokeStyle = 'rgba(183, 166, 255, 0.95)'
     ctx.lineWidth = 2
     ctx.shadowBlur = 0
     ctx.beginPath()
-    const step = w / data.length
-    for (let i = 0; i < data.length; i++) {
-      const x = i * step
+    const stride = Math.max(1, Math.floor(data.length / Math.max(1, w)))
+    for (let i = 0; i < data.length; i += stride) {
+      const x = (i / (data.length - 1)) * w
       const y = h / 2 - ((data[i] - 128) / 128) * (h / 2 - 5)
       if (i === 0) ctx.moveTo(x, y)
       else ctx.lineTo(x, y)
