@@ -169,7 +169,7 @@ async function writeReleaseMdx(slug: string, albumDir: string) {
 
 # ${albumName}
 
-<ReleasePlayer albumSlug={"${slug}"} artist="D7TUN6" albumTitle={"${albumName.replace(/"/g, '\\"')}"} coverUrl={"${coverUrl}"} releaseDate={"${date}"} genre={"${genre}"} tracks={${trackJson}} />
+<ReleasePlayer albumSlug={"${slug}"} artist="D7TUN6" albumTitle={"${albumName.replace(/\\|"/g, (ch) => '\\' + ch)}"} coverUrl={"${coverUrl}"} releaseDate={"${date}"} genre={"${genre}"} tracks={${trackJson}} />
 
 <div class="release-notes">
 

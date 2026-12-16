@@ -152,7 +152,7 @@ export class ReleaseDownloadService {
       try {
         await this.#regenerateCaches(slug)
       } catch (err) {
-        console.error(`Background cache regeneration failed for ${slug}:`, err)
+        console.error('Background cache regeneration failed:', slug, err)
       }
     }, 10_000) // 10s debounce
   }
