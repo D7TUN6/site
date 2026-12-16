@@ -620,7 +620,7 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
     drawScope()
   }
 
-  let scopeBuf: Uint8Array | null = null
+  let scopeBuf: Uint8Array<ArrayBuffer> | null = null
   let scopeW = 0
   let scopeH = 0
   let scopeDpr = 0
