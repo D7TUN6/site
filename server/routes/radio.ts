@@ -141,9 +141,10 @@ function resolveCatalogTrack(rawTitle: string): { track: RadioTrack; title: stri
     if (hit) return { track: hit, title: hit.title }
   }
   const needle = rawTitle.trim().toLowerCase().replace(/\s+/g, ' ')
-  const suffix = catalog.tracks.find((t) =>
-    needle.endsWith(t.title.trim().toLowerCase().replace(/\s+/g, ' ')),
-  )
+  const suffix = catalog.tracks.find((t) => {
+    const st = t.title.trim().toLowerCase().replace(/\s+/g, ' ')
+    return needle === st || needle.endsWith(` - ${st}`)
+  })
   return suffix ? { track: suffix, title: suffix.title } : null
 }
 
@@ -214,7 +215,8 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   const rawTitle = source.title || source.metadata?.title || ''
   if (!rawTitle) return null
   const artist = source.artist || source.metadata?.artist || ''
-  const isStationId = rawTitle.includes('[sys_id')
+  const isStationId =
+    rawTitle.includes('[sys_id') || /(?:^|\s-\s)station ident\s*$/i.test(rawTitle.trim())
 
   // Icecast sometimes reports the song as one "artist - title" string and
   // sometimes only the title; match either against the catalog, and fall back
