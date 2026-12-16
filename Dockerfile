@@ -39,6 +39,7 @@ COPY --from=sysdeps /usr/bin/ffmpeg /usr/bin/ffmpeg
 COPY --from=sysdeps /usr/bin/icecast2 /usr/bin/icecast
 COPY --from=sysdeps /usr/bin/liquidsoap /usr/bin/liquidsoap
 COPY --from=sysdeps /usr/share/icecast2 /usr/share/icecast2
+COPY --from=sysdeps /etc/icecast2 /etc/icecast2
 COPY --from=sysdeps /usr/share/liquidsoap-lang /usr/share/liquidsoap-lang
 COPY --from=sysdeps /usr/lib/x86_64-linux-gnu/ocaml /usr/lib/x86_64-linux-gnu/ocaml
 COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
