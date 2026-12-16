@@ -102,7 +102,7 @@ export function createAdminVideoRouter() {
   })
 
   router.post('/:slug/upload', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(VIDEO_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
@@ -165,7 +165,7 @@ export function createAdminVideoRouter() {
   })
 
   router.patch('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(VIDEO_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
@@ -199,7 +199,7 @@ export function createAdminVideoRouter() {
   })
 
   router.delete('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(VIDEO_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
@@ -227,7 +227,7 @@ export function createAdminVideoRouter() {
   })
 
   router.post('/:slug/generate-thumbnails', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(VIDEO_ROOT, slug)
     const videoDir = path.join(entryDir, 'videos')
@@ -248,7 +248,7 @@ export function createAdminVideoRouter() {
   })
 
   router.post('/:slug/thumbnail', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(VIDEO_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }

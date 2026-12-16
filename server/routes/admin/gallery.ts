@@ -23,7 +23,7 @@ async function writeMdx(slug: string, data: { title: string; date: string; tags:
   await mkdir(dir, { recursive: true })
   const tagsStr = data.tags.map((t) => `"${t}"`).join(', ')
   const mdx = `---
-title: "${data.title.replace(/"/g, '\\"')}"
+title: "${data.title.replace(/\\|"/g, (ch) => '\\' + ch)}"
 date: "${data.date}"
 tags: [${tagsStr}]
 cover: "${data.cover}"
@@ -98,7 +98,7 @@ export function createAdminGalleryRouter() {
   })
 
   router.post('/:slug/images', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(GALLERY_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
@@ -181,7 +181,7 @@ export function createAdminGalleryRouter() {
   })
 
   router.patch('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(GALLERY_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
@@ -223,7 +223,7 @@ export function createAdminGalleryRouter() {
   })
 
   router.delete('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(GALLERY_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
@@ -239,7 +239,7 @@ export function createAdminGalleryRouter() {
   })
 
   router.post('/:slug/images/reorder', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const entryDir = path.join(GALLERY_ROOT, slug)
     try { await access(entryDir) } catch { return res.status(404).json({ error: 'Entry not found' }) }
@@ -274,8 +274,8 @@ export function createAdminGalleryRouter() {
   })
 
   router.delete('/:slug/images/:filename', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = String(req.params.slug).replace(/[^a-z0-9-]/g, '')
-    const filename = String(req.params.filename).replace(/[^a-z0-9._-]/gi, '')
+    const slug = path.basename(String(req.params.slug).replace(/[^a-z0-9-]/g, ''))
+    const filename = path.basename(String(req.params.filename).replace(/[^a-z0-9._-]/gi, ''))
     if (!slug || !filename) return res.status(400).json({ error: 'Invalid params' })
     const entryDir = path.join(GALLERY_ROOT, slug)
     const targetFile = path.resolve(entryDir, filename)

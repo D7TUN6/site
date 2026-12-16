@@ -232,7 +232,7 @@ export class ReleaseDownloadService {
         }
 
         // Generate new ZIP
-        const newZipFilename = `${slug}-${fmt}.zip`
+        const newZipFilename = path.basename(`${slug}-${fmt}.zip`)
         const newZipPath = path.join(newCacheDir, newZipFilename)
         if (!(await exists(newZipPath))) {
           const writeStream = createWriteStream(newZipPath)

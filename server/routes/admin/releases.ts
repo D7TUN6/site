@@ -72,11 +72,15 @@ function stripOrderPrefixes(stem: string): string {
 }
 
 function canonicalTrackKey(name: string): string {
-  return stripOrderPrefixes(name.replace(/\.[^.]+$/, '').trim())
+  const dashed = stripOrderPrefixes(name.replace(/\.[^.]+$/, '').trim())
     .replace(/^\d+\s*[-_.]\s*/, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+  let start = 0
+  while (start < dashed.length && dashed[start] === '-') start++
+  let end = dashed.length
+  while (end > start && dashed[end - 1] === '-') end--
+  return dashed.slice(start, end)
 }
 
 function sortTracks(files: string[]): string[] {
@@ -157,7 +161,7 @@ async function writeReleaseMdx(slug: string, albumDir: string) {
 
   function mdxContent(lang: string, genre: string, backText: string, notesTitle: string): string {
     const back = lang === 'en' ? `/en/music` : `/ru/music`
-    const escapedNotes = notes.replace(/`/g, '\\`')
+    const escapedNotes = notes.replace(/\\|`/g, (ch) => '\\' + ch)
     const date = mRelease?.releaseDate ?? ''
     return `import ReleasePlayer from "@/components/ReleasePlayer.vue";
 
@@ -184,8 +188,8 @@ ${escapedNotes}
 
   await mkdir(MDX_DIR('en'), { recursive: true })
   await mkdir(MDX_DIR('ru'), { recursive: true })
-  await writeFile(path.join(MDX_DIR('en'), `${slug}.mdx`), mdxEn, 'utf-8')
-  await writeFile(path.join(MDX_DIR('ru'), `${slug}.mdx`), mdxRu, 'utf-8')
+  await writeFile(path.join(MDX_DIR('en'), `${path.basename(slug)}.mdx`), mdxEn, 'utf-8')
+  await writeFile(path.join(MDX_DIR('ru'), `${path.basename(slug)}.mdx`), mdxRu, 'utf-8')
 }
 
 export function createAdminReleasesRouter({ releaseService }: { releaseService: ReleaseDownloadService }) {
@@ -379,7 +383,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
           } else if (field === 'tracks') {
             const ext = path.extname(info.filename).toLowerCase()
             if (!AUDIO_EXTS.has(ext)) { stream.resume(); return }
-            const tmpPath = path.join(TMP_DIR, `track-${Date.now()}-${info.filename}`)
+            const tmpPath = path.join(TMP_DIR, `track-${Date.now()}-${path.basename(info.filename)}`)
             const ws = createWriteStream(tmpPath)
             stream.pipe(ws)
             pending.push(new Promise<void>((r, j) => { ws.on('finish', () => { trackFiles.push({ filename: info.filename, path: tmpPath }); r() }); ws.on('error', j); stream.on('error', j) }))
@@ -468,7 +472,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   router.post('/:slug/cover', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : ''
+    const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     const album = await getAlbumDir(slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
@@ -521,7 +525,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   router.delete('/:slug/cover', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : ''
+    const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     const album = await getAlbumDir(slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
@@ -542,7 +546,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   router.post('/:slug/tracks', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : ''
+    const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     const album = await getAlbumDir(slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
@@ -589,7 +593,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
 
       // Generate HLS stream for each track in background
       for (const filename of saved) {
-        const srcPath = path.join(sourceDir, filename)
+        const srcPath = path.join(sourceDir, path.basename(filename))
         const trackStreamDir = path.join(streamDir, path.basename(filename, path.extname(filename)))
         await mkdir(trackStreamDir, { recursive: true })
         convertAudioToHls(srcPath, trackStreamDir, filename)
@@ -608,7 +612,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   router.post('/:slug/tracks/reorder', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : ''
+    const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     const album = await getAlbumDir(slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
@@ -732,7 +736,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   router.patch('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : ''
+    const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
 
     const album = await getAlbumDir(slug)
@@ -859,8 +863,8 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
           // The MDX files are keyed by slug; drop the old ones after a rename.
           const newSlug = slugify(nextDirName)
           if (newSlug !== slug) {
-            await rm(path.join(MDX_DIR('en'), `${slug}.mdx`), { force: true }).catch(() => {})
-            await rm(path.join(MDX_DIR('ru'), `${slug}.mdx`), { force: true }).catch(() => {})
+            await rm(path.join(MDX_DIR('en'), `${path.basename(slug)}.mdx`), { force: true }).catch(() => {})
+            await rm(path.join(MDX_DIR('ru'), `${path.basename(slug)}.mdx`), { force: true }).catch(() => {})
           }
         }
         await writeFile(path.join(finalDir, ALBUM_NAME_FILE), newAlbumName, 'utf-8')
@@ -900,15 +904,15 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   router.delete('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : ''
+    const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const album = await getAlbumDir(slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
     try {
       releaseService.removeRelease(slug)
       await rm(album.dir, { recursive: true, force: true })
-      await rm(path.join(MDX_DIR('en'), `${slug}.mdx`), { force: true })
-      await rm(path.join(MDX_DIR('ru'), `${slug}.mdx`), { force: true })
+      await rm(path.join(MDX_DIR('en'), `${path.basename(slug)}.mdx`), { force: true })
+      await rm(path.join(MDX_DIR('ru'), `${path.basename(slug)}.mdx`), { force: true })
       // Drop it from the live manifest right away instead of waiting for the
       // debounced rebuild; a stale entry made deletes look like no-ops.
       await removeReleaseFromManifest(slug)

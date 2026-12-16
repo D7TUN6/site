@@ -53,7 +53,7 @@ export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
   })
 
   router.patch('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = normalizeParam(req.params.slug, /[^a-z0-9-]/g)
+    const slug = path.basename(normalizeParam(req.params.slug, /[^a-z0-9-]/g))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const data = await readProductJson(slug)
     if (!data) return res.status(404).json({ error: 'Product not found' })
@@ -86,7 +86,7 @@ export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
   })
 
   router.delete('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = normalizeParam(req.params.slug, /[^a-z0-9-]/g)
+    const slug = path.basename(normalizeParam(req.params.slug, /[^a-z0-9-]/g))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     try {
       const targetDir = path.resolve(SHOP_ROOT, slug)
@@ -101,7 +101,7 @@ export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
   })
 
   router.post('/:slug/images/reorder', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = normalizeParam(req.params.slug, /[^a-z0-9-]/g)
+    const slug = path.basename(normalizeParam(req.params.slug, /[^a-z0-9-]/g))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const data = await readProductJson(slug)
     if (!data) return res.status(404).json({ error: 'Product not found' })
@@ -122,7 +122,7 @@ export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
   })
 
   router.post('/:slug/images', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = normalizeParam(req.params.slug, /[^a-z0-9-]/g)
+    const slug = path.basename(normalizeParam(req.params.slug, /[^a-z0-9-]/g))
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
     const data = await readProductJson(slug)
     if (!data) return res.status(404).json({ error: 'Product not found' })
@@ -184,7 +184,7 @@ export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
   })
 
   router.delete('/:slug/images/:filename', enforceSameOrigin, requireAdmin, async (req, res) => {
-    const slug = normalizeParam(req.params.slug, /[^a-z0-9-]/g)
+    const slug = path.basename(normalizeParam(req.params.slug, /[^a-z0-9-]/g))
     const filename = normalizeParam(req.params.filename, /[^a-z0-9._-]/gi)
     if (!slug || !filename) return res.status(400).json({ error: 'Invalid params' })
     const data = await readProductJson(slug)

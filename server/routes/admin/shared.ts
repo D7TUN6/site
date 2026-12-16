@@ -32,7 +32,12 @@ setInterval(() => {
 }, 300_000).unref()
 
 export function slugify(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/--+/g, '-')
+  const dashed = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/--+/g, '-')
+  let start = 0
+  while (start < dashed.length && dashed[start] === '-') start++
+  let end = dashed.length
+  while (end > start && dashed[end - 1] === '-') end--
+  return dashed.slice(start, end)
 }
 export const shopSlugify = slugify
 
@@ -111,11 +116,11 @@ export async function regenerateShopManifestLite() {
 }
 
 export async function readProductJson(slug: string) {
-  try { return JSON.parse(await readFile(path.join(SHOP_ROOT, slug, 'product.json'), 'utf-8')) } catch { return null }
+  try { return JSON.parse(await readFile(path.join(SHOP_ROOT, path.basename(slug), 'product.json'), 'utf-8')) } catch { return null }
 }
 
 export async function writeProductJson(slug: string, data: unknown) {
-  const dir = path.join(SHOP_ROOT, slug)
+  const dir = path.join(SHOP_ROOT, path.basename(slug))
   await mkdir(dir, { recursive: true })
   await writeFile(path.join(dir, 'product.json'), JSON.stringify(data, null, 2), 'utf-8')
 }
@@ -141,7 +146,7 @@ export async function processShopImage(src: string, destDir: string): Promise<{ 
 }
 
 export async function removeShopImageFiles(imagesDir: string, filename: string) {
-  await rm(path.join(imagesDir, filename), { force: true })
+  await rm(path.join(imagesDir, path.basename(filename)), { force: true })
   const ext = path.extname(filename).toLowerCase()
   const base = path.basename(filename, ext)
   await rm(path.join(imagesDir, `${base}-preview.webp`), { force: true })
