@@ -32,22 +32,13 @@
     <header name="Access-Control-Allow-Methods" value="GET, OPTIONS" />
   </http-headers>
 
-  <mount type="default">
-    <public>1</public>
-    <intro>/intro.mp3</intro>
-    <max-listener-duration>3600000</max-listener-duration>
-    <authentication type="url">
-      <option name="listener_add" value="http://localhost:8000/auth" />
-    </authentication>
-  </mount>
-
   <mount>
-    <mount-name>/stream</mount-name>
+    <mount-name>/stream.ogg</mount-name>
     <charset>UTF-8</charset>
     <public>1</public>
     <stream-name>d7tun6 radio</stream-name>
-    <stream-description>24/7 d7tun6 broadcast</stream-description>
-    <stream-url>https://radio.d7tun6.site/stream</stream-url>
+    <stream-description>24/7 d7tun6 broadcast (Ogg Vorbis)</stream-description>
+    <stream-url>https://radio.d7tun6.site/stream.ogg</stream-url>
     <genre>Electronic</genre>
   </mount>
 
@@ -58,6 +49,7 @@
     <logdir>/var/log/icecast</logdir>
     <webroot>/var/lib/icecast/webroot</webroot>
     <adminroot>/var/lib/icecast/adminroot</adminroot>
+    <alias source="/" dest="/status.xsl"/>
   </paths>
 
   <logging>
