@@ -7,7 +7,6 @@ server/generated/app.db
 server/generated/app.db-shm
 server/generated/app.db-wal
 
-public/robots.txt
 public/sitemap.xml
 
 .DS_Store

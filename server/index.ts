@@ -44,6 +44,7 @@ import { createWellKnownRouter } from './routes/well-known.js'
 import { createPaymentMiddleware } from './lib/payment-x402.js'
 import { generateOpenApi } from './lib/openapi.js'
 import { readdir, rm } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 
 const ROOT = process.cwd()
 const DIST_DIR = path.join(ROOT, 'dist')
@@ -264,6 +265,20 @@ app.use('/assets', express.static(DIST_DIR + '/assets', { ...FAR_FUTURE_CACHE, i
 app.use(express.static(PUBLIC_DIR, { index: false }))
 app.use(express.static(DIST_DIR, { index: false }))
 
+// Prerendered pages (dist/prerendered + manifest, built by scripts/prerender.ts).
+// Routes absent from the manifest fall through to the SPA shell below.
+const PRERENDERED_DIR = path.join(DIST_DIR, 'prerendered')
+const prerenderedPages: Record<string, string> = (() => {
+  try {
+    return JSON.parse(readFileSync(path.join(DIST_DIR, 'prerendered-manifest.json'), 'utf-8')) as Record<
+      string,
+      string
+    >
+  } catch {
+    return {}
+  }
+})()
+
 app.get('/{*path}', (req, res) => {
   const url = `https://${SITE_HOST}${req.path}`
   const links = [
@@ -271,7 +286,7 @@ app.get('/{*path}', (req, res) => {
     '</api/config>; rel="describedby"',
     `<https://${SITE_HOST}/api/content/manifest>; rel="api-catalog"`,
     `<${url}>; rel="canonical"`,
-    '</media/background/bg.jpg?v=20260507-1>; rel="preload"; as="image"',
+    '</media/background/bg.avif?v=20260826-1>; rel="preload"; as="image"; fetchpriority="high"',
     '</media/fonts/BigBlueTermPlusNerdFont-Regular.woff2?v=20260425-1>; rel="preload"; as="font"; crossorigin',
   ]
   if (req.accepts('text/markdown')) {
@@ -279,6 +294,12 @@ app.get('/{*path}', (req, res) => {
   }
   res.set('Link', links.join(', '))
   res.set('Vary', 'Accept')
+  const prerendered = prerenderedPages[req.path]
+  if (prerendered) {
+    res.set('Cache-Control', 'public, max-age=300')
+    res.sendFile(path.join(PRERENDERED_DIR, prerendered))
+    return
+  }
   res.sendFile(path.join(DIST_DIR, 'index.html'))
 })
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }))

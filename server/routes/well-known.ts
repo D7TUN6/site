@@ -203,12 +203,12 @@ export function createWellKnownRouter() {
           'robots-txt': { uri: '/robots.txt', mimeType: 'text/plain' },
           'sitemap': { uri: '/sitemap.xml', mimeType: 'application/xml' },
           'openapi': { uri: '/openapi.json', mimeType: 'application/json' },
-          'agent-skills': { uri: '/.well-known/agent-skills/index.json', mimeType: 'application/json' },
+          'agent-skills': { uri: '/.well-known/agent-skills/index.json', mimeType: 'application/agent-skills+json' },
         },
       },
     }
 
-    res.set('Content-Type', 'application/json')
+    res.set('Content-Type', 'application/mcp-server-card+json')
     res.set('Cache-Control', 'public, max-age=3600')
     res.set('Access-Control-Allow-Origin', '*')
     res.set('Access-Control-Allow-Methods', 'GET')
@@ -596,12 +596,69 @@ export function createWellKnownRouter() {
       skills,
     }
 
-    res.set('Content-Type', 'application/json')
+    res.set('Content-Type', 'application/agent-skills+json')
     res.set('Cache-Control', 'public, max-age=3600')
     res.set('Access-Control-Allow-Origin', '*')
     res.set('Access-Control-Allow-Methods', 'GET')
     res.set('Access-Control-Allow-Headers', 'Content-Type')
     res.json(index)
+  })
+
+  // ── Agentic Resource Discovery (ARD) manifest ──
+  // https://github.com/ards-project/ard-spec (Lighthouse agentic-browsing audit)
+  router.get('/ard.json', (_req, res) => {
+    const base = originBase()
+    const host = new URL(base).host
+    const manifest = {
+      specVersion: '0.9',
+      host: { displayName: 'D7TUN6', url: base },
+      entries: [
+        {
+          identifier: `urn:air:${host}:ai-catalog`,
+          displayName: 'D7TUN6 ARD catalog',
+          type: 'application/ai-catalog+json',
+          url: `${base}/.well-known/ard.json`,
+          description: 'Agentic Resource Discovery catalog for the D7TUN6 artist platform: MCP tools, agent skills, and agent protocols.',
+          representativeQueries: [
+            'what agent tools does d7tun6 offer',
+            'how can an agent use the d7tun6 platform',
+          ],
+          tags: ['music', 'radio', 'mcp', 'agents'],
+        },
+        {
+          identifier: `urn:air:${host}:mcp-server-card`,
+          displayName: 'D7TUN6 MCP server card',
+          type: 'application/mcp-server-card+json',
+          url: `${base}/.well-known/mcp/server-card.json`,
+          description: 'MCP server card describing tools for searching releases, gallery, videos, radio state, and site content.',
+          representativeQueries: [
+            'search music releases by query or year',
+            'get the current radio track',
+            'list gallery entries and videos',
+          ],
+          capabilities: ['search-releases', 'get-release', 'get-radio-state', 'get-content'],
+        },
+        {
+          identifier: `urn:air:${host}:agent-skills`,
+          displayName: 'Agent skills discovery index',
+          type: 'application/agent-skills+json',
+          url: `${base}/.well-known/agent-skills/index.json`,
+          description: 'Discovery index of agent resources: robots.txt, sitemap, agent auth, WebMCP, OpenAPI, and commerce protocols.',
+          representativeQueries: [
+            'how can an agent authenticate to this site',
+            'where is the sitemap and robots.txt',
+          ],
+          capabilities: ['agent-auth', 'openapi', 'api-catalog'],
+        },
+      ],
+    }
+
+    res.set('Content-Type', 'application/json')
+    res.set('Cache-Control', 'public, max-age=3600')
+    res.set('Access-Control-Allow-Origin', '*')
+    res.set('Access-Control-Allow-Methods', 'GET')
+    res.set('Access-Control-Allow-Headers', 'Content-Type')
+    res.json(manifest)
   })
 
   return router

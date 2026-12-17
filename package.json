@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun run start:api & bun run generate:releases && bun run generate:shop && vite --host",
     "dev:all": "bun run dev",
-    "build": "bun run generate:releases && bun run generate:shop && bun run generate:blog && tsc -b && vite build && bun run verify:design && bun run build:server",
+    "build": "bun run generate:releases && bun run generate:shop && bun run generate:blog && bun run generate:sitemap && tsc -b && vite build && bun run verify:design && bun run build:server && bun run prerender",
     "verify:design": "bun scripts/verify-design.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -19,6 +19,8 @@
     "generate:releases": "bun scripts/generate-releases.ts",
     "generate:shop": "bun scripts/generate-shop.ts",
     "generate:blog": "bun scripts/generate-blog.ts",
+    "generate:sitemap": "bun scripts/generate-sitemap.ts",
+    "prerender": "vite build --ssr scripts/prerender-entry.tsx --outDir dist/ssr && bun scripts/prerender.ts",
     "build:server": "tsc -p tsconfig.server.json",
     "generate:releases:force": "bun scripts/generate-releases.ts --force",
     "postinstall": "echo ok"
