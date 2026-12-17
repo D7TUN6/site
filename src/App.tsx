@@ -8,7 +8,6 @@ import { PageSkeleton } from './components/skeleton'
 import { SiteSettingsMenu } from './components/site-settings-menu'
 import { SettingsIcon } from './components/inline-icons'
 import { LoadingState } from './components/ui'
-import { useAdminController } from './features/admin/useAdminController'
 import { useCart } from './hooks/useCart'
 import { useLocale } from './hooks/useLocale'
 import { usePublicConfig } from './hooks/usePublicConfig'
@@ -68,15 +67,6 @@ function App() {
   const settings = useSiteSettings()
   const { publicConfig, refreshPublicConfig } = usePublicConfig()
   const cart = useCart()
-  const admin = useAdminController({
-    isAdmin: session.isAdmin,
-    setIsAdmin: session.setIsAdmin,
-    adminProfileEmail: session.adminProfileEmail,
-    setAdminProfileEmail: session.setAdminProfileEmail,
-    publicConfig,
-    isAdminRoute,
-    refreshPublicConfig,
-  })
 
   const pageHtml = createMemo(() => {
     if (
@@ -564,7 +554,16 @@ function App() {
                   <Match when={isAdminRoute()}>
                     <h1>{copy().adminTitle}</h1>
                     <Suspense fallback={<LoadingState label="Loading admin…" />}>
-                      <AdminPanel lang={lang()} {...admin.props} />
+                      <AdminPanel
+                        lang={lang()}
+                        isAdmin={session.isAdmin}
+                        setIsAdmin={session.setIsAdmin}
+                        adminProfileEmail={session.adminProfileEmail}
+                        setAdminProfileEmail={session.setAdminProfileEmail}
+                        publicConfig={publicConfig}
+                        isAdminRoute={isAdminRoute}
+                        refreshPublicConfig={refreshPublicConfig}
+                      />
                     </Suspense>
                   </Match>
 

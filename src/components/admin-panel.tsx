@@ -11,7 +11,8 @@ import type {
 } from '@/lib/api/admin'
 import type { ShopProductStatus } from '@/types/shop'
 import type { PublicConfig } from '@/lib/api/config'
-import { AdminPanel } from './admin/admin-panel'
+import { AdminPanel as InnerAdminPanel } from './admin/admin-panel'
+import { useAdminController } from '@/features/admin/useAdminController'
 
 export type AdminPanelProps = {
   lang: Lang
@@ -126,4 +127,28 @@ export type ShopEditState = {
   coverImage: string
 }
 
-export { AdminPanel }
+export type AdminPanelOwnProps = {
+  lang: Lang
+  isAdmin: Accessor<boolean>
+  setIsAdmin: Setter<boolean>
+  adminProfileEmail: Accessor<string>
+  setAdminProfileEmail: Setter<string>
+  publicConfig: Accessor<PublicConfig | null>
+  isAdminRoute: Accessor<boolean>
+  refreshPublicConfig: () => Promise<void>
+}
+
+// The controller hook lives here (inside the lazy AdminPanel chunk) instead
+// of in App root, so the admin API client code is not parsed on every page.
+export function AdminPanel(props: AdminPanelOwnProps) {
+  const admin = useAdminController({
+    isAdmin: props.isAdmin,
+    setIsAdmin: props.setIsAdmin,
+    adminProfileEmail: props.adminProfileEmail,
+    setAdminProfileEmail: props.setAdminProfileEmail,
+    publicConfig: props.publicConfig,
+    isAdminRoute: props.isAdminRoute,
+    refreshPublicConfig: props.refreshPublicConfig,
+  })
+  return <InnerAdminPanel lang={props.lang} {...admin.props} />
+}

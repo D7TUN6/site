@@ -19,7 +19,6 @@ export default defineConfig(({ command }) => ({
       output: {
         manualChunks(id: string) {
           if (id.includes('node_modules')) {
-            if (id.includes('lucide-solid')) return 'vendor-icons'
             if (id.includes('hls.js')) return 'vendor-hls'
             if (id.includes('dompurify')) return 'vendor-sanitize'
           }
