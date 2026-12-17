@@ -2,7 +2,7 @@
 //
 // The 2026-11-29 incident: a rebuild from a stale src/styles tree replaced the
 // live stylesheet with an older glass/uppercase design and nothing failed. This
-// check runs as part of `npm run build` and refuses to produce a deployable
+// check runs as part of `bun run build` and refuses to produce a deployable
 // bundle when the recovered design layer (src/styles/design-latest.css) is
 // missing from the output.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
