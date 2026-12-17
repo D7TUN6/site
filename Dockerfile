@@ -1,16 +1,15 @@
 FROM docker.io/oven/bun:1 AS bunbin
 
-FROM docker.io/library/node:24-trixie-slim AS build
-COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
+FROM docker.io/oven/bun:1 AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY . .
 RUN mkdir -p src/generated server/generated
-RUN npm run build
+RUN bun run build
 RUN mkdir -p /app/generated-seed && cp -a src/generated/. /app/generated-seed/
-RUN cd packages/admin && bun install && bun run build
-RUN cd worker && npm ci --omit=dev
+RUN cd packages/admin && bun install --frozen-lockfile && bun run build
+RUN cd worker && bun install --frozen-lockfile --production
 
 FROM docker.io/library/debian:13-slim AS sysdeps
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg icecast2 liquidsoap curl bash coreutils ca-certificates \

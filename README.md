@@ -1,211 +1,245 @@
 <div align="center">
   <img src=".github/assets/d7tun6-avatar.jpg" alt="D7TUN6 avatar" width="120" />
   <h1>d7tun6.site</h1>
-  <p>Personal artist website for D7TUN6.</p>
-  <p>Music, notes, release pages, blog posts, streaming links, shop, auth, and a fullscreen player.</p>
+  <p>personal artist website for d7tun6.</p>
+  <p>music, notes, release pages, blog posts, streaming links, shop, auth, and a fullscreen player.</p>
 </div>
 
 ## stack
 
-- **frontend**: SolidJS + Vite 8 + Tailwind CSS 4
-- **server**: Bun + Elysia monolith (server/)
-- **storage**: local filesystem (`public/media/`) on self-hosted SSD
-- **cache/queue**: Redis (Upstash or local) - Redis Streams for background jobs
-- **background worker**: Bun + ffmpeg (HLS transcoding, local filesystem)
-- **radio**: Icecast + Liquidsoap (NixOS or manual)
-- **admin panel**: SolidJS SPA (packages/admin)
+- **frontend**: solidjs + vite 8 + tailwind css 4
+- **server**: bun + express 5 (server/), typescript built to dist-server/ for standalone runs; the production image runs the typescript source directly under bun (see deployment)
+- **storage**: sqlite database file (`DB_PATH`, `/data/db/app.db` in the image) + local filesystem media (`public/media/`)
+- **cache/queue**: redis for the background worker (`REDIS_URL`, required there); optional upstash/kv rest cache for the web server
+- **background worker**: bun + ffmpeg (hls transcoding, downloads, zip assembly)
+- **radio**: icecast + liquidsoap, shipped in the same image as separate entrypoint roles
+- **admin panel**: solidjs spa (packages/admin), served by the web server
+
+this project is bun-only. there is no node.js runtime, no npm, and no pm2 anywhere in the build or runtime path: dependencies, scripts, builds, tests, and the container image all run on bun.
 
 ## architecture
 
+production is one container image (`d7tun6/site`) run as four containers, selected by the entrypoint argument (`server/container-entrypoint.ts`):
+
 ```
 ┌──────────────────────────────────────────────────┐
-│  local SSD (public/media/)                       │
-│  Redis (kv + queue streams)                      │
-└────────┬────────────────────────────┬────────────┘
-         │                            │
-  ┌──────▼──────┐            ┌────────▼────────┐
-  │  web app    │            │  background     │
-  │  (Elysia)   │            │  worker         │
-  │  port 3001  │◄────jobs───│  (ffmpeg+hls)   │
-  │  + vite     │            │                 │
-  └──────┬──────┘            └─────────────────┘
-         │
-  ┌──────▼──────┐
-  │  radio      │
-  │  icecast    │
-  │  liquidsoap │
-  └─────────────┘
+│  /data volume (sqlite db, generated manifests)   │
+│  bind-mounted public/media/, content/            │
+└────────┬──────────────────────┬──────────────────┘
+         │                      │
+  ┌──────▼──────┐       ┌───────▼────────┐
+  │  web        │       │  worker        │
+  │  bun server/│       │  bun worker/   │
+  │  port 3001  │◄─jobs─│  ffmpeg + redis│
+  └──────┬──────┘       └────────────────┘
+         │                        │
+  ┌──────▼──────┐       ┌─────────▼────────┐
+  │  icecast    │◄──────│  liquidsoap      │
+  │  port 8000  │ stream│  (radio/)        │
+  └─────────────┘       └──────────────────┘
 ```
+
+- `web` (default role): seeds generated manifests from the image seed if missing, then runs `bun server/index.ts`. express serves the built frontend from `dist/` and the api on `WEB_PORT`/`PORT` (default 3001). `/api/radio/stream` relays the loopback icecast stream; now-playing metadata comes from the icecast status endpoint.
+- `worker`: runs `bun worker/index.ts` (redis streams → ffmpeg jobs).
+- `icecast`: templates `radio/icecast.xml` with passwords from the environment/secrets and runs icecast on port 8000.
+- `liquidsoap`: runs `radio/liquidsoap.liq`, broadcasting to icecast.
+
+the web role also serves `/media/` straight from the bind-mounted media tree, so media files never go through a build step.
 
 ## what it does
 
 - localized site under `/en` and `/ru`
 - music release pages from `public/media/music`
-- HLS audio streaming with segmented playback
+- hls audio streaming with segmented playback
 - fullscreen now-playing player
 - release zip/track downloads with on-demand ffmpeg conversion (6 formats, sample rate, bit depth, channels, resampler, bitrate controls)
 - blog index + per-post routes
-- shop: product pages, cart, checkout + YooKassa widget payments
+- shop: product pages, cart, checkout + yookassa widget payments, x402 micro-payments
 - email/password auth
 - user account page with order history
 - gallery with tag filtering, lightbox, and per-entry pages
-- video catalogue with HLS streaming
-- 24/7 internet radio (Icecast + Liquidsoap)
+- video catalogue with hls streaming
+- 24/7 internet radio (icecast + liquidsoap)
 - admin panel for managing all content
 
 ## quick start (local development)
 
 ### prerequisites
 
-- nix-shell (recommended) or Bun + Node.js + ffmpeg
+- `nix develop` (recommended, see below), or bun 1.4.x + ffmpeg installed directly
+
+this repo ships a flake dev shell. `nix develop` provides bun, git, ffmpeg, redis, and the rest of the toolchain (including libstdc++ in `LD_LIBRARY_PATH` for the native sharp addon). there is no `shell.nix`/`nix-shell` anymore.
 
 ### setup
 
 ```bash
-# enter dev shell (all deps available)
-nix-shell
+# enter the dev shell (all tools available)
+nix develop
 
 # install dependencies
-npm install
+bun install
 
 # copy and configure env
 cp .env.example .env
-# edit .env with your redis url, admin credentials, etc.
+# edit .env with your secrets, redis url, admin credentials, etc.
 
-# start development server (vite + api)
-npm run dev
+# start development server (api + vite)
+bun run dev
 ```
 
-open `http://127.0.0.1:5173`
+open `http://127.0.0.1:5173` (vite proxies/serves the frontend; the api listens on port 3001).
 
-### run tests
+### checks
 
 ```bash
-npm run test        # vitest
-npm run typecheck   # typescript checks
+bun run test        # bun test runner (213 tests)
+bun run typecheck   # typescript checks
+bun run lint        # eslint
 ```
 
 ### build
 
 ```bash
-npm run build       # full production build (frontend + server)
+bun run build       # full production build (manifests + frontend + server)
 ```
 
-### background worker
+### background worker (standalone dev)
 
 ```bash
-# start the background ffmpeg worker
-cd worker && npm install && npm start
+cd worker
+bun install
+bun run start       # bun worker/index.ts, needs REDIS_URL
 ```
+
+in production the worker is not run this way — it is the `worker` role of the site image.
 
 ### admin panel
 
 ```bash
-cd packages/admin && npm install && npm run dev
-# opens on http://127.0.0.1:5174
+cd packages/admin
+bun install
+bun run dev         # http://127.0.0.1:5174
 ```
+
+## commands
+
+| script                      | description                                                         |
+| --------------------------- | ------------------------------------------------------------------- |
+| `bun run dev`               | api (background) + vite dev server                                  |
+| `bun run dev:all`           | alias for `bun run dev`                                             |
+| `bun run build`             | manifests + frontend + design check + server build                  |
+| `bun run start`             | regenerate manifests, build, run production server from dist-server |
+| `bun run start:api`         | build server to dist-server and run it (standalone, no docker)      |
+| `bun run build:server`      | `tsc -p tsconfig.server.json` → dist-server/                        |
+| `bun run preview`           | vite preview of the built frontend                                  |
+| `bun run test`              | bun test runner (tests import from vitest; bun provides the runner) |
+| `bun run test:watch`        | bun test runner, watch mode                                         |
+| `bun run typecheck`         | `tsc -b --noEmit`                                                   |
+| `bun run lint`              | eslint                                                              |
+| `bun run lint:fix`          | eslint --fix                                                        |
+| `bun run verify:design`     | fail the build if the approved design layer is missing from output  |
+| `bun run generate:releases` | regenerate release manifest from `public/media/music/`              |
+| `bun run generate:releases:force` | same, forced full regeneration                                |
+| `bun run generate:shop`     | regenerate shop manifest from `public/media/shop/`                  |
+| `bun run generate:blog`     | regenerate blog index from `content/`                               |
 
 ## environment variables
 
-see `.env.example` for the full list.
+see `.env.example` for the full, commented list (app secrets, server, media paths, outbound proxy, worker/redis, bot auth key, x402 wallet, yookassa, shipping/tracking, smtp, ffmpeg tuning, radio).
 
-| var              | required | description                                  |
-| ---------------- | -------- | -------------------------------------------- |
-| `REDIS_URL`      | yes      | Redis connection string (for worker)         |
-| `JWT_SECRET`     | yes      | JWT signing secret for admin auth            |
-| `APP_SECRET`     | yes      | Session encryption secret                    |
-| `ADMIN_EMAIL`    | yes      | Admin login email                            |
-| `ADMIN_PASSWORD` | yes      | Admin login password                         |
-| `APP_ORIGIN`     | yes      | Site origin URL (e.g. `https://d7tun6.site`) |
+| var              | required | description                                                                 |
+| ---------------- | -------- | --------------------------------------------------------------------------- |
+| `APP_SECRET`     | yes      | session encryption secret                                                   |
+| `APP_ORIGIN`     | yes      | site origin url (e.g. `https://d7tun6.site`)                                |
+| `ADMIN_EMAIL`    | yes      | admin login email                                                           |
+| `ADMIN_PASSWORD` | yes      | admin login password (hashed with scrypt at rest)                           |
+| `DB_PATH`        | no       | sqlite file path (default `server/generated/app.db`; `/data/db/app.db` in the image) |
+| `WEB_PORT`/`PORT`| no       | web server port (default 3001)                                              |
+| `HOSTNAME`       | no       | bind host (default `0.0.0.0` in the image)                                  |
+| `REDIS_URL`      | worker   | redis connection string; the worker exits without it                        |
+| `SITE_NAME`      | no       | site name used in logs/meta (default falls back to `VITE_SITE_TITLE`)       |
 
-## key scripts
-
-| script                      | description                                            |
-| --------------------------- | ------------------------------------------------------ |
-| `bun run dev`               | Vite dev server + API                                  |
-| `bun run build`             | Full production build                                  |
-| `bun run start`             | Build + start production server                        |
-| `bun run test`              | Vitest                                                 |
-| `bun run typecheck`         | TypeScript checks                                      |
-| `bun run generate:releases` | Regenerate release manifest from `public/media/music/` |
-| `bun run generate:shop`     | Regenerate shop manifest from `public/media/shop/`     |
+icecast/liquidsoap passwords (`ICE_SOURCE_PASSWORD`, `ICE_RELAY_PASSWORD`, `ICE_ADMIN_PASSWORD`) are read by the entrypoint from the environment or from secret files under `/run/secrets/` when those roles run in containers.
 
 ## deployment
 
-### option a: single-machine nixos (recommended)
+### single container image (current production path)
 
 ```bash
-# copy the module to your nixos config
-cp site.nix /etc/nixos/
-cp radio/nixos-module.nix /etc/nixos/
-
-# add to your configuration.nix:
-#   imports = [ ./site.nix ];
-#   services.d7tun6.enable = true;
-#   # configure all options...
-
-# apply
-nixos-rebuild switch
+docker build -t d7tun6/site .
 ```
 
-the module sets up:
+the `Dockerfile` is bun end to end: the build stage is `oven/bun`, installs are `bun install --frozen-lockfile` (root, `packages/admin`, `worker`), and the runtime is a distroless image containing the bun binary plus ffmpeg, icecast2, liquidsoap, and the python essentia venv copied from their build stages. ci (`.github/workflows/container.yml`) builds the image on push/tags, trivy-scans it (report-only), and publishes `d7tun6/site` to docker hub.
 
-- Redis (local, port 6379)
-- Web app (Elysia on port 3001)
-- Background worker (ffmpeg, HLS, zip)
-- Icecast + Liquidsoap radio (port 8000)
-- Caddy reverse proxy with optional ACME/TLS
-- Hourly rebuild timer
-
-### option b: manual deployment
+run the four roles as four containers from that one image:
 
 ```bash
-# 1. install dependencies
-npm install
+# web (default role)
+podman run -d --name site --network=host \
+  -v /data:/data:rw \                       # sqlite db + generated manifests
+  -v ./public/media:/app/public/media:rw \
+  -v ./content:/app/content:ro \
+  -v ./generated:/app/src/generated:rw \
+  -v ./server-generated:/app/server/generated:ro \
+  --env-file .env \
+  d7tun6/site:latest
 
-# 2. configure environment
-cp .env.example .env
-# edit .env
-
-# 3. build
-npm run build
-
-# 4. start the server
-bun server/index.ts
-
-# 5. start the worker (separate process)
-cd worker && npm start
-
-# 6. set up radio (icecast + liquidsoap)
-cd radio && # follow radio/README
+# worker / icecast / liquidsoap: same image, different entrypoint arg
+podman run -d --name site-worker  ... d7tun6/site:latest worker
+podman run -d --name site-icecast ... d7tun6/site:latest icecast
+podman run -d --name site-liquidsoap ... -v ./liquidsoap.liq:/app/radio/liquidsoap.liq:ro \
+  d7tun6/site:latest liquidsoap
 ```
+
+notes:
+
+- the web role seeds missing generated manifests from `/app/generated-seed` inside the image; bind-mounted manifest dirs take precedence when present.
+- the icecast role templates `radio/icecast.xml` (passwords, state/log dirs) into `/tmp` at startup — the file in the repo is a template, not a ready-to-copy config.
+- production runs these as rootless podman containers with a read-only rootfs, host networking, and secrets delivered as files under `/run/secrets/`. the exact unit definitions live in the host infrastructure repo, not here.
+
+### standalone (no docker)
+
+```bash
+bun install
+cp .env.example .env   # edit .env
+bun run start          # manifests + full build + bun dist-server/server/index.js
+cd worker && bun install && bun run start   # worker, separate process
+```
+
+radio standalone: run icecast with a filled-in copy of `radio/icecast.xml`, then `liquidsoap radio/liquidsoap.liq` with the radio env vars from `.env.example` set. `radio/nixos-module.nix` is a legacy alternate for hosting the radio on nixos directly; it is not part of the current image deployment.
 
 ## project structure
 
 ```
-├── packages/admin/    # admin SPA (SolidJS, Vite)
+├── packages/admin/    # admin spa (solidjs, vite)
 ├── radio/
-│   ├── icecast.xml    # Icecast stream server config
-│   ├── liquidsoap.liq # Liquidsoap broadcast script
-│   └── nixos-module.nix
+│   ├── icecast.xml          # icecast config template (entrypoint fills secrets/paths)
+│   ├── liquidsoap.liq       # broadcast script (schedule, playlists, metadata)
+│   ├── playlist-generator.sh
+│   └── nixos-module.nix     # legacy standalone radio hosting
 ├── scripts/
-│   ├── generate-releases.ts  # scan public/media/music/ → manifest
-│   └── generate-shop.ts      # scan public/media/shop/ → manifest
+│   ├── generate-releases.ts # scan public/media/music/ → release manifest
+│   ├── generate-shop.ts     # scan public/media/shop/ → shop manifest
+│   ├── generate-blog.ts     # content/ → blog manifest
+│   ├── generate-sitemap.ts
+│   ├── verify-design.mjs    # design regression guard (bun run verify:design)
+│   └── radio/               # radio asset generators (station idents)
 ├── server/
-│   ├── index.ts       # Bun entry point
-│   ├── app.ts         # Elysia app
-│   ├── lib/           # Server libs (db, media-convert, etc.)
-│   └── routes/        # Elysia route handlers
+│   ├── container-entrypoint.ts # image entrypoint: web/worker/icecast/liquidsoap roles
+│   ├── index.ts             # express entry point (api + static dist/)
+│   ├── lib/                 # server libs (db, media-convert, radio, payments, ...)
+│   ├── middleware/          # sessions, csrf, feature toggles
+│   └── routes/              # express route handlers (auth, music, shop, radio, admin, ...)
 ├── src/
-│   ├── lib/           # Frontend libs (i18n, player, etc.)
-│   ├── components/    # SolidJS components
-│   └── __tests__/     # Frontend unit tests
+│   ├── lib/                 # frontend libs (i18n, player, audio engine, ...)
+│   ├── components/          # solidjs components
+│   └── styles/              # styles incl. the guarded design layer
 ├── worker/
-│   ├── index.ts       # Background worker (Redis Streams → ffmpeg)
+│   ├── index.ts             # background worker (redis → ffmpeg jobs)
 │   └── package.json
-├── site.nix            # Single-machine NixOS deployment (hardened, rootless)
-├── shell.nix          # Nix dev shell
-└── .env.example       # Environment variable template
+├── Dockerfile           # single production image (bun build + distroless runtime)
+├── flake.nix            # dev shell — use `nix develop`
+└── .env.example         # environment variable template
 ```
 
 ## content modules
@@ -219,8 +253,8 @@ releases live under `public/media/music/<AlbumName>/`:
 - `tracks/*.wav` - source audio files
 - `notes/notes` - release notes
 - `.links` - streaming platform links
-- `.release-date` - release date (DD/MM/YYYY or YYYY-MM-DD)
-- `.release-type` - LP, EP, single, remaster
+- `.release-date` - release date (DD/MM/YYYY or YYYY-MM-DD), falls back to notes parsing
+- `.release-type` - LP, EP, single, remaster (falls back to album metadata)
 - `.release-hidden` - hide from listings
 
 ### gallery

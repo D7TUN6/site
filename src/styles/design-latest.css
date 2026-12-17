@@ -7,7 +7,7 @@
  * after a rebuild from a stale src/styles tree silently reverted it.
  *
  * This file is imported last (see src/index.tsx) and is the authoritative
- * design layer. Do not delete it; `npm run verify:design` fails the build
+ * design layer. Do not delete it; `bun run verify:design` fails the build
  * if its markers are missing from the output.
  */
 /* The recovered design has no glass: every surface is solid. Neutralise the

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Renders the d7tun6 station idents with the Commodore 64 SAM speech
 // synthesizer (sam-js), then runs them through a lo-fi broadcast chain.
 // Also builds the top-of-hour collage and the ambient night beds.
