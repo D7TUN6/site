@@ -313,6 +313,7 @@ async function main() {
   const dicts = await buildDicts()
   const template = await readFile(path.join(DIST, 'index.html'), 'utf-8')
   const cssHref = /<link\s+rel="stylesheet"[^>]*href="([^"]*\.css)"/i.exec(template)?.[1] ?? ''
+  const cssText = cssHref ? await readFile(path.join(DIST, cssHref.replace(/^\//, '')), 'utf-8').catch(() => '') : ''
   const { renderRoute, getHydrationScript } = await import(path.join(DIST, 'ssr', 'prerender-entry.js'))
   const hydrationScript = getHydrationScript()
   const manifest = await readManifest()
@@ -333,7 +334,7 @@ async function main() {
           .join('\n')
       : ''
     const preloadBlock = preloads ? `${preloads}\n` : ''
-    const heroPreload = heroImagePreload(template)
+    const heroPreload = heroImagePreload(cssText || template)
     // Critical-CSS: the prerendered head must NOT carry the render-blocking
     // external 165KB stylesheet (it is ~149KB of rules this route never uses —
     // the exact thing the LH unused-css audit flags, and the single biggest

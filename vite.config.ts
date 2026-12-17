@@ -9,6 +9,7 @@ export default defineConfig(({ command }) => ({
   // `public/` at runtime.
   publicDir: command === 'serve' ? 'public' : false,
   build: {
+    sourcemap: true,
     minify: 'esbuild',
     cssMinify: 'esbuild',
     // Emit .vite/manifest.json so the prerender step can resolve hashed chunk
