@@ -5,10 +5,10 @@ import type { OrderSummary } from '@/lib/api/orders'
 export function OrdersSection(props: { lang: Lang; orders: () => OrderSummary[] }) {
   return (
     <section class="account-orders">
-      <h2>{props.lang === 'ru' ? 'заказы' : 'orders'}</h2>
+      <h2>orders</h2>
       <Show
         when={props.orders().length > 0}
-        fallback={<p class="checkout-hint">{props.lang === 'ru' ? 'Заказов пока нет' : 'No orders yet'}</p>}
+        fallback={<p class="checkout-hint">No orders yet</p>}
       >
         <div class="order-list">
           <For each={props.orders()}>

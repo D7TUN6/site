@@ -4,13 +4,13 @@ import { Alert, Button, Field, Input, Textarea } from '@/components/ui'
 import { useSupportTickets } from '@/features/account/useSupportTickets'
 import type { Lang } from '@/types/content'
 
-const CAT_LABEL: Record<string, (lang: Lang) => string> = {
-  technical: (lang) => (lang === 'ru' ? 'техническая проблема' : 'technical'),
-  billing: (lang) => (lang === 'ru' ? 'оплата' : 'billing'),
-  content: (lang) => (lang === 'ru' ? 'контент' : 'content'),
-  account: (lang) => (lang === 'ru' ? 'аккаунт' : 'account'),
-  feature: (lang) => (lang === 'ru' ? 'предложение' : 'feature request'),
-  other: (lang) => (lang === 'ru' ? 'другое' : 'other'),
+const CAT_LABEL: Record<string, string> = {
+  technical: 'technical',
+  billing: 'billing',
+  content: 'content',
+  account: 'account',
+  feature: 'feature request',
+  other: 'other',
 }
 
 export function SupportSection(props: { lang: Lang; isAuthenticated: () => boolean }) {
@@ -39,23 +39,19 @@ export function SupportSection(props: { lang: Lang; isAuthenticated: () => boole
   return (
     <section class="account-support">
       <div class="account-support-header">
-        <h2>{props.lang === 'ru' ? 'поддержка' : 'support'}</h2>
+        <h2>support</h2>
         <Button onClick={toggleOpen}>
           {support.open()
-            ? props.lang === 'ru'
-              ? 'закрыть'
-              : 'close'
-            : props.lang === 'ru'
-              ? 'создать тикет'
-              : 'new ticket'}
+            ? 'close'
+            : 'new ticket'}
         </Button>
       </div>
       <Show when={support.open()}>
         <div class="support-form">
-          <Field label={props.lang === 'ru' ? 'категория' : 'category'}>
+          <Field label="category">
             <div ref={catRef} class="lofi-dropdown">
               <button type="button" class="form-input lofi-dropdown-trigger" onClick={() => setCatOpen(!catOpen())}>
-                <span>{CAT_LABEL[support.category()]?.(props.lang) ?? support.category()}</span>
+                <span>{CAT_LABEL[support.category()] ?? support.category()}</span>
                 <span class="lofi-dropdown-arrow">{catOpen() ? '▲' : '▼'}</span>
               </button>
               <Show when={catOpen()}>
@@ -70,7 +66,7 @@ export function SupportSection(props: { lang: Lang; isAuthenticated: () => boole
                           setCatOpen(false)
                         }}
                       >
-                        {CAT_LABEL[category]?.(props.lang) ?? category}
+                        {CAT_LABEL[category] ?? category}
                       </button>
                     )}
                   </For>
@@ -78,10 +74,10 @@ export function SupportSection(props: { lang: Lang; isAuthenticated: () => boole
               </Show>
             </div>
           </Field>
-          <Field label={props.lang === 'ru' ? 'тема' : 'subject'}>
+          <Field label="subject">
             <Input value={support.subject()} onInput={(event) => support.setSubject(event.currentTarget.value)} />
           </Field>
-          <Field label={props.lang === 'ru' ? 'сообщение' : 'message'}>
+          <Field label="message">
             <Textarea
               rows={5}
               value={support.message()}
@@ -89,15 +85,13 @@ export function SupportSection(props: { lang: Lang; isAuthenticated: () => boole
             />
           </Field>
           <div class="auth-actions">
-            <Button loading={support.status() === 'loading'} onClick={() => void support.submit()}>
-              {props.lang === 'ru' ? 'отправить' : 'submit'}
-            </Button>
+            <Button loading={support.status() === 'loading'} onClick={() => void support.submit()}>submit</Button>
           </div>
           <Show when={support.status() === 'error'}>
             <Alert tone="error">{support.statusMessage()}</Alert>
           </Show>
           <Show when={support.status() === 'success'}>
-            <Alert tone="success">{props.lang === 'ru' ? 'тикет создан' : 'ticket created'}</Alert>
+            <Alert tone="success">ticket created</Alert>
           </Show>
         </div>
       </Show>

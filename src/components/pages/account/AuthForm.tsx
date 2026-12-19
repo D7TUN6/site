@@ -20,7 +20,7 @@ export function AuthForm(props: {
   })
 
   return (
-    <section class="auth" aria-label={props.lang === 'ru' ? 'Вход или регистрация' : 'Sign in or register'}>
+    <section class="auth" aria-label="Sign in or register">
       <div class="auth-tabs" role="tablist">
         <Button
           variant={auth.mode() === 'login' ? 'primary' : 'secondary'}

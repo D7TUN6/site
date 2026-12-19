@@ -1,5 +1,4 @@
 import { For, Show, createSignal, onMount } from 'solid-js'
-import type { Lang } from '@/types/content'
 import {
   createManagedUser,
   getSectionPermissions,
@@ -7,11 +6,10 @@ import {
   revokeSectionAccess,
   type SectionPermissionsUser,
 } from '@/lib/api/admin'
-import { localized } from '@/lib/localize'
 import { EmptyState } from '@/components/ui'
 import { toErrorMessage } from '@/lib/async-state'
 
-export function AdminPermissionsPanel(props: { lang: Lang }) {
+export function AdminPermissionsPanel() {
   const [sections, setSections] = createSignal<string[]>([])
   const [users, setUsers] = createSignal<SectionPermissionsUser[]>([])
   const [loading, setLoading] = createSignal(true)
@@ -77,7 +75,7 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
       setNewEmail('')
       setNewPassword('')
       setNewGrants([])
-      setNotice(localized(props.lang, `created ${user.user.email}`, `создан ${user.user.email}`))
+      setNotice(`created ${user.user.email}`)
       await load()
     } catch (err) {
       setErrorMsg(toErrorMessage(err, 'Failed to create user'))
@@ -93,7 +91,7 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
           class="confirm-overlay"
           role="dialog"
           aria-modal="true"
-          aria-label={localized(props.lang, 'Error', 'Ошибка')}
+          aria-label={'Error'}
           onClick={() => setErrorMsg(null)}
         >
           <div class="confirm-dialog" onClick={(e) => e.stopPropagation()}>
@@ -102,7 +100,7 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
             </p>
             <div class="confirm-actions">
               <button class="shop-btn" onClick={() => setErrorMsg(null)}>
-                {localized(props.lang, 'ok', 'ок')}
+                {'ok'}
               </button>
             </div>
           </div>
@@ -114,7 +112,7 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
 
       <div class="admin-order-card">
         <div class="order-card-top">
-          <h2>{localized(props.lang, 'new user', 'новый пользователь')}</h2>
+          <h2>{'new user'}</h2>
         </div>
         <div class="auth-form">
           <label class="form-field">
@@ -128,7 +126,7 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
             />
           </label>
           <label class="form-field">
-            <span class="form-label">{localized(props.lang, 'password', 'пароль')}</span>
+            <span class="form-label">{'password'}</span>
             <input
               class="form-input"
               type="password"
@@ -138,7 +136,7 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
             />
           </label>
           <div class="form-field">
-            <span class="form-label">{localized(props.lang, 'sections', 'разделы')}</span>
+            <span class="form-label">{'sections'}</span>
             <div class="auth-actions">
               <For each={sections()}>
                 {(section) => (
@@ -161,15 +159,15 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
             disabled={busy() !== null || !newEmail().trim() || newPassword().length < 8}
             onClick={() => void createUser()}
           >
-            {localized(props.lang, 'create user', 'создать пользователя')}
+            {'create user'}
           </button>
         </div>
       </div>
 
-      <Show when={!loading()} fallback={<p class="checkout-hint">{localized(props.lang, 'loading...', 'загрузка...')}</p>}>
+      <Show when={!loading()} fallback={<p class="checkout-hint">{'loading...'}</p>}>
         <Show
           when={users().length > 0}
-          fallback={<EmptyState message={localized(props.lang, 'no users', 'нет пользователей')} />}
+          fallback={<EmptyState message={'no users'} />}
         >
           <For each={users()}>
             {(user) => (
@@ -181,8 +179,8 @@ export function AdminPermissionsPanel(props: { lang: Lang }) {
                 <div class="order-card-meta">
                   <span>
                     {user.emailVerified
-                      ? localized(props.lang, 'email verified', 'email подтверждён')
-                      : localized(props.lang, 'email not verified', 'email не подтверждён')}
+                      ? 'email verified'
+                      : 'email not verified'}
                   </span>
                   <span>{new Date(user.createdAt).toLocaleDateString()}</span>
                 </div>

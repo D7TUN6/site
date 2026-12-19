@@ -1,6 +1,4 @@
 import { For, Show, createSignal, onMount } from 'solid-js'
-import type { Lang } from '@/types/content'
-import { localized } from '@/lib/localize'
 import {
   getAdminSpecial,
   updateAdminSpecial,
@@ -12,8 +10,7 @@ import {
 import { LoadingState } from '@/components/ui'
 type Status = 'loading' | 'idle' | 'saving' | 'saved' | 'error'
 
-export function AdminSpecialEditor(props: { lang: Lang }) {
-  const l = (en: string, ru: string) => localized(props.lang, en, ru)
+export function AdminSpecialEditor() {
   const [data, setData] = createSignal<AdminSpecial | null>(null)
   const [status, setStatus] = createSignal<Status>('loading')
   const [message, setMessage] = createSignal('')
@@ -92,7 +89,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
     try {
       setData(await updateAdminSpecial(current))
       setStatus('saved')
-      setMessage(l('saved // already live on the site', 'сохранено // уже на сайте'))
+      setMessage('saved // already live on the site')
       window.setTimeout(() => setStatus((s) => (s === 'saved' ? 'idle' : s)), 2500)
     } catch (err) {
       setStatus('error')
@@ -104,12 +101,12 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
     <section class="admin-special">
       <Show
         when={data()}
-        fallback={<LoadingState label={status() === 'error' ? message() : l('loading…', 'загрузка…')} />}
+        fallback={<LoadingState label={status() === 'error' ? message() : 'loading…'} />}
       >
         <div class="admin-special-head">
-          <h3>{l('special page', 'страница special')}</h3>
+          <h3>{'special page'}</h3>
           <button type="button" class="shop-btn" disabled={status() === 'saving'} onClick={save}>
-            {status() === 'saving' ? l('saving…', 'сохранение…') : l('save', 'сохранить')}
+            {status() === 'saving' ? 'saving…' : 'save'}
           </button>
         </div>
         <Show when={status() === 'saved' || status() === 'error'}>
@@ -117,7 +114,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
         </Show>
 
         <div class="admin-special-block">
-          <h4>{l('bio', 'био')}</h4>
+          <h4>{'bio'}</h4>
           <label class="form-field form-field-full">
             <span class="form-label">bio</span>
             <textarea
@@ -131,9 +128,9 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
 
         <div class="admin-special-block">
           <div class="admin-special-block-head">
-            <h4>{l('special thanks', 'благодарности')}</h4>
+            <h4>{'special thanks'}</h4>
             <button type="button" class="shop-btn shop-btn-secondary" onClick={addThanks}>
-              {l('add card', 'добавить')}
+              {'add card'}
             </button>
           </div>
           <For each={data()!.thanks}>
@@ -141,7 +138,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
               <div class="admin-special-row">
                 <div class="admin-special-row-fields">
                   <label class="form-field">
-                    <span class="form-label">{l('name', 'ник')}</span>
+                    <span class="form-label">{'name'}</span>
                     <input
                       class="form-input"
                       value={card.name}
@@ -149,7 +146,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{l('avatar filename', 'файл аватара')}</span>
+                    <span class="form-label">{'avatar filename'}</span>
                     <input
                       class="form-input"
                       value={card.avatar}
@@ -158,7 +155,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{l('url', 'ссылка')}</span>
+                    <span class="form-label">{'url'}</span>
                     <input
                       class="form-input"
                       value={card.url}
@@ -167,7 +164,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{l('role', 'role')}</span>
+                    <span class="form-label">{'role'}</span>
                     <input
                       class="form-input"
                       value={card.role.en}
@@ -176,7 +173,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                   </label>
                 </div>
                 <label class="form-field form-field-full">
-                  <span class="form-label">{l('text', 'text')}</span>
+                  <span class="form-label">{'text'}</span>
                   <textarea
                     class="form-textarea"
                     rows="2"
@@ -200,7 +197,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     ↓
                   </button>
                   <button type="button" class="shop-btn shop-btn-danger" onClick={() => removeThanks(index())}>
-                    {l('delete', 'удалить')}
+                    {'delete'}
                   </button>
                 </div>
               </div>
@@ -209,7 +206,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
         </div>
 
         <div class="admin-special-block">
-          <h4>{l('88x31 banner embed code', 'код встраивания 88x31')}</h4>
+          <h4>{'88x31 banner embed code'}</h4>
           <label class="form-field form-field-full">
             <span class="form-label">HTML</span>
             <textarea
@@ -223,18 +220,18 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
 
         <div class="admin-special-block">
           <div class="admin-special-block-head">
-            <h4>{l('webring sites', 'сайты веб-ринга')}</h4>
+            <h4>{'webring sites'}</h4>
             <button type="button" class="shop-btn shop-btn-secondary" onClick={addRing}>
-              {l('add site', 'добавить сайт')}
+              {'add site'}
             </button>
           </div>
-          <p class="comment-hint">{l('confirmed mutual sites only', 'только подтверждённые взаимные сайты')}</p>
+          <p class="comment-hint">{'confirmed mutual sites only'}</p>
           <For each={data()!.webring}>
             {(site, index) => (
               <div class="admin-special-row">
                 <div class="admin-special-row-fields">
                   <label class="form-field">
-                    <span class="form-label">{l('name', 'название')}</span>
+                    <span class="form-label">{'name'}</span>
                     <input
                       class="form-input"
                       value={site.name}
@@ -242,7 +239,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{l('site url', 'url сайта')}</span>
+                    <span class="form-label">{'site url'}</span>
                     <input
                       class="form-input"
                       value={site.url}
@@ -251,7 +248,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{l('badge url', 'url бейджа')}</span>
+                    <span class="form-label">{'badge url'}</span>
                     <input
                       class="form-input"
                       value={site.badge}
@@ -260,7 +257,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{l('owner', 'владелец')}</span>
+                    <span class="form-label">{'owner'}</span>
                     <input
                       class="form-input"
                       value={site.owner}
@@ -284,7 +281,7 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     ↓
                   </button>
                   <button type="button" class="shop-btn shop-btn-danger" onClick={() => removeRing(index())}>
-                    {l('delete', 'удалить')}
+                    {'delete'}
                   </button>
                 </div>
               </div>

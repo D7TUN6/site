@@ -336,6 +336,19 @@ export function enhanceBlogMedia(root: HTMLElement): () => void {
       console.warn('blog audio enhance failed', err)
     }
   })
+  root.querySelectorAll('img').forEach((el) => {
+    const img = el as HTMLImageElement
+    const onError = () => {
+      if (img.dataset.blogBroken) return
+      img.dataset.blogBroken = '1'
+      const fallback = make('div', 'blog-media-error')
+      fallback.textContent = img.alt?.trim() ? `${img.alt}: image failed to load` : 'image failed to load'
+      img.replaceWith(fallback)
+    }
+    if (img.complete && img.naturalWidth === 0) onError()
+    else img.addEventListener('error', onError)
+    cleanups.push(() => img.removeEventListener('error', onError))
+  })
   root.querySelectorAll('video.blog-media').forEach((el) => {
     try {
       cleanups.push(enhanceVideo(el as HTMLVideoElement))

@@ -52,7 +52,7 @@ const LIVE_REFRESH_MS = 30_000
 let liveStarted = false
 
 function refreshLiveBlog(lang?: Lang): void {
-  const langs: Lang[] = lang ? [lang] : ['ru', 'en']
+  const langs: Lang[] = lang ? [lang] : ['en']
   for (const l of langs) {
     fetch(`/api/content/blog?lang=${l}`, { headers: { accept: 'application/json' } })
       .then((r) => (r.ok ? (r.json() as Promise<BlogListResponse>) : null))
