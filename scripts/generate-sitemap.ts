@@ -6,13 +6,12 @@ const MANIFEST_DIR = path.join(ROOT, 'src', 'generated')
 const CONTENT_DIR = path.join(ROOT, 'content', 'mdx')
 const OUT_PATH = path.join(ROOT, 'public', 'sitemap.xml')
 
-const ORIGIN = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
+const ORIGIN = (process.env.APP_ORIGIN || 'https://d7tun6.neome.uk').replace(/\/+$/, '')
 
 interface SitemapUrl {
   loc: string
   lastmod?: string
   priority: number
-  alternates?: { lang: string; href: string }[]
 }
 
 function escapeXml(s: string): string {
@@ -41,147 +40,105 @@ function parseFrontmatter(source: string): Record<string, string> {
 
 function urlEntry(u: SitemapUrl): string {
   const lines = [`  <url>\n    <loc>${escapeXml(u.loc)}</loc>`]
-  for (const alt of u.alternates ?? []) {
-    lines.push(`    <xhtml:link rel="alternate" hreflang="${alt.lang}" href="${escapeXml(alt.href)}" />`)
-  }
   if (u.lastmod) lines.push(`    <lastmod>${u.lastmod}</lastmod>`)
   lines.push(`    <priority>${u.priority}</priority>`)
   lines.push('  </url>')
   return lines.join('\n')
 }
 
-function alternateLangs(path: string, lang: string): { lang: string; href: string }[] {
-  const otherLang = lang === 'en' ? 'ru' : 'en'
-  return [{ lang: otherLang, href: `${ORIGIN}/${otherLang}${path}` }]
+async function readReleaseSlugs(manifestName: string): Promise<Array<{ slug: string; lastmod?: string }>> {
+  try {
+    const manifest = JSON.parse(await readFile(path.join(MANIFEST_DIR, manifestName), 'utf-8'))
+    return (manifest.releases ?? [])
+      .filter((release: { slug?: unknown }) => typeof release.slug === 'string' && release.slug)
+      .map((release: { slug: string; releaseDate?: string }) => ({
+        slug: release.slug,
+        lastmod: release.releaseDate?.split('/').reverse().join('-') || undefined,
+      }))
+  } catch (e) {
+    console.error(`Failed to read ${manifestName}:`, e)
+    return []
+  }
 }
 
-async function readNewsSlugs(): Promise<{ slug: string; publishedAt: string }[]> {
-  const posts: { slug: string; publishedAt: string }[] = []
-  for (const lang of ['en', 'ru']) {
-    const dir = path.join(CONTENT_DIR, lang, 'news')
-    const files = await readdir(dir).catch(() => [])
+async function readContentSlugs(type: 'news' | 'blog'): Promise<string[]> {
+  const slugs = new Set<string>()
+  const dir = path.join(CONTENT_DIR, 'en', type)
+  try {
+    const files = await readdir(dir)
     for (const file of files) {
       if (!file.endsWith('.mdx')) continue
-      const src = await readFile(path.join(dir, file), 'utf-8')
-      const fm = parseFrontmatter(src)
-      if (fm.slug && fm.publishedAt) {
-        posts.push({ slug: fm.slug, publishedAt: fm.publishedAt })
-      }
+      const source = await readFile(path.join(dir, file), 'utf-8')
+      const fm = parseFrontmatter(source)
+      slugs.add(fm.slug?.trim() || file.replace(/\.mdx$/, ''))
     }
-  }
-  return posts
+  } catch {}
+  return [...slugs].sort()
 }
 
 async function main() {
   const urls: SitemapUrl[] = []
+  const push = (route: string, priority: number, lastmod?: string) => {
+    const suffix = route ? `/${route.replace(/^\/+/, '')}` : ''
+    urls.push({ loc: `${ORIGIN}/en${suffix}`, priority, lastmod })
+  }
 
-  // ── static pages ──
-  const staticPages: { path: string; priority: number }[] = [
-    { path: '', priority: 1.0 },
-    { path: '/bio', priority: 0.9 },
-    { path: '/music', priority: 0.9 },
-    { path: '/news', priority: 0.8 },
-    { path: '/blog', priority: 0.8 },
-    { path: '/shop', priority: 0.8 },
-    { path: '/links', priority: 0.6 },
-    { path: '/legal', priority: 0.4 },
-    { path: '/contact', priority: 0.5 },
-    { path: '/gallery', priority: 0.7 },
-    { path: '/radio', priority: 0.7 },
-    { path: '/donate', priority: 0.6 },
-    { path: '/projects', priority: 0.6 },
-    { path: '/video', priority: 0.7 },
-    { path: '/special', priority: 0.6 },
+  const staticPages: Array<{ route: string; priority: number }> = [
+    { route: '', priority: 1.0 },
+    { route: 'whoami', priority: 0.9 },
+    { route: 'arts', priority: 0.9 },
+    { route: 'media-space/news', priority: 0.8 },
+    { route: 'media-space/blog', priority: 0.8 },
+    { route: 'projects', priority: 0.7 },
+    { route: 'give-money', priority: 0.7 },
+    { route: 'midiverb', priority: 0.6 },
+    { route: 'legal', priority: 0.4 },
+    { route: 'contact', priority: 0.5 },
+    { route: 'git', priority: 0.4 },
   ]
+  for (const { route, priority } of staticPages) push(route, priority)
 
-  for (const { path: pagePath, priority } of staticPages) {
-    for (const lang of ['en', 'ru']) {
-      urls.push({
-        loc: `${ORIGIN}/${lang}${pagePath}`,
-        priority,
-        alternates: alternateLangs(pagePath, lang),
-      })
-    }
+  for (const release of await readReleaseSlugs('release-manifest.json')) {
+    push(`music/${release.slug}`, 0.8, release.lastmod)
+  }
+  for (const release of await readReleaseSlugs('analogue-manifest.json')) {
+    push(`analogue/${release.slug}`, 0.8, release.lastmod)
+  }
+  for (const release of await readReleaseSlugs('exethyl-manifest.json')) {
+    push(`exethyl/${release.slug}`, 0.8, release.lastmod)
   }
 
-  // ── music releases ──
-  try {
-    const manifest = JSON.parse(await readFile(path.join(MANIFEST_DIR, 'release-manifest.json'), 'utf-8'))
-    for (const release of manifest.releases ?? []) {
-      for (const lang of ['en', 'ru']) {
-        const lastmod = release.releaseDate?.split('/').reverse().join('-') || undefined
-        urls.push({
-          loc: `${ORIGIN}/${lang}/music/${release.slug}`,
-          lastmod,
-          priority: 0.8,
-          alternates: alternateLangs(`/music/${release.slug}`, lang),
-        })
-      }
-    }
-  } catch (e) {
-    console.error('Failed to read release manifest:', e)
-  }
-
-  // ── shop products ──
   try {
     const manifest = JSON.parse(await readFile(path.join(MANIFEST_DIR, 'shop-manifest.json'), 'utf-8'))
     for (const product of manifest.products ?? []) {
-      for (const lang of ['en', 'ru']) {
-        urls.push({
-          loc: `${ORIGIN}/${lang}/shop/${product.slug}`,
-          priority: 0.7,
-          alternates: alternateLangs(`/shop/${product.slug}`, lang),
-        })
-      }
+      if (typeof product?.slug === 'string' && product.slug) push(`shop/${product.slug}`, 0.7)
     }
   } catch (e) {
     console.error('Failed to read shop manifest:', e)
   }
 
-  // ── news posts ──
-  try {
-    const seen = new Set<string>()
-    const posts = await readNewsSlugs()
-    for (const post of posts) {
-      if (seen.has(post.slug)) continue
-      seen.add(post.slug)
-      for (const lang of ['en', 'ru']) {
-        urls.push({
-          loc: `${ORIGIN}/${lang}/news/${post.slug}`,
-          priority: 0.6,
-          alternates: alternateLangs(`/news/${post.slug}`, lang),
-        })
-      }
-    }
-  } catch (e) {
-    console.error('Failed to read news posts:', e)
-  }
+  for (const slug of await readContentSlugs('news')) push(`news/${slug}`, 0.6)
+  for (const slug of await readContentSlugs('blog')) push(`blog/${slug}`, 0.6)
+
+  const sections = [
+    ['static pages', (u: SitemapUrl) => !/\/(music|analogue|exethyl|shop|news|blog)\//.test(u.loc)],
+    ['music releases', (u: SitemapUrl) => /\/music\//.test(u.loc)],
+    ['analogue releases', (u: SitemapUrl) => /\/analogue\//.test(u.loc)],
+    ['exethyl releases', (u: SitemapUrl) => /\/exethyl\//.test(u.loc)],
+    ['shop products', (u: SitemapUrl) => /\/shop\//.test(u.loc)],
+    ['news posts', (u: SitemapUrl) => /\/news\//.test(u.loc)],
+    ['blog posts', (u: SitemapUrl) => /\/blog\//.test(u.loc)],
+  ] as const
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <!-- ── static pages ── -->
-${urls
-  .filter((u) => !u.loc.includes('/music/') && !u.loc.includes('/shop/') && !u.loc.includes('/news/'))
-  .map(urlEntry)
-  .join('\n')}
-
-  <!-- ── music releases ── -->
-${urls
-  .filter((u) => u.loc.includes('/music/'))
-  .map(urlEntry)
-  .join('\n')}
-
-  <!-- ── shop products ── -->
-${urls
-  .filter((u) => u.loc.includes('/shop/'))
-  .map(urlEntry)
-  .join('\n')}
-
-  <!-- ── news posts ── -->
-${urls
-  .filter((u) => u.loc.includes('/news/'))
-  .map(urlEntry)
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sections
+  .map(([label, predicate]) => {
+    const group = urls.filter(predicate)
+    if (group.length === 0) return ''
+    return `  <!-- ${label} -->\n${group.map(urlEntry).join('\n')}`
+  })
+  .filter(Boolean)
   .join('\n')}
 </urlset>
 `

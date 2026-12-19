@@ -5,6 +5,7 @@ import { getAppOrigin, isProduction } from '../lib/config.js'
 import { getCookie } from '../lib/cookies.js'
 import { hashPassword, verifyPassword } from '../lib/password.js'
 import { USER_SESSION_COOKIE, clearUserSessionCookie, createUserSession, revokeUserSession, setUserSessionCookie } from '../lib/sessions.js'
+import { sectionsForUser } from '../lib/grants.js'
 
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
 const RATE_LIMIT_WINDOW = 60_000
@@ -30,8 +31,7 @@ setInterval(() => {
 function normalizeEmail(raw: unknown) { return typeof raw === 'string' ? raw.trim().toLowerCase() : '' }
 function isValidEmail(email: string) { return !!email && email.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) }
 function isValidPassword(password: unknown) { return typeof password === 'string' && password.length >= 8 && password.length <= 200 }
-function pickLang(raw: unknown) { return raw === 'ru' || raw === 'en' ? raw : 'ru' }
-function userPublic(row: { id: number; email: string; email_verified: number; role: string } | undefined) { return row ? { id: row.id, email: row.email, emailVerified: Boolean(row.email_verified), role: row.role } : null }
+function userPublic(row: { id: number; email: string; email_verified: number; role: string } | undefined, sections: string[] = []) { return row ? { id: row.id, email: row.email, emailVerified: Boolean(row.email_verified), role: row.role, sections } : null }
 
 export function createAuthRouter({ db }: { db: DatabaseSync }) {
   const router = express.Router()
@@ -61,9 +61,8 @@ export function createAuthRouter({ db }: { db: DatabaseSync }) {
 
     const email = normalizeEmail(req.body?.email)
     const password = req.body?.password
-    const lang = pickLang(req.body?.lang)
-    if (!isValidEmail(email)) return res.status(400).json({ error: lang === 'ru' ? 'Некорректный email' : 'Invalid email' })
-    if (!isValidPassword(password)) return res.status(400).json({ error: lang === 'ru' ? 'Некорректный пароль' : 'Invalid password' })
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Invalid email' })
+    if (!isValidPassword(password)) return res.status(400).json({ error: 'Invalid password' })
 
     const createdAt = Date.now()
     const passwordHash = hashPassword(password)
@@ -74,7 +73,7 @@ export function createAuthRouter({ db }: { db: DatabaseSync }) {
       const existing = db.prepare('SELECT id, email_verified FROM users WHERE email = ? LIMIT 1').get(email) as { id: number; email_verified: number } | undefined
       if (existing?.email_verified) {
         db.exec('ROLLBACK;')
-        return res.status(409).json({ error: lang === 'ru' ? 'Аккаунт уже существует, попробуйте вход' : 'Account already exists, try login' })
+        return res.status(409).json({ error: 'Account already exists, try login' })
       }
 
       if (existing?.id) {
@@ -89,7 +88,7 @@ export function createAuthRouter({ db }: { db: DatabaseSync }) {
       const user = db.prepare('SELECT id, email, email_verified, role FROM users WHERE id = ? LIMIT 1').get(userId) as { id: number; email: string; email_verified: number; role: string } | undefined
       const session = createUserSession(db, { userId, ip: req.ip, userAgent: String(req.get('user-agent') || '') })
       setUserSessionCookie(res, session.token)
-      return res.status(200).json({ ok: true, user: userPublic(user) })
+      return res.status(200).json({ ok: true, user: userPublic(user, sectionsForUser(db, userId)) })
     } catch (error) {
       try { db.exec('ROLLBACK;') } catch { /* rollback failed, nothing to do */ }
       console.error('register failed', error)
@@ -103,20 +102,19 @@ export function createAuthRouter({ db }: { db: DatabaseSync }) {
 
     const email = normalizeEmail(req.body?.email)
     const password = req.body?.password
-    const lang = pickLang(req.body?.lang)
-    if (!isValidEmail(email)) return res.status(400).json({ error: lang === 'ru' ? 'Некорректный email' : 'Invalid email' })
-    if (typeof password !== 'string') return res.status(400).json({ error: lang === 'ru' ? 'Некорректный пароль' : 'Invalid password' })
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Invalid email' })
+    if (typeof password !== 'string') return res.status(400).json({ error: 'Invalid password' })
 
     const user = db.prepare('SELECT id, email, email_verified, role, password_hash FROM users WHERE email = ? LIMIT 1').get(email) as { id: number; email: string; email_verified: number; role: string; password_hash: string } | undefined
     const DUMMY_HASH = 'scrypt$16384$8$1$00000000000000000000000000000000$000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'
     const storedHash = user?.password_hash ?? DUMMY_HASH
     if (!verifyPassword(password, storedHash) || !user) {
-      return res.status(401).json({ error: lang === 'ru' ? 'Неверный email или пароль' : 'Invalid email or password' })
+      return res.status(401).json({ error: 'Invalid email or password' })
     }
 
     const session = createUserSession(db, { userId: user.id, ip: req.ip, userAgent: String(req.get('user-agent') || '') })
     setUserSessionCookie(res, session.token)
-    return res.status(200).json({ ok: true, user: userPublic(user) })
+    return res.status(200).json({ ok: true, user: userPublic(user, sectionsForUser(db, user.id)) })
   })
 
   router.get('/config', (_req, res) => {

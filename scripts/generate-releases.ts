@@ -41,7 +41,9 @@ type Release = {
 
 const ROOT = process.cwd()
 const MUSIC_ROOT = process.env.MUSIC_ROOT || path.join(ROOT, 'public', 'media', 'music')
-const OUT_PATH = path.join(ROOT, 'src', 'generated', 'release-manifest.json')
+const OUT_PATH = process.env.RELEASE_MANIFEST_OUT
+  ? path.resolve(process.env.RELEASE_MANIFEST_OUT)
+  : path.join(ROOT, 'src', 'generated', 'release-manifest.json')
 
 const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|m4a|aac)$/i
 const COVER_EXT_RE = /\.(jpg|jpeg|png|webp|avif)$/i

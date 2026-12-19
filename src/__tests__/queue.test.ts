@@ -55,9 +55,9 @@ describe('buildPlayerQueueFromRelease', () => {
     expect(queue.genre).toBe('ambient')
   })
 
-  it('uses Russian genre when lang is ru', () => {
-    const queue = buildPlayerQueueFromRelease(mockRelease, 'ru')
-    expect(queue.genre).toBe('амбиент')
+  it('uses English genre for the single supported locale', () => {
+    const queue = buildPlayerQueueFromRelease(mockRelease, 'en')
+    expect(queue.genre).toBe('ambient')
   })
 
   it('falls back to coverUrl when coverPreviewUrl is null', () => {

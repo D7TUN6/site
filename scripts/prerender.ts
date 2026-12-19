@@ -28,10 +28,11 @@ const audioKeys = [
   'tabQuality',
   'tabEq',
   'tabEffects',
-  'headphoneComp',
-  'searchHeadphones',
-  'resetAutoEq',
-  'autoEqLabel',
+  'eqImport',
+  'eqImportHint',
+  'importEqFile',
+  'preamp',
+  'resetEq',
   'killSwitch',
   'panic',
   'tapeEmulation',
@@ -146,7 +147,6 @@ function parseLocale(source: string): { locale: Record<string, unknown>; ok: boo
       detecting: a('loader > detecting'),
       fallback: a('loader > fallback'),
       english: a('loader > english'),
-      russian: a('loader > russian'),
     },
     ...(audio.heading ? { audio } : {}),
     ...(admin.articles ? { admin } : {}),
@@ -167,54 +167,42 @@ function parseLocale(source: string): { locale: Record<string, unknown>; ok: boo
     result.nav.radio &&
     result.loader.detecting &&
     result.loader.fallback &&
-    result.loader.english &&
-    result.loader.russian,
+    result.loader.english,
   )
   return { locale: result, ok }
 }
 
-async function buildDicts(): Promise<Record<string, Record<string, unknown>>> {
-  const dicts: Record<string, Record<string, unknown>> = {}
-  for (const lang of ['en', 'ru'] as const) {
-    const xml = await readFile(path.join(SRC_LOCALES, `${lang}.xml`), 'utf-8')
-    const { locale, ok } = parseLocale(xml)
-    if (!ok) throw new Error(`prerender: failed to parse locale dict ${lang}`)
-    dicts[lang] = locale
-  }
-  return dicts
+async function buildDicts(): Promise<Record<'en', Record<string, unknown>>> {
+  const xml = await readFile(path.join(SRC_LOCALES, 'en.xml'), 'utf-8')
+  const { locale, ok } = parseLocale(xml)
+  if (!ok) throw new Error('prerender: failed to parse locale dict en')
+  return { en: locale }
 }
 
 // ── route plan ──────────────────────────────────────────────────────────────
-// 'main'→''; the rest map to /:lang/:route. links/special are pure-copy pages;
-// music/news index render synchronously from the bundled release/news-manifest
-// snapshots (no API), so SSR output matches the hydrated DOM 1:1. Data-driven
-// detail pages (music/:slug, news/:slug, blog/*, gallery, video, shop, radio)
-// are left to the SPA boot — prerendering a loading shell would only add a
-// hydration layout shift.
-const STATIC_ROUTES = [
-  'main',
-  'bio',
-  'legal',
-  'contact',
-  'git',
-  'donate',
-  'projects',
-  'links',
-  'special',
-  'music',
-  'news',
-] as const
+// English-only site. `whoami` is the home page at `/` and `/en`; detail routes
+// and API-driven pages are left to the SPA boot. Only routes whose markup can
+// render without a live API request are eligible for prerendering.
+const STATIC_ROUTES: Array<{ route: string; path: string; priority?: number }> = [
+  { route: 'whoami', path: '' },
+  { route: 'legal', path: '/legal' },
+  { route: 'contact', path: '/contact' },
+  { route: 'git', path: '/git' },
+  { route: 'projects', path: '/projects' },
+  { route: 'give-money', path: '/give-money' },
+  { route: 'media-space/news', path: '/media-space/news' },
+  { route: 'media-space/blog', path: '/media-space/blog' },
+]
 
-function buildPlan(): Array<{ pathname: string; id: string }> {
-  const plan: Array<{ pathname: string; id: string }> = []
-  const push = (pathname: string, id: string) => plan.push({ pathname, id })
-  push('/', 'en-main')
-  push('/index.html', 'en-main')
-  for (const lang of ['en', 'ru'] as const) {
-    for (const route of STATIC_ROUTES) {
-      push(`/${lang}${route === 'main' ? '' : `/${route}`}`, `${lang}-${route}`)
-      push(`/${lang}/${route}`, `${lang}-${route}`)
-    }
+function buildPlan(): Array<{ pathname: string; id: string; route: string }> {
+  const plan: Array<{ pathname: string; id: string; route: string }> = []
+  const idFor = (route: string) => `en-${route.replace(/[^a-z0-9]+/gi, '-')}`
+  const push = (pathname: string, id: string, route: string) => plan.push({ pathname, id, route })
+  push('/', 'en-main', 'whoami')
+  push('/index.html', 'en-main', 'whoami')
+  push('/en', 'en-whoami', 'whoami')
+  for (const { route, path } of STATIC_ROUTES) {
+    push(`/en${path}`, idFor(route), route)
   }
   return plan
 }
@@ -223,16 +211,17 @@ const seen = new Set<string>()
 const plan = buildPlan().filter((p) => (seen.has(p.pathname) ? false : (seen.add(p.pathname), true)))
 
 // Per-route lazy-page modules (see src/App.tsx): prerendered routes other than
-// main/bio/legal/contact/git/donate are code-split, so each route's html must
+// whoami/legal/contact/git are code-split, so each route's html must
 // modulepreload its chunk or hydration would run before the module is in
-// memory and swap the SSR markup for an empty flash. Music/news/projects are
-// shared chunks exposed as `_name-hash.js` keys in the manifest, while
-// links/special resolve to their module key — so match by src path or name.
+// memory and swap the SSR markup for an empty flash.
 const ROUTE_CHUNKS: Record<string, { module: string; name: string }> = {
+  whoami: { module: 'src/components/pages/home.tsx', name: 'home' },
   projects: { module: 'src/components/projects-index.tsx', name: 'projects-index' },
-  special: { module: 'src/components/pages/special.tsx', name: 'special' },
-  news: { module: 'src/components/pages/news.tsx', name: 'news' },
-  links: { module: 'src/components/pages/links.tsx', name: 'links' },
+  'give-money': { module: 'src/components/pages/give-money.tsx', name: 'give-money' },
+  'media-space/news': { module: 'src/components/pages/media-space.tsx', name: 'media-space' },
+  'media-space/blog': { module: 'src/components/pages/media-space.tsx', name: 'media-space' },
+  midiverb: { module: 'src/components/pages/midiverb.tsx', name: 'midiverb' },
+  arts: { module: 'src/components/pages/my-arts.tsx', name: 'my-arts' },
 }
 
 type ManifestEntry = { file?: string; name?: string; src?: string; imports?: string[] }
@@ -321,12 +310,11 @@ async function main() {
   await mkdir(OUT, { recursive: true })
   const documentPlan: Record<string, string> = {}
 
-  for (const { pathname, id } of plan) {
+  for (const { pathname, id, route } of plan) {
     const html = await renderRoute(pathname, {
       dict: dicts,
       config: PRECONFIG,
     })
-    const route = id.slice(3) // strip 'en-' / 'ru-'
     const chunkTarget = ROUTE_CHUNKS[route]
     const preloads = chunkTarget
       ? collectChunkFiles(manifest, chunkTarget)
