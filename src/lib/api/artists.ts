@@ -10,7 +10,7 @@ export type ArtistSummary = {
   status?: string
 }
 
-export type ArtistApplication = {
+type ArtistApplication = {
   id: number
   userId: number
   name: string
@@ -21,7 +21,7 @@ export type ArtistApplication = {
   createdAt: number
 }
 
-export type ArtistContentItem = {
+type ArtistContentItem = {
   id: number
   artistId: number
   title: string

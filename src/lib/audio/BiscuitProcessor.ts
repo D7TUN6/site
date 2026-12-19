@@ -1,6 +1,7 @@
 import type { AudioEngineState } from './types.js'
 import { WorkletPlugin } from './worklet-plugin.js'
 import { registerPlugin } from './plugin-registry.js'
+import type { AudioPlugin } from './plugin-registry.js'
 
 export class BiscuitProcessor extends WorkletPlugin {
   constructor(ctx: AudioContext) {
@@ -33,5 +34,5 @@ export class BiscuitProcessor extends WorkletPlugin {
 
 registerPlugin(
   'biscuit',
-  BiscuitProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+  BiscuitProcessor as unknown as new (ctx: AudioContext) => AudioPlugin,
 )

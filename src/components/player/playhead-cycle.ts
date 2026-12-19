@@ -1,7 +1,7 @@
 export const NEUTRAL = 'translateY(0px) rotate(0deg)'
 
-export type HeadKeyframe = { transform: string; easing?: string; offset: number }
-export type HeadCycle = { keyframes: HeadKeyframe[]; duration: number; pause: number }
+type HeadKeyframe = { transform: string; easing?: string; offset: number }
+type HeadCycle = { keyframes: HeadKeyframe[]; duration: number; pause: number }
 
 const MIN_ANGLE = 15
 const ANGLE_SPREAD = 10

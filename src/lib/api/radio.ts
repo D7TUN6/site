@@ -12,7 +12,7 @@ const LISTENER_ID_KEY = 'd7tun6-radio-listener-id'
 // arrive from different addresses (IPv4/IPv6, changing Cloudflare edges). The
 // server falls back to the client IP when the id is absent. The same id also
 // scopes likes, so the heart reflects this tab.
-export function getRadioClientId(): string {
+function getRadioClientId(): string {
   if (typeof window === 'undefined') return 'server'
   try {
     const existing = window.sessionStorage.getItem(LISTENER_ID_KEY)

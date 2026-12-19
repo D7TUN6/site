@@ -66,7 +66,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
   // Video form
   const [vidTitle, setVidTitle] = createSignal('')
   const [vidDesc, setVidDesc] = createSignal('')
-  const [, setVidFile] = createSignal<File | null>(null)
   const [vidFileLabel, setVidFileLabel] = createSignal('select video...')
   const [vidStatus, setVidStatus] = createSignal<AsyncStatus>('idle')
   const [vidMsg, setVidMsg] = createSignal('')
@@ -74,7 +73,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
   // Photo form
   const [photoTitle, setPhotoTitle] = createSignal('')
   const [photoTags, setPhotoTags] = createSignal('')
-  const [, setPhotoFile] = createSignal<File | null>(null)
   const [photoFileLabel, setPhotoFileLabel] = createSignal('select photo...')
   const [photoStatus, setPhotoStatus] = createSignal<AsyncStatus>('idle')
   const [photoMsg, setPhotoMsg] = createSignal('')
@@ -85,7 +83,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
   const [merchPrice, setMerchPrice] = createSignal(0)
   const [merchQty, setMerchQty] = createSignal(0)
   const [merchDesc, setMerchDesc] = createSignal('')
-  const [, setMerchImgFile] = createSignal<File | null>(null)
   const [merchImgLabel, setMerchImgLabel] = createSignal('select image...')
   const [merchStatus, setMerchStatus] = createSignal<AsyncStatus>('idle')
   const [merchMsg, setMerchMsg] = createSignal('')
@@ -663,7 +660,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                       ref={(el) => {
                         if (el)
                           el.onchange = () => {
-                            setVidFile(el.files?.[0] || null)
                             setVidFileLabel(el.files?.[0]?.name || 'select video...')
                           }
                       }}
@@ -695,7 +691,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           await submitFormData('video', fd)
                           setVidTitle('')
                           setVidDesc('')
-                          setVidFile(null)
                           setVidFileLabel('select video...')
                           setVidStatus('idle')
                           setVidMsg('submitted for review')
@@ -744,7 +739,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                       ref={(el) => {
                         if (el)
                           el.onchange = () => {
-                            setPhotoFile(el.files?.[0] || null)
                             setPhotoFileLabel(el.files?.[0]?.name || 'select photo...')
                           }
                       }}
@@ -776,7 +770,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           await submitFormData('photo', fd)
                           setPhotoTitle('')
                           setPhotoTags('')
-                          setPhotoFile(null)
                           setPhotoFileLabel('select photo...')
                           setPhotoStatus('idle')
                           setPhotoMsg('submitted for review')
@@ -847,7 +840,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                       ref={(el) => {
                         if (el)
                           el.onchange = () => {
-                            setMerchImgFile(el.files?.[0] || null)
                             setMerchImgLabel(el.files?.[0]?.name || 'select image...')
                           }
                       }}
@@ -885,7 +877,6 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           setMerchPrice(0)
                           setMerchQty(0)
                           setMerchDesc('')
-                          setMerchImgFile(null)
                           setMerchImgLabel('select image...')
                           setMerchStatus('idle')
                           setMerchMsg('submitted for review')

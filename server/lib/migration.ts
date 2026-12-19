@@ -1,3 +1,4 @@
+import type { Dirent } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -88,7 +89,7 @@ export async function runmigration(db: DatabaseSync) {
     }
 
     try {
-      let dirs: import('node:fs').Dirent[]
+      let dirs: Dirent[]
       try { dirs = await readdir(gallerydir, { withFileTypes: true }) } catch { dirs = [] }
       for (const dirent of dirs) {
         if (!dirent.isDirectory()) continue
@@ -112,7 +113,7 @@ export async function runmigration(db: DatabaseSync) {
     }
 
     try {
-      let dirs: import('node:fs').Dirent[]
+      let dirs: Dirent[]
       try { dirs = await readdir(videodir, { withFileTypes: true }) } catch { dirs = [] }
       for (const dirent of dirs) {
         if (!dirent.isDirectory()) continue
@@ -137,7 +138,7 @@ export async function runmigration(db: DatabaseSync) {
     }
 
     try {
-      let dirs: import('node:fs').Dirent[]
+      let dirs: Dirent[]
       try { dirs = await readdir(shopdir, { withFileTypes: true }) } catch { dirs = [] }
       for (const dirent of dirs) {
         if (!dirent.isDirectory()) continue

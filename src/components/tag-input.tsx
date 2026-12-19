@@ -1,6 +1,6 @@
 import { createSignal, For, Show, onCleanup, onMount } from 'solid-js'
 
-export type TagInputProps = {
+type TagInputProps = {
   label: string
   tags: string[]
   onTagsChange: (tags: string[]) => void

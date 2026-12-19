@@ -22,6 +22,7 @@ import { createadminsubmissionsrouter } from './submissions.js'
 import { createadminsupportrouter } from './support.js'
 import { createadminartistsrouter } from './artists.js'
 import { getSpecialData, saveSpecialData } from '../../lib/special-content.js'
+import { broadcastSpecial } from '../../lib/special-events.js'
 
 export function createAdminRouter({
   db,
@@ -108,6 +109,7 @@ export function createAdminRouter({
   router.put('/special', requireAdmin, (req, res) => {
     try {
       const special = saveSpecialData(db, req.body?.special)
+      broadcastSpecial(special)
       return res.status(200).json({ ok: true, special })
     } catch (err) {
       console.error('save special failed', err)

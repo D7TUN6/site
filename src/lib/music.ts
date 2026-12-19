@@ -1,6 +1,6 @@
 import type { ReleaseEntry } from '@/types/content'
 
-export type MusicTag = 'lp' | 'ep' | 'single' | 'remaster'
+type MusicTag = 'lp' | 'ep' | 'single' | 'remaster'
 
 export const MUSIC_TAG_ORDER: MusicTag[] = ['lp', 'ep', 'single', 'remaster']
 
@@ -96,12 +96,6 @@ export function getReleaseTags(release: ReleaseEntry): string[] {
   if (release.genre.en) out.push(release.genre.en)
   if (release.genre.ru && release.genre.ru !== release.genre.en) out.push(release.genre.ru)
   return out
-}
-
-export function releaseMatchesTag(release: ReleaseEntry, query: string): boolean {
-  const q = query.trim().toLowerCase()
-  if (!q) return false
-  return getReleaseTags(release).some((t) => t.toLowerCase().includes(q))
 }
 
 export function releaseHasTagExact(release: ReleaseEntry, tag: string): boolean {

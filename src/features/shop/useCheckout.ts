@@ -9,8 +9,8 @@ import type { Lang } from '@/types/content'
 import type { CartItem, ShopProduct } from '@/types/shop'
 import type { UiSelectOption } from '@/components/ui-select'
 
-export type CheckoutProvider = 'custom' | 'cdek' | 'russian_post' | 'ozon' | 'avito'
-export type CheckoutStatus = 'idle' | 'loading' | 'success' | 'error'
+type CheckoutProvider = 'custom' | 'cdek' | 'russian_post' | 'ozon' | 'avito'
+type CheckoutStatus = 'idle' | 'loading' | 'success' | 'error'
 
 type CheckoutOptions = {
   lang: Accessor<Lang>

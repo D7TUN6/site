@@ -17,7 +17,7 @@ export function getVideoEntry(slug: string, artistSlug?: string) {
   )
 }
 
-export type VideoStats = {
+type VideoStats = {
   ok: boolean
   totalViews: number
   totalLikes: number

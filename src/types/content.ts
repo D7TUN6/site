@@ -70,7 +70,21 @@ export type LocaleDictionary = {
 export type AudioFormat = 'wav' | 'flac' | 'ogg-opus' | 'ogg-vorbis' | 'mp3' | 'aiff' | 'raw'
 export type AudioBitDepth = 8 | 16 | 24 | 32 | 64
 export type AudioChannels = 1 | 2 | 4 | 8
-export type AudioResampler = 'none' | 'sinc' | 'r8brain'
+export type AudioResampler = 'sox' | 'soxr' | 'swr'
+export type AudioDither =
+  | 'none'
+  | 'tpdf'
+  | 'sloped-tpdf'
+  | 'shibata'
+  | 'lipshitz'
+  | 'f-weighted'
+  | 'modified-e-weighted'
+  | 'improved-e-weighted'
+  | 'gesemann'
+  | 'low-shibata'
+  | 'high-shibata'
+export type AudioLimiterPeak = 0 | -1 | -2 | -3
+export type AudioNormalize = 'standard' | 'off'
 export type AudioBitrateMode = 'cbr' | 'vbr'
 
 export type ReleaseTrack = {

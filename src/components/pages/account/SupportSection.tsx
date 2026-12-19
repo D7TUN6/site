@@ -14,7 +14,7 @@ const CAT_LABEL: Record<string, string> = {
 }
 
 export function SupportSection(props: { lang: Lang; isAuthenticated: () => boolean }) {
-  const support = useSupportTickets(props.isAuthenticated)
+  const support = useSupportTickets(() => props.isAuthenticated())
   const [catOpen, setCatOpen] = createSignal(false)
   let catRef: HTMLDivElement | undefined
 

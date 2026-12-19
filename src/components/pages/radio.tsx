@@ -187,7 +187,7 @@ export function RadioPage(_props: { lang: Lang }) {
                   aria-valuenow={nowPlaying()!.elapsed || 0}
                   aria-label="Live position"
                 >
-                  <span class="radio-now-bar-fill" style={{ width: `${progressPct()}%` }} />
+                  <span class="radio-now-bar-fill" style={`width:${progressPct()}%`} />
                 </div>
                 <span class="radio-now-duration">{fmtTime(nowPlaying()!.duration || 0)}</span>
               </div>

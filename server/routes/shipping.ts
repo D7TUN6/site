@@ -37,9 +37,17 @@ export function createShippingRouter() {
     const params = new URLSearchParams({ apikey: key, text, type: 'biz', lang: 'ru_RU', results: '40' })
     const r = await fetch(`https://search-maps.yandex.ru/v1/?${params}`)
     if (!r.ok) return res.status(502).json({ error: 'Pickup points lookup failed' })
-    const payload = await r.json() as any
+    type PickupFeature = {
+      properties?: {
+        name?: unknown
+        description?: unknown
+        CompanyMetaData?: { address?: unknown; id?: unknown }
+      }
+      geometry?: { coordinates?: unknown[] }
+    }
+    const payload = await r.json() as { features?: PickupFeature[] }
     const features = Array.isArray(payload?.features) ? payload.features : []
-    const points = features.map((f: any) => {
+    const points = features.map((f) => {
       const p = f?.properties ?? {}
       const c = Array.isArray(f?.geometry?.coordinates) ? f.geometry.coordinates : []
       const lon = Number(c?.[0]); const lat = Number(c?.[1])

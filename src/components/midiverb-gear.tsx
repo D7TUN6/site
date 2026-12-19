@@ -103,24 +103,23 @@ export function MidiverbGear(props: MidiverbProps) {
     }) as EventListener)
   }
 
+  const invokeButton = (key: string) => {
+    if (!props.enabled) return
+    if (key === 'patch') props.onPatch()
+    else if (key === 'prog') props.onProg()
+    else if (key === 'chan') props.onChan()
+    else if (key === 'store') props.onStore()
+    else if (key.length === 1) props.onDigit(Number(key))
+  }
+
   onMount(() => {
     root.innerHTML = svgMarkup
     wireKnob('mv-knob-input', () => props.input, props.onInput)
     wireKnob('mv-knob-mix', () => props.mix, props.onMix)
     wireKnob('mv-knob-output', () => props.output, props.onOutput)
-    const handlers: Record<string, () => void> = {
-      patch: props.onPatch,
-      prog: props.onProg,
-      chan: props.onChan,
-      store: props.onStore,
-    }
     root.querySelectorAll('[data-mv-btn]').forEach((btn) => {
       const key = btn.getAttribute('data-mv-btn') || ''
-      const fn = handlers[key] ?? (key.length === 1 ? () => props.onDigit(Number(key)) : null)
-      if (!fn) return
-      const run = () => {
-        if (props.enabled) fn()
-      }
+      const run = () => invokeButton(key)
       listen(btn, 'click', run)
       activateWithKeys(btn, run)
     })

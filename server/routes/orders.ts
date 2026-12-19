@@ -14,12 +14,49 @@ function moneyFromMinor(minor: unknown) {
   return { currency: 'RUB', value: `${rub}.${String(kop).padStart(2, '0')}` }
 }
 
+type OrderRow = {
+  id: string
+  user_id: number
+  user_email: string
+  status: string
+  currency: string
+  items_total: number
+  shipping_provider: string | null
+  pickup_point_json: string | null
+  customer_comment: string | null
+  payment_provider: string | null
+  payment_id: string | null
+  payment_status: string | null
+  payment_amount: number | null
+  paid_at: number | null
+  shipping_eta: string | null
+  tracking_number: string | null
+  tracking_status: string | null
+  created_at: number
+  updated_at: number
+}
+
+type OrderItemRow = {
+  product_slug: string
+  product_title: string
+  unit_price: number
+  quantity: number
+}
+
+type OrderEventRow = {
+  id: number
+  kind: string
+  message: string
+  data_json: string | null
+  created_at: number
+}
+
 export function createOrdersRouter({ db, hub }: { db: DatabaseSync; hub: OrderHub }) {
   const router = express.Router()
 
   router.get('/mine', requireUser, (req, res) => {
-    const rows = db.prepare(`SELECT id,status,items_total,shipping_provider,pickup_point_json,payment_provider,payment_status,payment_amount,paid_at,shipping_eta,tracking_number,tracking_status,created_at,updated_at FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`).all(req.user!.id)
-    return res.json({ ok: true, orders: rows.map((row: any) => ({
+    const rows = db.prepare(`SELECT id,status,items_total,shipping_provider,pickup_point_json,payment_provider,payment_status,payment_amount,paid_at,shipping_eta,tracking_number,tracking_status,created_at,updated_at FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`).all(req.user!.id) as unknown as OrderRow[]
+    return res.json({ ok: true, orders: rows.map((row) => ({
       id: row.id,
       status: row.status,
       total: moneyFromMinor(row.items_total),
@@ -36,12 +73,12 @@ export function createOrdersRouter({ db, hub }: { db: DatabaseSync; hub: OrderHu
   router.get('/:orderId', requireUser, (req, res) => {
     const orderId = String(req.params.orderId || '')
     if (!orderId) return res.status(400).json({ error: 'Invalid order id' })
-    const order = db.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1').get(orderId) as any
+    const order = db.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1').get(orderId) as unknown as OrderRow | undefined
     if (!order) return res.status(404).json({ error: 'Not found' })
     if (order.user_id !== req.user!.id && !req.isAdmin) return res.status(403).json({ error: 'Forbidden' })
 
-    const items = db.prepare('SELECT product_slug,product_title,unit_price,quantity FROM order_items WHERE order_id = ? ORDER BY id ASC').all(orderId) as any[]
-    const events = db.prepare('SELECT id,kind,message,data_json,created_at FROM order_events WHERE order_id = ? ORDER BY id ASC').all(orderId) as any[]
+    const items = db.prepare('SELECT product_slug,product_title,unit_price,quantity FROM order_items WHERE order_id = ? ORDER BY id ASC').all(orderId) as unknown as OrderItemRow[]
+    const events = db.prepare('SELECT id,kind,message,data_json,created_at FROM order_events WHERE order_id = ? ORDER BY id ASC').all(orderId) as unknown as OrderEventRow[]
 
     return res.json({ ok: true, order: {
       id: order.id, status: order.status, email: order.user_email, total: moneyFromMinor(order.items_total),
@@ -57,7 +94,7 @@ export function createOrdersRouter({ db, hub }: { db: DatabaseSync; hub: OrderHu
     res.setHeader('Connection', 'keep-alive')
     res.write(`event: hello\ndata: ${JSON.stringify({ ok: true })}\n\n`)
     const unsub = hub.subscribe(({ orderId, payload }) => {
-      const row = db.prepare('SELECT user_id FROM orders WHERE id = ? LIMIT 1').get(orderId) as any
+      const row = db.prepare('SELECT user_id FROM orders WHERE id = ? LIMIT 1').get(orderId) as unknown as { user_id: number } | undefined
       if (!row || row.user_id !== req.user!.id) return
       res.write(`event: order\ndata: ${JSON.stringify({ orderId, payload })}\n\n`)
     })

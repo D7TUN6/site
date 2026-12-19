@@ -18,8 +18,8 @@ export type EqPresetName =
   | 'd7tun6-low-mid-scoop'
   | 'manual'
 
-export const EQ_FREQUENCIES = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
-export const EQ_TYPES: BiquadFilterType[] = [
+const EQ_FREQUENCIES = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+const EQ_TYPES: BiquadFilterType[] = [
   'lowshelf',
   'peaking',
   'peaking',
@@ -99,7 +99,8 @@ export type PatchRoute = {
   to: PatchNodeId
 }
 
-export type CassetteEqSpec = {
+
+type CassetteEqSpec = {
   highpass: number
   lowshelfFreq: number
   lowshelfGain: number
@@ -238,19 +239,6 @@ export function makeTapeCurve(k: number, _range: number = 1): Float32Array<Array
   return curve
 }
 
-export function generateImpulseResponse(ctx: AudioContext, duration: number, decay: number): AudioBuffer {
-  const sr = ctx.sampleRate
-  const len = Math.floor(sr * duration)
-  const buffer = ctx.createBuffer(2, len, sr)
-  for (let ch = 0; ch < 2; ch++) {
-    const data = buffer.getChannelData(ch)
-    for (let i = 0; i < len; i++) {
-      const env = Math.pow(1 - i / len, decay * 3)
-      data[i] = (Math.random() * 2 - 1) * env
-    }
-  }
-  return buffer
-}
 
 export function generatePinkNoise(ctx: AudioContext, duration: number): AudioBuffer {
   const sr = ctx.sampleRate

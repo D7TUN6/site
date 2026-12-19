@@ -3,6 +3,7 @@ import { makeTapeCurve } from './types.js'
 import { identityCurve } from './audio-utils.js'
 import { createSafeParams } from './param-helpers.js'
 import { registerPlugin } from './plugin-registry.js'
+import type { AudioPlugin } from './plugin-registry.js'
 
 export class DeckProcessor {
   private ctx: AudioContext
@@ -396,5 +397,5 @@ export class DeckProcessor {
 
 registerPlugin(
   'deck',
-  DeckProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+  DeckProcessor as unknown as new (ctx: AudioContext) => AudioPlugin,
 )

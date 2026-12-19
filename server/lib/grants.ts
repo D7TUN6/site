@@ -21,27 +21,13 @@ export function initGrantsDb(db: DatabaseSync): void {
   `)
 }
 
-export function hasSectionGrant(db: DatabaseSync, userId: number, section: SectionName): boolean {
+function hasSectionGrant(db: DatabaseSync, userId: number, section: SectionName): boolean {
   const row = db
     .prepare('SELECT 1 FROM section_grants WHERE user_id = ? AND section = ?')
     .get(userId, section)
   return Boolean(row)
 }
 
-export function listSectionGrants(
-  db: DatabaseSync,
-): Array<{ userId: number; email: string; section: SectionName }> {
-  const rows = db
-    .prepare(
-      `SELECT section_grants.user_id AS userId, users.email AS email, section_grants.section AS section
-       FROM section_grants JOIN users ON users.id = section_grants.user_id
-       ORDER BY users.email, section_grants.section`,
-    )
-    .all() as Array<{ userId: number; email: string; section: string }>
-  return rows.filter((r): r is { userId: number; email: string; section: SectionName } =>
-    isSectionName(r.section),
-  )
-}
 
 export function grantSection(db: DatabaseSync, userId: number, section: SectionName, grantedBy: number | null): void {
   db.prepare(

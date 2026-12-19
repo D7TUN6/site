@@ -1,6 +1,8 @@
 import type { Loader, LoaderCallbacks, LoaderConfiguration, LoaderContext, LoaderStats, LoaderResponse } from 'hls.js'
 
-type HlsLightModule = typeof import('hls.js/light')
+import type Hls from 'hls.js/light'
+
+type HlsLightModule = { default: typeof Hls }
 
 let hlsModule: HlsLightModule | null = null
 

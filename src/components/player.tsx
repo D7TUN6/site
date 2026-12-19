@@ -8,6 +8,9 @@ import type {
   AudioBitDepth,
   AudioChannels,
   AudioResampler,
+  AudioDither,
+  AudioLimiterPeak,
+  AudioNormalize,
   AudioBitrateMode,
 } from '@/types/content'
 import { buildPlayerQueueFromRelease } from '@/player/queue'
@@ -20,7 +23,7 @@ import {
 import { usePlayer } from '@/features/player/usePlayer'
 import { UiSelect, type UiSelectOption } from '@/components/ui-select'
 import { isPreOrder, isTrackLocked, parseReleaseDate } from '@/lib/releasePreorder'
-import { reloadManifest } from '@/lib/releaseManifest'
+import { reloadCollectionManifest } from '@/lib/releaseManifest'
 import { cssUrl } from '@/lib/media'
 import type { LikesData, MetricsData } from '@/lib/api/social'
 import { fetchSocialData } from '@/components/player/PlayerSocial'
@@ -52,10 +55,37 @@ const CHANNEL_OPTIONS: { value: AudioChannels; label: string }[] = [
 ]
 
 const RESAMPLER_OPTIONS: { value: AudioResampler; label: string }[] = [
-  { value: 'none', label: 'None' },
-  { value: 'sinc', label: 'Sinc (SoX)' },
-  { value: 'r8brain', label: 'r8brain free' },
+  { value: 'sox', label: 'SoX (soxr + sox rate)' },
+  { value: 'soxr', label: 'SoXR (FFmpeg)' },
+  { value: 'swr', label: 'SWResample (FFmpeg)' },
 ]
+
+const PRECISION_OPTIONS = Array.from({ length: 19 }, (_, i) => 15 + i)
+
+const INTERMEDIATE_RATE_OPTIONS = [192000, 352800, 384000, 705600, 768000, 1411200, 1536000]
+
+const DITHER_OPTIONS: { value: AudioDither; label: string }[] = [
+  { value: 'shibata', label: 'Shibata (shaped)' },
+  { value: 'none', label: 'Off' },
+  { value: 'tpdf', label: 'TPDF' },
+  { value: 'sloped-tpdf', label: 'Sloped TPDF' },
+  { value: 'lipshitz', label: 'Lipshitz' },
+  { value: 'f-weighted', label: 'F-weighted' },
+  { value: 'modified-e-weighted', label: 'Modified E-weighted' },
+  { value: 'improved-e-weighted', label: 'Improved E-weighted' },
+  { value: 'gesemann', label: 'Gesemann' },
+  { value: 'low-shibata', label: 'Low Shibata' },
+  { value: 'high-shibata', label: 'High Shibata' },
+]
+
+const LIMITER_PEAK_OPTIONS: { value: AudioLimiterPeak; label: string }[] = [
+  { value: -1, label: '-1 dB' },
+  { value: 0, label: '0 dB' },
+  { value: -2, label: '-2 dB' },
+  { value: -3, label: '-3 dB' },
+]
+
+const FLAC_COMPRESSION_OPTIONS = Array.from({ length: 9 }, (_, i) => i)
 
 const BITRATE_MODE_OPTIONS: { value: AudioBitrateMode; label: string }[] = [
   { value: 'vbr', label: 'VBR' },
@@ -152,16 +182,22 @@ export function ReleasePlayer(props: {
   const [seekDragRatio, setSeekDragRatio] = createSignal<number | null>(null)
   const [showOptions, setShowOptions] = createSignal(false)
   const [format, setFormat] = createSignal<AudioFormat>('flac')
-  const [sampleRate, setSampleRate] = createSignal(44100)
-  const [bitDepth, setBitDepth] = createSignal<AudioBitDepth>(16)
+  const [sampleRate, setSampleRate] = createSignal(48000)
+  const [bitDepth, setBitDepth] = createSignal<AudioBitDepth>(24)
   const [channels, setChannels] = createSignal<AudioChannels>(2)
-  const [resampler, setResampler] = createSignal<AudioResampler>('none')
+  const [resampler, setResampler] = createSignal<AudioResampler>('sox')
+  const [resamplePrecision, setResamplePrecision] = createSignal(33)
+  const [intermediateRate, setIntermediateRate] = createSignal(768000)
+  const [limiterPeak, setLimiterPeak] = createSignal<AudioLimiterPeak>(-1)
+  const [dither, setDither] = createSignal<AudioDither>('shibata')
+  const [flacCompression, setFlacCompression] = createSignal(8)
+  const [preserveMetadata, setPreserveMetadata] = createSignal(true)
   const [bitrateMode, setBitrateMode] = createSignal<AudioBitrateMode>('vbr')
   const [bitrate, setBitrate] = createSignal(320)
   const [customSr, setCustomSr] = createSignal('')
   const [showCustomSrInput, setShowCustomSrInput] = createSignal(false)
   const [activeTab, setActiveTab] = createSignal<'basic' | 'advanced'>('basic')
-  const [normalize, setNormalize] = createSignal<'standard' | 'off'>('off')
+  const [normalize, setNormalize] = createSignal<AudioNormalize>('off')
   const [lightboxOpen, setLightboxOpen] = createSignal(false)
   const [coverLoaded, setCoverLoaded] = createSignal(false)
   const [coverFailed, setCoverFailed] = createSignal(false)
@@ -204,7 +240,7 @@ export function ReleasePlayer(props: {
     const tick = async () => {
       if (stopped) return
       try {
-        await reloadManifest()
+        await reloadCollectionManifest(props.collection ?? 'music')
       } catch {
         /* retry on the next tick */
       }
@@ -220,7 +256,7 @@ export function ReleasePlayer(props: {
   async function handleEmptyPlay() {
     setPingingStream(true)
     try {
-      await reloadManifest()
+      await reloadCollectionManifest(props.collection ?? 'music')
     } catch {
       /* keep pinging; the poll keeps retrying */
     }
@@ -340,7 +376,7 @@ export function ReleasePlayer(props: {
     return track?.sourceSampleRate ?? 192000
   })
 
-  const filteredSampleRates = createMemo(() => SAMPLE_RATES.filter((sr) => sr <= maxSampleRate()))
+  const filteredSampleRates = createMemo(() => SAMPLE_RATES.filter((sr) => sr <= Math.max(maxSampleRate(), 48000)))
 
   const formatOptions = createMemo<UiSelectOption[]>(() =>
     FORMATS.map((fmt) => ({ value: fmt, label: FORMAT_LABELS[fmt] })),
@@ -361,6 +397,26 @@ export function ReleasePlayer(props: {
 
   const resamplerOptions = createMemo<UiSelectOption[]>(() =>
     RESAMPLER_OPTIONS.map((rs) => ({ value: rs.value, label: rs.label })),
+  )
+
+  const precisionOptions = createMemo<UiSelectOption[]>(() =>
+    PRECISION_OPTIONS.map((p) => ({ value: String(p), label: `${p} bit` })),
+  )
+
+  const intermediateRateOptions = createMemo<UiSelectOption[]>(() =>
+    INTERMEDIATE_RATE_OPTIONS.map((r) => ({ value: String(r), label: `${r} Hz` })),
+  )
+
+  const ditherOptions = createMemo<UiSelectOption[]>(() =>
+    DITHER_OPTIONS.map((d) => ({ value: d.value, label: d.label })),
+  )
+
+  const limiterPeakOptions = createMemo<UiSelectOption[]>(() =>
+    LIMITER_PEAK_OPTIONS.map((l) => ({ value: String(l.value), label: l.label })),
+  )
+
+  const flacCompressionOptions = createMemo<UiSelectOption[]>(() =>
+    FLAC_COMPRESSION_OPTIONS.map((c) => ({ value: String(c), label: String(c) })),
   )
 
   const bitrateModeOptions = createMemo<UiSelectOption[]>(() =>
@@ -416,9 +472,15 @@ export function ReleasePlayer(props: {
     bitDepth: needsBitDepth(format()) ? bitDepth() : 16,
     channels: channels(),
     resampler: resampler(),
+    resamplePrecision: resamplePrecision(),
+    intermediateRate: intermediateRate(),
+    limiterPeak: limiterPeak(),
+    dither: dither(),
+    flacCompression: flacCompression(),
     bitrateMode: isLossyFormat(format()) ? bitrateMode() : 'vbr',
     bitrate: isLossyFormat(format()) ? bitrate() : 192,
     normalize: normalize(),
+    preserveMetadata: preserveMetadata(),
   }))
 
   function toggleMainPlayPause() {
@@ -710,7 +772,7 @@ export function ReleasePlayer(props: {
                 </Show>
                 <Show when={downloadPhase() === 'zipping'}>
                   <div class="release-download-modal-progress">
-                    <span style={{ width: `${Math.round(downloadZipProgress() * 100)}%` }} />
+                    <span style={`width:${Math.round(downloadZipProgress() * 100)}%`} />
                   </div>
                 </Show>
               </Show>
@@ -723,7 +785,7 @@ export function ReleasePlayer(props: {
         <div
           class="progressive-cover release-player-cover-large"
           classList={{ 'release-cover-signal-lost': coverMissing() }}
-          style={coverMissing() ? undefined : { 'background-image': cssUrl(props.release.coverPreviewUrl || props.release.coverUrl) }}
+          style={coverMissing() ? undefined : `background-image:${cssUrl(props.release.coverPreviewUrl || props.release.coverUrl)}`}
           aria-hidden={coverMissing() ? 'true' : undefined}
         >
           <img
@@ -892,9 +954,9 @@ export function ReleasePlayer(props: {
               onPointerCancel={onTimelinePointerUp}
               onKeyDown={onTimelineKeyDown}
             >
-              <div class="release-player-timeline-buffer" style={{ width: `${buffered()}%` }} />
-              <div class="release-player-timeline-fill" style={{ width: `${displayProgress()}%` }} />
-              <div class="release-player-timeline-knob" style={{ left: `${displayProgress()}%` }} />
+              <div class="release-player-timeline-buffer" style={`width:${buffered()}%`} />
+              <div class="release-player-timeline-fill" style={`width:${displayProgress()}%`} />
+              <div class="release-player-timeline-knob" style={`left:${displayProgress()}%`} />
             </div>
             <div class="release-player-time">{fmtTime(activeDuration())}</div>
           </div>
@@ -922,9 +984,7 @@ export function ReleasePlayer(props: {
                         <span class="release-player-thumb-wrap">
                           <div
                             class="progressive-cover"
-                            style={{
-                              'background-image': cssUrl(props.release.coverPreviewUrl || props.release.coverUrl),
-                            }}
+                            style={`background-image:${cssUrl(props.release.coverPreviewUrl || props.release.coverUrl)}`}
                           >
                             <img
                               src={props.release.coverUrl || props.release.coverPreviewUrl || ''}
@@ -1137,6 +1197,84 @@ export function ReleasePlayer(props: {
                         ariaLabel={'Resampler'}
                       />
                     </label>
+
+                    <label class="form-field">
+                      <span class="form-label">{'Resample Precision'}</span>
+                      <UiSelect
+                        modelValue={String(resamplePrecision())}
+                        options={precisionOptions()}
+                        onChange={(v) => setResamplePrecision(Number(v))}
+                        ariaLabel={'Resample Precision'}
+                      />
+                    </label>
+
+                    <Show when={resampler() === 'sox'}>
+                      <label class="form-field">
+                        <span class="form-label">{'SoX Intermediate Rate (Hz)'}</span>
+                        <UiSelect
+                          modelValue={String(intermediateRate())}
+                          options={intermediateRateOptions()}
+                          onChange={(v) => setIntermediateRate(Number(v))}
+                          ariaLabel={'SoX Intermediate Rate'}
+                        />
+                      </label>
+                    </Show>
+
+                    <label class="form-field">
+                      <span class="form-label">{'Limiter Peak'}</span>
+                      <UiSelect
+                        modelValue={String(limiterPeak())}
+                        options={limiterPeakOptions()}
+                        onChange={(v) => setLimiterPeak(Number(v) as AudioLimiterPeak)}
+                        ariaLabel={'Limiter Peak'}
+                      />
+                    </label>
+
+                    <Show when={!isLossyFormat(format())}>
+                      <label class="form-field">
+                        <span class="form-label">{'Dither'}</span>
+                        <UiSelect
+                          modelValue={dither()}
+                          options={ditherOptions()}
+                          onChange={(v) => setDither(v as AudioDither)}
+                          ariaLabel={'Dither'}
+                        />
+                      </label>
+                    </Show>
+
+                    <Show when={format() === 'flac'}>
+                      <label class="form-field">
+                        <span class="form-label">{'FLAC Compression'}</span>
+                        <UiSelect
+                          modelValue={String(flacCompression())}
+                          options={flacCompressionOptions()}
+                          onChange={(v) => setFlacCompression(Number(v))}
+                          ariaLabel={'FLAC Compression'}
+                        />
+                      </label>
+                    </Show>
+
+                    <div class="release-download-normalize">
+                      <div class="release-download-normalize-label">
+                        <span>{'Metadata & cover'}</span>
+                      </div>
+                      <div class="release-download-tabs">
+                        <button
+                          type="button"
+                          class={`release-download-tab${preserveMetadata() ? ' is-active' : ''}`}
+                          onClick={() => setPreserveMetadata(true)}
+                        >
+                          {'Preserve'}
+                        </button>
+                        <button
+                          type="button"
+                          class={`release-download-tab${!preserveMetadata() ? ' is-active' : ''}`}
+                          onClick={() => setPreserveMetadata(false)}
+                        >
+                          {'Strip'}
+                        </button>
+                      </div>
+                    </div>
 
                     <Show when={isLossyFormat(format())}>
                       <label class="form-field">

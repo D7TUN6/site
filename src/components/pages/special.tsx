@@ -231,12 +231,3 @@ export function SpecialSections(props: { lang: Lang; showProfile?: boolean }) {
     </Show>
   )
 }
-
-export function SpecialPage(props: { lang: Lang }) {
-  return (
-    <article class="special-page">
-      <h1 class="sr-only">{'special'}</h1>
-      <SpecialSections lang={props.lang} />
-    </article>
-  )
-}

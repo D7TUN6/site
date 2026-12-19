@@ -1,8 +1,15 @@
 import { describe, it, expect, vi } from 'vitest'
+import type { Request, Response } from 'express'
 import { enforceSameOrigin } from '../lib/request-origin.js'
 
-function mockReq(overrides: Record<string, any> = {}) {
-  const req: any = {
+type RequestOverrides = {
+  headers?: Record<string, string>
+  protocol?: string
+  [key: string]: unknown
+}
+
+function mockReq(overrides: RequestOverrides = {}) {
+  const req = {
     get: vi.fn((name: string) => {
       const headers: Record<string, string> = {
         'x-forwarded-proto': 'https',
@@ -17,15 +24,18 @@ function mockReq(overrides: Record<string, any> = {}) {
     protocol: 'https',
     ...overrides,
   }
-  return req
+  return req as unknown as Request
 }
 
 function mockRes() {
-  const res: any = {
+  const res = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
   }
-  return res
+  return res as unknown as Response & {
+    status: ReturnType<typeof vi.fn>
+    json: ReturnType<typeof vi.fn>
+  }
 }
 
 describe('enforceSameOrigin', () => {

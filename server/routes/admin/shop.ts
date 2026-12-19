@@ -7,13 +7,12 @@ import type { DatabaseSync } from 'node:sqlite'
 import { enforceSameOrigin } from '../../lib/request-origin.js'
 import { requireAdmin } from '../../middleware/require-auth.js'
 import {
-  ROOT, SHOP_ROOT, SHOP_IMG_EXT, SHOP_CONVERT_EXTS, shopSlugify,
+  SHOP_ROOT, SHOP_IMG_EXT, SHOP_CONVERT_EXTS, slugify,
   normalizeParam, readProductJson, writeProductJson,
   regenerateShopManifestLite, processShopImage, removeShopImageFiles,
 } from './shared.js'
-import { getOrder, setOrder, applyOrder } from './order-utils.js'
 
-export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
+export function createAdminShopRouter(_props: { db: DatabaseSync }) {
   const router = express.Router()
 
   router.get('/', requireAdmin, async (_req, res) => {
@@ -37,7 +36,7 @@ export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
   router.post('/', enforceSameOrigin, requireAdmin, async (req, res) => {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : ''
     if (!title) return res.status(400).json({ error: 'title is required' })
-    const slug = shopSlugify(title)
+    const slug = slugify(title)
     if (!slug) return res.status(400).json({ error: 'Invalid title' })
     if (await readProductJson(slug)) return res.status(409).json({ error: 'Product with this slug already exists' })
     const data = { slug, title, category: typeof req.body?.category === 'string' ? req.body.category.trim() : '', artistSlug: typeof req.body?.artistSlug === 'string' ? req.body.artistSlug.trim() : '', price: Math.floor(Number(req.body?.price) || 0), status: ['available', 'sold_out', 'coming_soon'].includes(req.body?.status) ? req.body.status : 'available', quantity: Math.max(0, Math.floor(Number(req.body?.quantity) || 0)), images: [] as string[], coverImage: null as string | null, description: { en: typeof req.body?.descriptionEn === 'string' ? req.body.descriptionEn : '', ru: typeof req.body?.descriptionRu === 'string' ? req.body.descriptionRu : '' } }
@@ -166,7 +165,7 @@ export function createAdminShopRouter({ db }: { db: DatabaseSync }) {
           processed.push(webp)
         } else {
           const src = path.join(imagesDir, file)
-          const { webp, preview } = await processShopImage(src, imagesDir)
+          const { webp } = await processShopImage(src, imagesDir)
           if (ext !== '.webp') await rm(src, { force: true })
           processed.push(webp)
         }

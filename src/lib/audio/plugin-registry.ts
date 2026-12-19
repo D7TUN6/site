@@ -20,12 +20,3 @@ export function registerPlugin(name: string, ctor: PluginCtor) {
 export function createPlugins(ctx: AudioContext): AudioPlugin[] {
   return Array.from(registry.values()).map((ctor) => new ctor(ctx))
 }
-
-export function buildPluginChain(ctx: AudioContext, input: AudioNode): { output: AudioNode; plugins: AudioPlugin[] } {
-  const plugins = createPlugins(ctx)
-  let current = input
-  for (const p of plugins) {
-    current = p.connect(current)
-  }
-  return { output: current, plugins }
-}

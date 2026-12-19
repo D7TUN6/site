@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal } from 'solid-js'
+import { For, Show, createEffect, createMemo, createSignal } from 'solid-js'
 import {
   compareReleasesByDateDesc,
   getMusicTag,
@@ -8,7 +8,7 @@ import {
   MUSIC_TAG_ORDER,
   releaseHasTagExact,
 } from '@/lib/music'
-import { getAllReleases, getCollectionManifest, type MusicCollection } from '@/lib/releaseManifest'
+import { getAllReleases, getCollectionManifest, reloadCollectionManifest, type MusicCollection } from '@/lib/releaseManifest'
 import { FlyingLogos } from '@/components/flying-logos'
 import { cssUrl } from '@/lib/media'
 import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
@@ -89,6 +89,13 @@ export function MusicPage(props: {
 
   const releases = createMemo(() => getCollectionManifest(collection()).getAll().slice().sort(compareReleasesByDateDesc))
   const musicCategories = createMemo(() => [...MUSIC_TAG_ORDER])
+
+  createEffect(() => {
+    const current = collection()
+    reloadCollectionManifest(current).catch(() => {
+      /* keep the bundled snapshot */
+    })
+  })
 
   const allTags = createMemo(() => {
     const set = new Set<string>()
@@ -302,6 +309,13 @@ export function ReleasePage(props: {
 }) {
   const collection = () => props.collection ?? 'music'
   const release = createMemo(() => getCollectionManifest(collection()).getBySlug(props.slug))
+
+  createEffect(() => {
+    const current = collection()
+    reloadCollectionManifest(current).catch(() => {
+      /* keep the bundled snapshot */
+    })
+  })
 
   return (
     <Show

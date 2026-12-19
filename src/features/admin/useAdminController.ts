@@ -42,7 +42,7 @@ import {
   type AdminOrder,
   type AdminUser,
 } from '@/lib/api/admin'
-import { reloadManifest } from '@/lib/releaseManifest'
+import { collectionFromAdminBasePath, reloadCollectionManifest } from '@/lib/releaseManifest'
 import type { AdminRelease, AdminShopProduct } from '@/types/admin'
 import type { ShopProductStatus } from '@/types/shop'
 
@@ -124,7 +124,7 @@ export function useAdminController(options: AdminControllerOptions) {
       const releasesPayload = await getAdminReleases(basePath)
       setAdminReleases(releasesPayload.releases ?? [])
       try {
-        await reloadManifest()
+        await reloadCollectionManifest(collectionFromAdminBasePath(basePath))
       } catch {}
       return
     }
@@ -149,7 +149,7 @@ export function useAdminController(options: AdminControllerOptions) {
     } catch {}
     // Reload the release manifest after admin actions.
     try {
-      await reloadManifest()
+      await reloadCollectionManifest(collectionFromAdminBasePath(basePath))
     } catch {}
   }
 

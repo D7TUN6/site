@@ -1,4 +1,4 @@
-import { Show, createSignal, onCleanup, onMount } from 'solid-js'
+import { Show, createSignal, onCleanup, onMount, untrack } from 'solid-js'
 import { Pause, Play, Volume2, VolumeX, X } from 'lucide-solid'
 import type Hls from 'hls.js'
 import { closePip, pipSession, type PipSession } from '@/lib/pip-player'
@@ -31,7 +31,7 @@ function PipWindow(props: { session: PipSession }) {
   let hlsInstance: Hls | null = null
   const [playing, setPlaying] = createSignal(false)
   const [muted, setMuted] = createSignal(false)
-  const [currentTime, setCurrentTime] = createSignal(props.session.startAt || 0)
+  const [currentTime, setCurrentTime] = createSignal(untrack(() => props.session.startAt || 0))
   const [duration, setDuration] = createSignal(0)
   const [pos, setPos] = createSignal<{ x: number; y: number } | null>(null)
   const [dragging, setDragging] = createSignal(false)
@@ -82,13 +82,13 @@ function PipWindow(props: { session: PipSession }) {
 
     if (/mpegurl|m3u8/i.test(props.session.type) || /\.m3u8(\?|$)/i.test(props.session.src)) {
       getHls()
-        .then((HlsCtor) => {
+        .then((hlsCtor) => {
           if (!videoRef) return
-          if (HlsCtor.isSupported()) {
-            hlsInstance = new HlsCtor({ enableWorker: true, lowLatencyMode: false })
+          if (hlsCtor.isSupported()) {
+            hlsInstance = new hlsCtor({ enableWorker: true, lowLatencyMode: false })
             hlsInstance.loadSource(props.session.src)
             hlsInstance.attachMedia(videoRef)
-            hlsInstance.on(HlsCtor.Events.MANIFEST_PARSED, seekAndPlay)
+            hlsInstance.on(hlsCtor.Events.MANIFEST_PARSED, seekAndPlay)
           } else {
             videoRef.src = props.session.src
             videoRef.addEventListener('loadedmetadata', seekAndPlay, { once: true })
@@ -260,7 +260,7 @@ function PipWindow(props: { session: PipSession }) {
           aria-valuenow={Math.floor(currentTime())}
           onPointerDown={onSeekDown}
         >
-          <span class="site-pip-seek-fill" style={{ '--progress': `${progressPct()}%` }} />
+          <span class="site-pip-seek-fill" style={`--progress:${progressPct()}%`} />
         </div>
         <span class="site-pip-time">
           {fmtTime(currentTime())} / {fmtTime(duration())}

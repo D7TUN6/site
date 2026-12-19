@@ -372,8 +372,8 @@ export function OssMigrationWizard(props: { lang: Lang }) {
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <span class="now-playing-progress-buffer" style={{ width: '100%' }} />
-        <span class="now-playing-progress-fill" style={{ width: `${progressPct()}%` }} />
+        <span class="now-playing-progress-buffer" style="width:100%" />
+        <span class="now-playing-progress-fill" style={`width:${progressPct()}%`} />
       </div>
 
       <Show when={!isComplete() && current()}>

@@ -1,4 +1,4 @@
-import { For, Show, createSignal, type JSX } from 'solid-js'
+import { For, Show, createMemo, createSignal, type JSX } from 'solid-js'
 import type { Lang } from '@/types/content'
 
 type GraphItem = { label: string; href?: string; logo?: string }
@@ -96,6 +96,7 @@ const PROJECTS: Array<{ name: string; desc: string; href?: string; img?: string 
     name: 'alesis midiverb ii web',
     desc: 'standalone midiverb ii emulation. file player, microphone and virtual cable input, full hardware controls',
     href: '/midiverb',
+    img: '/media/image/projects/alesis.png',
   },
   {
     name: 'combox platform',
@@ -179,16 +180,18 @@ function DepGraph(props: { groups: GraphGroup[]; title: string }) {
   const catW = 232
   const itemX = 284
 
-  let yCursor = 12
-  const layout = props.groups.map((group) => {
-    const startY = yCursor
-    const items = group.items.map((item, i) => {
-      const y = startY + i * ROW_H + 11
-      return { ...item, y }
+  const layout = createMemo(() => {
+    let yCursor = 12
+    return props.groups.map((group) => {
+      const startY = yCursor
+      const items = group.items.map((item, i) => {
+        const y = startY + i * ROW_H + 11
+        return { ...item, y }
+      })
+      const midY = startY + Math.max(11, ((group.items.length - 1) * ROW_H) / 2 + 11)
+      yCursor += group.items.length * ROW_H + CAT_GAP
+      return { group, items, startY, midY }
     })
-    const midY = startY + Math.max(11, ((group.items.length - 1) * ROW_H) / 2 + 11)
-    yCursor += group.items.length * ROW_H + CAT_GAP
-    return { group, items, startY, midY }
   })
 
   const dim = (title: string) => (hot() && hot() !== title ? 0.16 : 1)
@@ -196,7 +199,7 @@ function DepGraph(props: { groups: GraphGroup[]; title: string }) {
   return (
     <div class="bio-graph-scroll">
       <svg class="bio-graph" viewBox={`0 0 ${W} ${height()}`} role="img" aria-label={props.title}>
-        {layout.map(({ group, items, midY }) =>
+        {layout().map(({ group, items, midY }) =>
           items.map((item) => (
             <path
               d={`M ${catX + catW} ${midY} C ${itemX - 46} ${midY}, ${itemX - 46} ${item.y}, ${itemX - 6} ${item.y}`}
@@ -205,7 +208,7 @@ function DepGraph(props: { groups: GraphGroup[]; title: string }) {
             />
           )),
         )}
-        {layout.map(({ group, items, midY }) => (
+        {layout().map(({ group, items, midY }) => (
           <>
             <g
               class="bio-graph-cat"
@@ -438,15 +441,5 @@ export function BioSections(props: { afterMusic?: JSX.Element; lang?: Lang }) {
         <BioFigure src={`${BIO_IMG}/samtron.jpg`} alt="samtron 76bdf CRT monitor" caption="samtron 76bdf — daily driver CRT" />
       </section>
     </>
-  )
-}
-
-export function BioPage(props: { lang: Lang }) {
-  void props.lang
-  return (
-    <article class="bio-page">
-      <h1>bio</h1>
-      <BioSections lang={props.lang} />
-    </article>
   )
 }

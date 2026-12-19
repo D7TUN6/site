@@ -1,5 +1,5 @@
 /** The 99 factory programs of the Alesis Midiverb II, in ROM order. */
-export type MidiverbProgram = {
+type MidiverbProgram = {
   number: number
   name: string
   bank: string
@@ -40,7 +40,7 @@ const NAMES = [
   'Regenerated Delay 2 Sec', 'Regenerated Delay 3 Sec', 'Regenerated Delay 4 Sec',
 ]
 
-export function midiverbBank(number: number): string {
+function midiverbBank(number: number): string {
   if (number >= 1 && number <= 29) return 'Reverb'
   if (number >= 30 && number <= 39) return 'Gated'
   if (number >= 40 && number <= 49) return 'Reverse'
@@ -51,7 +51,7 @@ export function midiverbBank(number: number): string {
   return '—'
 }
 
-export const MIDIVERB_PROGRAMS: MidiverbProgram[] = NAMES.map((name, number) => ({
+const MIDIVERB_PROGRAMS: MidiverbProgram[] = NAMES.map((name, number) => ({
   number,
   name,
   bank: midiverbBank(number),

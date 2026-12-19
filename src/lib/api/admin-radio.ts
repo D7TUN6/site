@@ -15,7 +15,7 @@ export type AdminRadioJingle = {
   updatedAt: number
 }
 
-export type AdminRadioStats = {
+type AdminRadioStats = {
   trackKey: string
   title: string
   album: string
@@ -24,14 +24,14 @@ export type AdminRadioStats = {
   lastPlayedAt: number | null
 }
 
-export type AdminRadioAnalyzeState = {
+type AdminRadioAnalyzeState = {
   running: boolean
   startedAt: number | null
   error: string | null
   output: string
 }
 
-export type AdminRadioData = {
+type AdminRadioData = {
   ok: boolean
   tracks: string[]
   schedule: Array<{ day: string; start: string; end: string; label: string }>
@@ -42,7 +42,7 @@ export type AdminRadioData = {
   stats: AdminRadioStats[]
 }
 
-export type AdminRadioJingleInput = {
+type AdminRadioJingleInput = {
   text: string
   slug?: string
   variant?: string
@@ -71,13 +71,6 @@ export function rebuildAdminRadio() {
   )
 }
 
-// Legacy alias kept for anything that still calls the old name.
-export function regenerateAdminRadioStream() {
-  return apiFetchJson<{ ok: boolean }>('/api/admin/radio/regenerate-stream', {
-    method: 'POST',
-    body: JSON.stringify({}),
-  })
-}
 
 export function createAdminRadioJingle(input: AdminRadioJingleInput) {
   return apiFetchJson<{ ok: boolean; jingle: AdminRadioJingle }>('/api/admin/radio/jingles', {
@@ -111,12 +104,4 @@ export function startAdminRadioAnalysis() {
     method: 'POST',
     body: JSON.stringify({}),
   })
-}
-
-export function getAdminRadioAnalysis() {
-  return apiFetchJson<{ ok: boolean; analyze: AdminRadioAnalyzeState }>('/api/admin/radio/analyze')
-}
-
-export function getAdminRadioStats() {
-  return apiFetchJson<{ ok: boolean; stats: AdminRadioStats[] }>('/api/admin/radio/stats')
 }

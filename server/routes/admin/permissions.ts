@@ -22,6 +22,18 @@ function parseGrants(raw: unknown): SectionName[] | null {
   return out
 }
 
+function isValidEmail(value: string): boolean {
+  if (!value || value.length > 320 || /\s/.test(value)) return false
+  const at = value.indexOf('@')
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false
+  const local = value.slice(0, at)
+  const domain = value.slice(at + 1)
+  if (!local || !domain || local.length > 64 || domain.length > 253) return false
+  const labels = domain.split('.')
+  if (labels.length < 2) return false
+  return labels.every((label) => label.length > 0 && label.length <= 63 && !label.startsWith('-') && !label.endsWith('-'))
+}
+
 export function createPermissionsRouter({ db }: { db: DatabaseSync }) {
   const router = express.Router()
 
@@ -77,7 +89,7 @@ export function createPermissionsRouter({ db }: { db: DatabaseSync }) {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
     const password = typeof req.body?.password === 'string' ? req.body.password : ''
     const grants = parseGrants(req.body?.grants)
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
+    if (!isValidEmail(email)) {
       return res.status(400).json({ error: 'A valid email is required' })
     }
     if (password.length < 8 || password.length > 200) {

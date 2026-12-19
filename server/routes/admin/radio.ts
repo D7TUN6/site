@@ -23,23 +23,6 @@ import {
 
 const RADIO_ROOT = path.join(ROOT, 'public', 'media', 'radio')
 
-type ManifestTrack = { index?: number; title: string; sourceUrl: string | null }
-type ManifestRelease = {
-  sourceDirName?: string
-  albumName?: string
-  coverUrl?: string
-  coverPreviewUrl?: string
-  tracks: ManifestTrack[]
-}
-
-async function readManifest(manifestPath: string): Promise<ManifestRelease[]> {
-  try {
-    const raw = await readFile(manifestPath, 'utf8')
-    const parsed = JSON.parse(raw) as { releases?: ManifestRelease[] }
-    return Array.isArray(parsed.releases) ? parsed.releases : []
-  } catch { return [] }
-}
-
 async function writeScheduleJson(schedule: Array<{ day: string; start: string; end: string; label: string }>) {
   await writeFile(path.join(RADIO_ROOT, 'schedule.json'), JSON.stringify(schedule, null, 2), 'utf-8')
 }
@@ -74,7 +57,6 @@ let analyzeState: AnalyzeState = { running: false, startedAt: null, error: null,
 function startAnalysis(manifestPath: string, db: DatabaseSync): boolean {
   if (analyzeState.running) return false
   const out = path.join(ROOT, 'src', 'generated', 'radio-analysis.json')
-  const script = path.join(ROOT, 'scripts', 'radio', 'analyze-radio.py')
   analyzeState = { running: true, startedAt: Date.now(), error: null, output: '' }
   const child = spawn('bash', [path.join(ROOT, 'scripts', 'radio', 'analyze.sh'), manifestPath, out, '--jobs', '3'], {
     cwd: ROOT,

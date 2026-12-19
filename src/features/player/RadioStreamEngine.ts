@@ -1,6 +1,6 @@
 import type { AudioEngineManager } from './AudioEngineManager.js'
 
-export const RADIO_STREAM_URL = '/api/radio/stream'
+const RADIO_STREAM_URL = '/api/radio/stream'
 
 // How long after an internal reload transient `pause` events are ignored.
 const RELOAD_GUARD_MS = 2_000

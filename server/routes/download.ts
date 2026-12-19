@@ -2,26 +2,56 @@ import { createReadStream } from 'node:fs'
 import path from 'node:path'
 import express from 'express'
 import { stat } from 'node:fs/promises'
-import type { ReleaseDownloadService, DownloadOptions } from '../lib/release-download-service.js'
+import type { ReleaseDownloadService, DownloadOptions, JobEvent } from '../lib/release-download-service.js'
+
+const RESAMPLERS = new Set(['sox', 'soxr', 'swr'])
+const DITHERS = new Set([
+  'none', 'tpdf', 'sloped-tpdf', 'shibata', 'lipshitz', 'f-weighted',
+  'modified-e-weighted', 'improved-e-weighted', 'gesemann', 'low-shibata', 'high-shibata',
+])
+const LIMITER_PEAKS = new Set([0, -1, -2, -3])
+const BIT_DEPTHS = new Set([8, 16, 24, 32, 64])
+const CHANNEL_COUNTS = new Set([1, 2, 4, 8])
+
+function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, Math.round(n)))
+}
 
 export function createDownloadRouter(service: ReleaseDownloadService) {
   const router = express.Router()
 
   router.post('/prepare', async (req, res) => {
     try {
-      const { slug, track, format, sampleRate, bitDepth, channels, resampler, bitrateMode, bitrate } = req.body || {}
+      const body = req.body || {}
+      const {
+        slug, track, format, sampleRate, bitDepth, channels, resampler, bitrateMode, bitrate,
+        resamplePrecision, intermediateRate, limiterPeak, dither, flacCompression, normalize, preserveMetadata,
+      } = body
 
       if (!slug || typeof slug !== 'string') return res.status(400).json({ error: 'Invalid slug' })
       if (!service.isValidFormat(format)) return res.status(400).json({ error: 'Unsupported format' })
 
+      const limiterNum = Number(limiterPeak)
+      const parsedLimiter = LIMITER_PEAKS.has(limiterNum) ? limiterNum as DownloadOptions['limiterPeak'] : -1
+      const parsedDepth = Number(bitDepth)
+      const parsedChannels = Number(channels)
       const opts: DownloadOptions = {
         format,
-        sampleRate: Number(sampleRate) || 44100,
-        bitDepth: (Number(bitDepth) || 16) as DownloadOptions['bitDepth'],
-        channels: (Number(channels) || 2) as DownloadOptions['channels'],
-        resampler: (resampler || 'none') as DownloadOptions['resampler'],
-        bitrateMode: (bitrateMode || 'vbr') as DownloadOptions['bitrateMode'],
-        bitrate: Number(bitrate) || 320,
+        sampleRate: clampInt(sampleRate, 48000, 8000, 768000),
+        bitDepth: (BIT_DEPTHS.has(parsedDepth) ? parsedDepth : 24) as DownloadOptions['bitDepth'],
+        channels: (CHANNEL_COUNTS.has(parsedChannels) ? parsedChannels : 2) as DownloadOptions['channels'],
+        resampler: (typeof resampler === 'string' && RESAMPLERS.has(resampler) ? resampler : 'sox') as DownloadOptions['resampler'],
+        resamplePrecision: clampInt(resamplePrecision, 33, 15, 33),
+        intermediateRate: clampInt(intermediateRate, 768000, 8000, 1536000),
+        limiterPeak: parsedLimiter,
+        dither: (typeof dither === 'string' && DITHERS.has(dither) ? dither : 'shibata') as DownloadOptions['dither'],
+        flacCompression: clampInt(flacCompression, 8, 0, 8),
+        normalize: normalize === 'standard' ? 'standard' : 'off',
+        preserveMetadata: preserveMetadata !== false && preserveMetadata !== 'false' && preserveMetadata !== 0 && preserveMetadata !== '0',
+        bitrateMode: (bitrateMode === 'cbr' ? 'cbr' : 'vbr') as DownloadOptions['bitrateMode'],
+        bitrate: clampInt(bitrate, 320, 32, 1024),
       }
 
       let jobId: string
@@ -34,9 +64,9 @@ export function createDownloadRouter(service: ReleaseDownloadService) {
       }
 
       res.json({ jobId })
-    } catch (err: any) {
-      const status = err.status || 500
-      res.status(status).json({ error: err.message || 'Internal error' })
+    } catch (err: unknown) {
+      const status = typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number' ? err.status : 500
+      res.status(status).json({ error: err instanceof Error && err.message ? err.message : 'Internal error' })
     }
   })
 
@@ -87,7 +117,7 @@ export function createDownloadRouter(service: ReleaseDownloadService) {
     res.setHeader('Connection', 'keep-alive')
     res.flushHeaders()
 
-    const onEvent = (event: any) => {
+    const onEvent = (event: JobEvent) => {
       try { res.write(`data: ${JSON.stringify(event)}\n\n`) } catch { /* ignore if closed */ }
     }
 

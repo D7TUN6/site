@@ -82,7 +82,7 @@ const projects: Project[] = [
       ru: 'standalone midiverb ii emulation. file player, microphone and virtual cable input, full hardware controls',
       en: 'standalone midiverb ii emulation. file player, microphone and virtual cable input, full hardware controls',
     },
-    icon: '/media/image/logos/head.png',
+    icon: '/media/image/projects/alesis.png',
     color: '#ff3a26',
     link: '',
     route: '/midiverb',
@@ -108,7 +108,7 @@ export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, even
             >
               <div
                 class="progressive-cover release-cover"
-                style={{ 'background-image': cssUrl(project.iconPreview || project.icon) }}
+                style={`background-image:${cssUrl(project.iconPreview || project.icon)}`}
               >
                 <img
                   src={project.icon}

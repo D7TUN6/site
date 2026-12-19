@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, writeFile, rm, rename, access } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile, rm, access } from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import path from 'node:path'
 import busboy from 'busboy'
@@ -6,7 +6,7 @@ import express from 'express'
 import { enforceSameOrigin } from '../../lib/request-origin.js'
 import { requireAdmin } from '../../middleware/require-auth.js'
 import { ROOT, slugify } from './shared.js'
-import { processGalleryImage, spawnRebuild, exists, IMAGE_CONVERT_EXTS } from '../../lib/media-convert.js'
+import { processGalleryImage, spawnRebuild, IMAGE_CONVERT_EXTS } from '../../lib/media-convert.js'
 import { getOrder, setOrder, applyOrder } from './order-utils.js'
 
 const GALLERY_ROOT = path.join(ROOT, 'public', 'media', 'gallery')

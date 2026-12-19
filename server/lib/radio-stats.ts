@@ -15,7 +15,7 @@ export type RadioJingle = {
   updatedAt: number
 }
 
-export const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' | 'enabled'> & { enabled?: boolean }> = [
+const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' | 'enabled'> & { enabled?: boolean }> = [
   {
     slug: 'station-id',
     text: 'd7tun6 fm. electronic intelligence.',
@@ -168,7 +168,7 @@ export function getJingle(db: DatabaseSync, id: number): RadioJingle | null {
   return row ? toJingle(row) : null
 }
 
-export type JingleInput = {
+type JingleInput = {
   text: string
   slug?: string
   variant?: string
@@ -179,7 +179,7 @@ export type JingleInput = {
   enabled?: boolean
 }
 
-export function slugifyJingle(text: string): string {
+function slugifyJingle(text: string): string {
   const dashed = text.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   let start = 0
   while (start < dashed.length && dashed[start] === '-') start++
@@ -289,7 +289,7 @@ export function recordPlay(db: DatabaseSync, trackKey: string, title: string, al
   `).run(trackKey, title, album, Date.now())
 }
 
-export type TrackStat = { trackKey: string; title: string; album: string; plays: number; likes: number; lastPlayedAt: number | null }
+type TrackStat = { trackKey: string; title: string; album: string; plays: number; likes: number; lastPlayedAt: number | null }
 
 export function topTrackStats(db: DatabaseSync, limit = 25): TrackStat[] {
   const rows = db.prepare(`

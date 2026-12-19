@@ -11,7 +11,7 @@ export type WebkitElement = HTMLElement & {
   webkitEnterFullscreen?: () => void
 }
 
-export type FullscreenFunc = () => Promise<void> | void
+type FullscreenFunc = () => Promise<void> | void
 
 export function isFullscreen(doc: WebkitDocument): boolean {
   return !!(

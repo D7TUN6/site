@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal } from 'solid-js'
 import type { CartItem } from '@/types/shop'
 
 const SITE_TITLE = import.meta.env.VITE_SITE_TITLE || 'D7TUN6'
-export const CART_STORAGE_KEY = `${SITE_TITLE}.cart.v1`
+const CART_STORAGE_KEY = `${SITE_TITLE}.cart.v1`
 
 function loadCart(): CartItem[] {
   if (typeof window === 'undefined') return []

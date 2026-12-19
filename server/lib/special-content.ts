@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-export type Lang = 'en' | 'ru'
+type Lang = 'en' | 'ru'
 export type LocalizedText = { en: string; ru: string }
 
 export type ThanksCard = {
@@ -27,8 +27,8 @@ export type SpecialData = {
   bannerHtml: string
 }
 
-export type LocalizedThanksCard = { id: string; name: string; role: string; text: string; avatar: string; url: string }
-export type LocalizedSpecial = {
+type LocalizedThanksCard = { id: string; name: string; role: string; text: string; avatar: string; url: string }
+type LocalizedSpecial = {
   bio: string
   thanks: LocalizedThanksCard[]
   webring: WebringSite[]
@@ -43,7 +43,7 @@ function t(en: string, ru: string): LocalizedText {
   return { en, ru }
 }
 
-export const DEFAULT_SPECIAL: SpecialData = {
+const DEFAULT_SPECIAL: SpecialData = {
   bio: t(
     'fullstack programmer and underground musician. i write code, make noise and keep this archive online.',
     'fullstack-программист и андеграунд-музыкант. пишу код, делаю шум и держу этот архив онлайн.',
@@ -158,7 +158,7 @@ function safeUrl(value: unknown, max = 500): string {
   return ''
 }
 
-export function sanitizeSpecial(input: unknown): SpecialData {
+function sanitizeSpecial(input: unknown): SpecialData {
   const source = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
 
   const thanksInput = Array.isArray(source.thanks) ? source.thanks : DEFAULT_SPECIAL.thanks

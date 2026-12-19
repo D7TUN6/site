@@ -2,17 +2,32 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "workspaces": {
     ".": {
-      "project": ["src/**/*.{ts,tsx}", "server/**/*.{ts,js}", "scripts/**/*.ts"],
-      "ignore": [".bun/**"]
+      "entry": [
+        "server/container-entrypoint.ts",
+        "scripts/prerender-entry.tsx",
+        "src/__tests__/**/*.{ts,tsx}",
+        "server/__tests__/**/*.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "server/**/*.{ts,js}",
+        "scripts/**/*.{ts,tsx}"
+      ],
+      "ignore": [
+        "**/*.d.ts"
+      ]
     },
     "packages/admin": {
-      "entry": ["src/**/*.{ts,tsx}"]
+      "entry": [
+        "src/**/*.{ts,tsx}"
+      ]
     },
     "worker": {
-      "project": ["**/*.ts"]
+      "project": [
+        "**/*.ts"
+      ]
     }
   },
-  "ignoreBinaries": ["ffmpeg", "ffprobe"],
   "rules": {
     "files": "error",
     "dependencies": "error",

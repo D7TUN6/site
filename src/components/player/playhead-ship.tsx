@@ -147,7 +147,7 @@ export function PlayheadShip(props: PlayheadShipProps) {
   }
 
   return (
-    <span ref={rootRef} class="now-playing-head" style={{ transform: `translateX(${offsetX()}px)` }} aria-hidden="true">
+    <span ref={rootRef} class="now-playing-head" style={`transform:translateX(${offsetX()}px)`} aria-hidden="true">
       <span ref={spriteRef} class="now-playing-head-sprite">
         <canvas ref={canvasRef} width={48} height={32} style={shipStyle()} />
       </span>

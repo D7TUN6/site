@@ -4,14 +4,36 @@ import type { DatabaseSync } from 'node:sqlite'
 import { enforceSameOrigin } from '../../lib/request-origin.js'
 import { requireEnv } from '../../lib/config.js'
 import { requireAdmin } from '../../middleware/require-auth.js'
-import { slugify, normalizeEmail, nowMs, safeParseJson, safeJsonStringify, normalizeStatus } from './shared.js'
+import { normalizeEmail, nowMs, safeParseJson, safeJsonStringify, normalizeStatus } from './shared.js'
+
+type AdminOrderRow = {
+  id: number
+  user_id: number
+  user_email: string
+  status: string
+  currency: string
+  items_total: number
+  shipping_provider: string | null
+  pickup_point_json: string | null
+  customer_comment: string | null
+  payment_provider: string | null
+  payment_id: string | null
+  payment_status: string | null
+  payment_amount: number | null
+  paid_at: number | null
+  shipping_eta: string | null
+  tracking_number: string | null
+  tracking_status: string | null
+  created_at: number
+  updated_at: number
+}
 
 export function createAdminOrdersRouter({ db }: { db: DatabaseSync }) {
   const router = express.Router()
 
   router.get('/', requireAdmin, (req, res) => {
     const limit = Math.max(1, Math.min(200, Number(req.query.limit || 100)))
-    const orders = db.prepare(`SELECT id,user_id,user_email,status,currency,items_total,shipping_provider,pickup_point_json,customer_comment,payment_provider,payment_id,payment_status,payment_amount,paid_at,shipping_eta,tracking_number,tracking_status,created_at,updated_at FROM orders ORDER BY created_at DESC LIMIT ?`).all(limit) as any[]
+    const orders = db.prepare(`SELECT id,user_id,user_email,status,currency,items_total,shipping_provider,pickup_point_json,customer_comment,payment_provider,payment_id,payment_status,payment_amount,paid_at,shipping_eta,tracking_number,tracking_status,created_at,updated_at FROM orders ORDER BY created_at DESC LIMIT ?`).all(limit) as unknown as AdminOrderRow[]
     return res.status(200).json({ ok: true, orders: orders.map((row) => ({
       id: row.id, userId: row.user_id, email: row.user_email, status: row.status, itemsTotalMinor: row.items_total,
       shippingProvider: row.shipping_provider, pickupPoint: safeParseJson(row.pickup_point_json), comment: row.customer_comment,

@@ -12,11 +12,13 @@ RUN cd packages/admin && bun install --frozen-lockfile && bun run build
 RUN cd worker && bun install --frozen-lockfile --production
 
 FROM docker.io/library/debian:13-slim AS sysdeps
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg icecast2 liquidsoap curl bash coreutils ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg sox libsox-fmt-all icecast2 liquidsoap curl bash coreutils ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-RUN mkdir -p /libs && for b in /usr/bin/bash /usr/bin/curl /usr/bin/cp /usr/bin/mv /usr/bin/rm /usr/bin/ffmpeg /usr/bin/icecast2 /usr/bin/liquidsoap; do ldd "$b" 2>/dev/null | awk '/=> \// {print $3}'; ldd "$b" 2>/dev/null | awk '/^\// {print $1}'; done > /tmp/libs.txt \
+RUN mkdir -p /libs && for b in /usr/bin/bash /usr/bin/curl /usr/bin/cp /usr/bin/mv /usr/bin/rm /usr/bin/ffmpeg /usr/bin/sox /usr/bin/icecast2 /usr/bin/liquidsoap; do ldd "$b" 2>/dev/null | awk '/=> \// {print $3}'; ldd "$b" 2>/dev/null | awk '/^\// {print $1}'; done > /tmp/libs.txt \
  && find /usr/lib/x86_64-linux-gnu/ocaml \( -name '*.so' -o -name '*.cmxs' \) -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
- && sort -u /tmp/libs.txt | while read -r lib; do realdir=$(readlink -f "$(dirname "$lib")"); dest="/libs$realdir/$(basename "$lib")"; mkdir -p "$(dirname "$dest")"; cp -aL "$lib" "$dest" 2>/dev/null || true; done
+ && find /usr/lib/x86_64-linux-gnu/sox /usr/lib/sox \( -name '*.so' \) -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
+ && sort -u /tmp/libs.txt | while read -r lib; do realdir=$(readlink -f "$(dirname "$lib")"); dest="/libs$realdir/$(basename "$lib")"; mkdir -p "$(dirname "$dest")"; cp -aL "$lib" "$dest" 2>/dev/null || true; done \
+ && for dir in /usr/lib/x86_64-linux-gnu/sox /usr/lib/sox; do if [ -d "$dir" ]; then mkdir -p "/libs$dir"; cp -aL "$dir"/. "/libs$dir"/; fi; done
 
 FROM docker.io/library/python:3.14-slim-trixie AS venv
 RUN python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel \
@@ -37,6 +39,7 @@ COPY --from=sysdeps /usr/bin/cp /usr/bin/cp
 COPY --from=sysdeps /usr/bin/mv /usr/bin/mv
 COPY --from=sysdeps /usr/bin/rm /usr/bin/rm
 COPY --from=sysdeps /usr/bin/ffmpeg /usr/bin/ffmpeg
+COPY --from=sysdeps /usr/bin/sox /usr/bin/sox
 COPY --from=sysdeps /usr/bin/icecast2 /usr/bin/icecast
 COPY --from=sysdeps /usr/bin/liquidsoap /usr/bin/liquidsoap
 COPY --from=sysdeps /usr/share/icecast2 /usr/share/icecast2

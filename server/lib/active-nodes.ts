@@ -37,8 +37,3 @@ export function getActiveNodes(): number {
   return seen.size
 }
 
-export function resetActiveNodesForTests(): void {
-  seen.clear()
-}
-
-export const activeNodesWindowMs = ACTIVE_WINDOW_MS

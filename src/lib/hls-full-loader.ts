@@ -1,4 +1,6 @@
-type HlsModule = typeof import('hls.js/light')
+import type Hls from 'hls.js/light'
+
+type HlsModule = { default: typeof Hls }
 
 let hlsModule: HlsModule | null = null
 

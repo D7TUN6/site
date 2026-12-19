@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createResource, createSignal } from 'solid-js'
+import { For, Show, createMemo, createResource, createSignal, untrack } from 'solid-js'
 import type { Lang } from '@/types/content'
 import {
   getAdminRadio,
@@ -40,9 +40,9 @@ function JingleRow(props: {
   onRegenerate: (id: number) => Promise<void>
   onDelete: (id: number) => Promise<void>
 }) {
-  const [text, setText] = createSignal(props.jingle.text)
-  const [variant, setVariant] = createSignal(props.jingle.variant)
-  const [enabled, setEnabled] = createSignal(props.jingle.enabled)
+  const [text, setText] = createSignal(untrack(() => props.jingle.text))
+  const [variant, setVariant] = createSignal(untrack(() => props.jingle.variant))
+  const [enabled, setEnabled] = createSignal(untrack(() => props.jingle.enabled))
   const dirty = () =>
     text().trim() !== props.jingle.text ||
     variant() !== props.jingle.variant ||
@@ -147,23 +147,26 @@ export function AdminRadioPanel(props: { lang: Lang }) {
     }, 'Save failed')
   }
 
-  const handleRebuild = () =>
-    run(async () => {
+  const handleRebuild = () => {
+    const lang = untrack(() => props.lang)
+    return run(async () => {
       const result = await rebuildAdminRadio()
       setStatusMsg(
         localized(
-          props.lang,
+          lang,
           `Rebuilt: ${result.heavy} heavy, ${result.deep} deep, ${result.night} night, ${result.jingles} idents.`,
           `Пересобрано: ${result.heavy} тяжёлых, ${result.deep} глубоких, ${result.night} ночных, ${result.jingles} джинглов.`,
         ),
       )
     }, 'Rebuild failed')
+  }
 
   const handleCreate = () => {
     const text = newText().trim()
     if (!text) return
+    const variant = newVariant()
     return run(async () => {
-      await createAdminRadioJingle({ text, variant: newVariant() })
+      await createAdminRadioJingle({ text, variant })
       setNewText('')
     }, 'Create failed')
   }
@@ -175,17 +178,19 @@ export function AdminRadioPanel(props: { lang: Lang }) {
 
   const handleDeleteJingle = (id: number) => run(() => deleteAdminRadioJingle(id), 'Delete failed')
 
-  const handleAnalyze = () =>
-    run(async () => {
+  const handleAnalyze = () => {
+    const lang = untrack(() => props.lang)
+    return run(async () => {
       const res = await startAdminRadioAnalysis()
       setStatusMsg(
         localized(
-          props.lang,
+          lang,
           res.analyze.running ? 'Analysis started in the background.' : 'Analysis already running.',
           res.analyze.running ? 'Анализ запущен в фоне.' : 'Анализ уже выполняется.',
         ),
       )
     }, 'Analyze failed')
+  }
 
   return (
     <section class="admin-orders">

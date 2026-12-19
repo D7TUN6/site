@@ -36,7 +36,6 @@ import { createartistrouter } from './routes/artists.js'
 import { createsubmissionsrouter } from './routes/submissions.js'
 import { createsupportrouter } from './routes/support.js'
 import { publishscheduledsubmissions } from './routes/admin/submissions.js'
-import { createadminsupportrouter } from './routes/admin/support.js'
 import { requireFeature, initFeatureToggle } from './middleware/feature-toggle.js'
 import { markdownAgentMiddleware } from './middleware/markdown-agent.js'
 import { initBotAuth } from './lib/bot-auth.js'
@@ -341,10 +340,11 @@ app.get('/{*path}', (req, res) => {
   res.sendFile(path.join(DIST_DIR, 'index.html'))
 })
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }))
-app.use((err: unknown, _req: any, res: any, _next: any) => {
+const errorHandler: express.ErrorRequestHandler = (err, _req, res, _next) => {
   console.error('Express error:', err)
   res.status(500).json({ error: err instanceof Error ? err.message : 'Internal Server Error' })
-})
+}
+app.use(errorHandler)
 
 // Build the station's SAM idents, night beds and playlists before the first
 // listener arrives. Liquidsoap re-reads the playlists while on air, so this is

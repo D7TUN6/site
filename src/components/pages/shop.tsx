@@ -284,7 +284,7 @@ export function ShopProductPage(props: {
                         aria-label={`${item().title} ${index() + 1}`}
                         onClick={() => setGalleryIndex(index())}
                       >
-                        <div class="progressive-cover shop-gallery-thumb" style={{ 'background-image': cssUrl(img) }}>
+                        <div class="progressive-cover shop-gallery-thumb" style={`background-image:${cssUrl(img)}`}>
                           <img
                             class="shop-gallery-thumb-inner"
                             src={img}

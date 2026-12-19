@@ -17,24 +17,6 @@ export type HomeSystem = {
   activeNodes: number
 }
 
-export type GithubContributedProject = { name: string; fullName: string; url: string; isFork: boolean }
-export type GithubStats = {
-  stars: number
-  publicRepos: number
-  followers: number
-  commitsThisYear: number
-  contributedProjects: GithubContributedProject[]
-  fetchedAt: string
-}
-export type GithubCommit = { repo: string; sha: string; message: string; date: string; url: string }
-export type HomeGithub = {
-  ok: boolean
-  stale?: boolean
-  error?: string
-  stats: GithubStats | null
-  latestCommits: GithubCommit[]
-}
-
 export async function getHomeSystem(): Promise<HomeSystem> {
   return apiFetchJson<HomeSystem>('/api/home/system')
 }
@@ -60,8 +42,4 @@ export type ProductionStatus = {
 
 export async function getHomeProduction(): Promise<ProductionStatus> {
   return apiFetchJson<ProductionStatus>('/api/home/production')
-}
-
-export async function getHomeGithub(): Promise<HomeGithub> {
-  return apiFetchJson<HomeGithub>('/api/home/github')
 }

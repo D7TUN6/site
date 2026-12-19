@@ -1,18 +1,18 @@
-import { createReadStream, createWriteStream, existsSync } from 'node:fs'
-import { mkdir, readFile, readdir, rename, stat, writeFile, rm } from 'node:fs/promises'
+import { createReadStream, createWriteStream } from 'node:fs'
+import { mkdir, readFile, readdir, stat, writeFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import JSZip from 'jszip'
-import { convertAudioToFormatProgress, cacheKeyFromOpts, exists, existsNonEmpty, probeAudioDuration, runRebuild } from './media-convert.js'
-import type { ConvertAudioOpts, AudioMetadata, AudioFormat, AudioBitDepth, AudioChannels, AudioResampler, AudioBitrateMode } from './media-convert.js'
+import { convertAudioToFormatProgress, cacheKeyFromOpts, exists, existsNonEmpty, runRebuild } from './media-convert.js'
+import type { AudioMetadata, AudioFormat, AudioBitDepth, AudioChannels, AudioResampler, AudioDither, AudioLimiterPeak, AudioNormalize, AudioBitrateMode } from './media-convert.js'
 
 const SLUG_RE = /^[a-z0-9-]{1,128}$/
 const TRACK_INDEX_RE = /^\d{1,3}$/
 
-export type { AudioFormat, AudioBitDepth, AudioChannels, AudioResampler, AudioBitrateMode }
+export type { AudioFormat, AudioBitDepth, AudioChannels, AudioResampler, AudioDither, AudioLimiterPeak, AudioNormalize, AudioBitrateMode }
 
 export type DownloadOptions = {
   format: AudioFormat
@@ -20,6 +20,13 @@ export type DownloadOptions = {
   bitDepth: AudioBitDepth
   channels: AudioChannels
   resampler: AudioResampler
+  resamplePrecision?: number
+  intermediateRate?: number
+  limiterPeak?: AudioLimiterPeak
+  dither?: AudioDither
+  flacCompression?: number
+  normalize?: AudioNormalize
+  preserveMetadata?: boolean
   bitrateMode: AudioBitrateMode
   bitrate: number
 }
@@ -27,7 +34,7 @@ export type DownloadOptions = {
 type ManifestTrack = { index: number; title: string; sourceUrl: string | null; previewUrl?: string | null; sourceSampleRate?: number | null }
 type ManifestRelease = { slug: string; sourceDirName?: string; albumName?: string; coverUrl?: string | null; releaseDate?: string; releaseType?: string | null; genre?: { en?: string; ru?: string }; tracks: ManifestTrack[] }
 
-export class PublicRequestError extends Error {
+class PublicRequestError extends Error {
   status: number
   constructor(status: number, message: string) {
     super(message)
@@ -36,7 +43,7 @@ export class PublicRequestError extends Error {
   }
 }
 
-const SUPPORTED_FORMATS: AudioFormat[] = ['wav', 'flac', 'ogg-opus', 'ogg-vorbis', 'aiff', 'raw']
+const SUPPORTED_FORMATS: AudioFormat[] = ['wav', 'flac', 'ogg-opus', 'ogg-vorbis', 'mp3', 'aiff', 'raw']
 
 export type JobEvent =
   | { type: 'meta'; trackCount: number; tracks: Array<{ index: number; title: string }> }
@@ -65,7 +72,7 @@ type JobState = {
   error?: string
   filePath?: string
   filename?: string
-  events: unknown[]
+  events: JobEvent[]
   createdAt: number
 }
 
@@ -179,12 +186,6 @@ export class ReleaseDownloadService {
       // Build the key WITHOUT cacheVersion from old key pattern
       const oldKeyPattern = cacheKey
       const cacheDir = this.#getCacheDir(albumDir, oldKeyPattern)
-      const zipFilename = `${slug}-wav.zip` // placeholder - we need the right format
-
-      // We need to figure out the format from the cacheKey. The key is a hash + _vN.
-      // Parse out the hash part (before _v).
-      const vIdx = oldKeyPattern.lastIndexOf('_v')
-      const formatHash = vIdx > 0 ? oldKeyPattern.slice(0, vIdx) : oldKeyPattern
 
       // Try to find converted files in this cache dir to determine the format
       try {
@@ -199,7 +200,7 @@ export class ReleaseDownloadService {
         const extNoDot = ext.replace(/^\./, '')
 
         // Compute new cache key/dir for the new version
-        const newCacheKey = this.#downloadCacheKey(slug, albumDir, { format: fmt as AudioFormat, sampleRate: 44100, bitDepth: 16, channels: 2, resampler: 'none', bitrateMode: 'vbr', bitrate: 320 }, cacheVersion)
+        const newCacheKey = this.#downloadCacheKey(slug, albumDir, { format: fmt as AudioFormat, sampleRate: 44100, bitDepth: 16, channels: 2, resampler: 'sox', bitrateMode: 'vbr', bitrate: 320 }, cacheVersion)
         const newCacheDir = this.#getCacheDir(albumDir, newCacheKey)
         await mkdir(newCacheDir, { recursive: true })
 
@@ -219,7 +220,7 @@ export class ReleaseDownloadService {
             const meta = this.#metadataForTrack(release, track)
             const coverAbs = this.#coverAbsForRelease(release)
             const coverExists = coverAbs ? await exists(coverAbs) : false
-            await convertAudioToFormatProgress(sourceAbs, newCacheDir, stem, { format: fmt as AudioFormat, sampleRate: 44100, bitDepth: 16, channels: 2, resampler: 'none', bitrateMode: 'vbr', bitrate: 320 }, undefined, meta, coverExists ? coverAbs! : undefined)
+            await convertAudioToFormatProgress(sourceAbs, newCacheDir, stem, { format: fmt as AudioFormat, sampleRate: 44100, bitDepth: 16, channels: 2, resampler: 'sox', bitrateMode: 'vbr', bitrate: 320 }, undefined, meta, coverExists ? coverAbs! : undefined)
           }
 
           zip.file(
@@ -465,6 +466,7 @@ export class ReleaseDownloadService {
       case 'flac': return '.flac'
       case 'ogg-opus': return '.opus'
       case 'ogg-vorbis': return '.ogg'
+      case 'mp3': return '.mp3'
       case 'aiff': return '.aiff'
       case 'raw': return '.raw'
     }
@@ -513,7 +515,7 @@ export class ReleaseDownloadService {
 
   async startTrackJob(slug: string, trackIndex: number, opts: DownloadOptions): Promise<string> {
     const release = this.getReleaseOrThrow(slug)
-    const track = this.getTrackOrThrow(release, String(trackIndex))
+    this.getTrackOrThrow(release, String(trackIndex))
 
     const id = randomUUID()
     const emitter = new EventEmitter()
@@ -679,7 +681,6 @@ export class ReleaseDownloadService {
     this.#cacheKeysBySlug.set(release.slug, keys)
 
     if (!(await exists(cachedFile))) {
-      const duration = await probeAudioDuration(sourceAbs).catch(() => 0)
       this.#emit(job, {
         type: 'meta',
         trackCount: 1,

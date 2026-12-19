@@ -24,7 +24,7 @@ export function ShopCover(props: { product: ShopProduct; alt: string }) {
 
   return (
     <Show when={src() && !failed()} fallback={<ShopPlaceholder class="shop-cover shop-cover-empty" />}>
-      <div class="progressive-cover shop-cover" style={{ 'background-image': cssUrl(preview() || src()) }}>
+      <div class="progressive-cover shop-cover" style={`background-image:${cssUrl(preview() || src())}`}>
         <img
           class="shop-cover-img"
           src={src()}
@@ -52,7 +52,7 @@ export function ShopGalleryImage(props: { src: string; alt: string }) {
 
   return (
     <Show when={!failed()} fallback={<ShopPlaceholder class="shop-gallery-img shop-gallery-empty" />}>
-      <div class="progressive-cover shop-gallery-img" style={{ 'background-image': cssUrl(props.src) }}>
+      <div class="progressive-cover shop-gallery-img" style={`background-image:${cssUrl(props.src)}`}>
         <img
           class="shop-gallery-img-inner"
           src={props.src}

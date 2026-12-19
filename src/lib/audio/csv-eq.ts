@@ -1,7 +1,7 @@
 import type { EqBand } from './types.js'
 import { EQ_BAND_COUNT } from './types.js'
 
-export type ParsedEq = {
+type ParsedEq = {
   bands: EqBand[]
   preampDb: number
 }

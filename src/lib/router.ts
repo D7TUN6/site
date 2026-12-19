@@ -3,7 +3,7 @@ import { getCollectionManifest, getReleaseBySlug } from '@/lib/releaseManifest'
 import { getShopProductDetails } from '@/lib/shop'
 import type { Lang } from '@/types/content'
 
-export type RouteState = { lang: Lang; route: string }
+type RouteState = { lang: Lang; route: string }
 
 const SITE_TITLE = import.meta.env.VITE_SITE_TITLE || 'D7TUN6'
 
@@ -97,9 +97,4 @@ export function safeDecodeTag(raw: string): string {
 
 export function formatCount(count: number): string {
   return String(Math.max(0, Math.floor(count)))
-}
-
-export function buildLanguageHref(target: Lang, route: string): string {
-  const suffix = route === 'main' ? '' : `/${route}`
-  return `/${target}${suffix}`
 }

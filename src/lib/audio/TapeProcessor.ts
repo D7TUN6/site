@@ -2,6 +2,7 @@ import type { AudioEngineState } from './types.js'
 import { CASSETTE_PRESETS, makeTapeCurve, generatePinkNoise } from './types.js'
 import { createSafeParams } from './param-helpers.js'
 import { registerPlugin } from './plugin-registry.js'
+import type { AudioPlugin } from './plugin-registry.js'
 
 let pinkNoiseCache: { ctx: AudioContext; buffer: AudioBuffer } | null = null
 
@@ -231,5 +232,5 @@ export class TapeProcessor {
 
 registerPlugin(
   'tape',
-  TapeProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+  TapeProcessor as unknown as new (ctx: AudioContext) => AudioPlugin,
 )
