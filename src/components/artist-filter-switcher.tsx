@@ -10,7 +10,7 @@ export function ArtistFilterSwitcher(props: { lang: Lang; selectedSlug: string; 
   const options = (): UiSelectOption[] => {
     const artists = data()?.artists ?? []
     return [
-      { value: '', label: props.lang === 'ru' ? 'все артисты' : 'all artists' },
+      { value: '', label: 'all artists' },
       ...artists.map((a: ArtistSummary) => ({ value: a.slug, label: a.name })),
     ]
   }
@@ -21,7 +21,7 @@ export function ArtistFilterSwitcher(props: { lang: Lang; selectedSlug: string; 
       fallback={
         <div class="shop-filter">
           <label class="form-field">
-            <span class="form-label">{props.lang === 'ru' ? 'артист' : 'artist'}</span>
+            <span class="form-label">{'artist'}</span>
             <SkeletonBlock height="30px" />
           </label>
         </div>
@@ -29,12 +29,12 @@ export function ArtistFilterSwitcher(props: { lang: Lang; selectedSlug: string; 
     >
       <div class="shop-filter">
         <label class="form-field">
-          <span class="form-label">{props.lang === 'ru' ? 'артист' : 'artist'}</span>
+          <span class="form-label">{'artist'}</span>
           <UiSelect
             modelValue={props.selectedSlug}
             options={options()}
             onChange={(v) => props.onChange(v)}
-            ariaLabel={props.lang === 'ru' ? 'Артист' : 'Artist'}
+            ariaLabel={'Artist'}
           />
         </label>
       </div>

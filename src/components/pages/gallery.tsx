@@ -18,7 +18,7 @@ export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?
   })
 
   const tagOptions = createMemo<UiSelectOption[]>(() => [
-    { value: 'all', label: props.lang === 'ru' ? 'все' : 'all' },
+    { value: 'all', label: 'all' },
     ...allTags().map((tag) => ({ value: tag, label: tag })),
   ])
 
@@ -31,7 +31,7 @@ export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?
 
   return (
     <>
-      <h1>{props.lang === 'ru' ? 'галерея' : 'gallery'}</h1>
+      <h1>{'gallery'}</h1>
       <Show
         when={!entries.loading}
         fallback={
@@ -58,12 +58,12 @@ export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?
         <Show when={allTags().length > 0}>
           <div class="shop-filters">
             <label class="form-field shop-filter">
-              <span class="form-label">{props.lang === 'ru' ? 'теги' : 'tags'}</span>
+              <span class="form-label">{'tags'}</span>
               <UiSelect
                 modelValue={tagFilter()}
                 options={tagOptions()}
                 onChange={(v) => setTagFilter(v)}
-                ariaLabel={props.lang === 'ru' ? 'теги' : 'tags'}
+                ariaLabel={'tags'}
               />
             </label>
           </div>
@@ -71,7 +71,7 @@ export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?
 
         <Show
           when={filtered().length > 0}
-          fallback={<EmptyState message={props.lang === 'ru' ? 'ничего не найдено' : 'nothing found'} />}
+          fallback={<EmptyState message={'nothing found'} />}
         >
           <div class="gallery-grid">
             <For each={filtered()}>

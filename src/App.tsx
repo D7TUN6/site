@@ -1,8 +1,9 @@
 import { Match, Show, Suspense, Switch, createMemo, lazy } from 'solid-js'
 import { getPageMarkdown } from './lib/pages'
 import { renderSimpleMarkdown } from './lib/simpleMarkdown'
-import { buildLanguageHref, formatCount, safeDecodeTag } from './lib/router'
+import { formatCount, safeDecodeTag } from './lib/router'
 import { NowPlayingBar } from './components/now-playing-bar'
+import { PipPlayer } from './components/pip-player'
 import { SiteFooter } from './components/site-footer'
 import { PageSkeleton } from './components/skeleton'
 import { SiteSettingsMenu } from './components/site-settings-menu'
@@ -16,23 +17,22 @@ import { useSession } from './hooks/useSession'
 import { useSiteSettings } from './hooks/useSiteSettings'
 
 const AdminPanel = lazy(() => import('./components/admin-panel').then((m) => ({ default: m.AdminPanel })))
-const ShopPage = lazy(() => import('./components/pages/shop').then((m) => ({ default: m.ShopPage })))
 const ShopProductPage = lazy(() => import('./components/pages/shop').then((m) => ({ default: m.ShopProductPage })))
 const CartPage = lazy(() => import('./components/pages/cart').then((m) => ({ default: m.CartPage })))
 const AccountPage = lazy(() => import('./components/pages/account').then((m) => ({ default: m.AccountPage })))
 const MusicTagPage = lazy(() => import('./components/pages/music').then((m) => ({ default: m.MusicTagPage })))
 const ReleasePage = lazy(() => import('./components/pages/music').then((m) => ({ default: m.ReleasePage })))
 const NewsPost = lazy(() => import('./components/pages/news').then((m) => ({ default: m.NewsPost })))
-const BlogIndex = lazy(() => import('./components/pages/blog').then((m) => ({ default: m.BlogIndex })))
 const BlogPost = lazy(() => import('./components/pages/blog').then((m) => ({ default: m.BlogPost })))
-const GalleryPage = lazy(() => import('./components/pages/gallery').then((m) => ({ default: m.GalleryPage })))
 const GalleryEntryPage = lazy(() => import('./components/pages/gallery').then((m) => ({ default: m.GalleryEntryPage })))
-const VideoPage = lazy(() => import('./components/pages/videos').then((m) => ({ default: m.VideoPage })))
 const VideoEntryPage = lazy(() => import('./components/pages/videos').then((m) => ({ default: m.VideoEntryPage })))
-const RadioPage = lazy(() => import('./components/pages/radio').then((m) => ({ default: m.RadioPage })))
 const OssMigrationWizard = lazy(() =>
   import('./components/oss-migrator').then((m) => ({ default: m.OssMigrationWizard })),
 )
+const MidiverbPage = lazy(() => import('./components/pages/midiverb').then((m) => ({ default: m.MidiverbPage })))
+const MyArtsPage = lazy(() => import('./components/pages/my-arts').then((m) => ({ default: m.MyArtsPage })))
+const GiveMoneyPage = lazy(() => import('./components/pages/give-money').then((m) => ({ default: m.GiveMoneyPage })))
+const MediaSpacePage = lazy(() => import('./components/pages/media-space').then((m) => ({ default: m.MediaSpacePage })))
 const NotFoundPage = lazy(() => import('./components/pages/not-found').then((m) => ({ default: m.NotFoundPage })))
 // Routes below ship in the prerendered cache. Home stays eager (it is the
 // LCP/CLS-critical page): its module must be in memory for hydration to claim
@@ -41,11 +41,8 @@ const NotFoundPage = lazy(() => import('./components/pages/not-found').then((m) 
 // drops the main content). Projects/special/links are dedicated chunks that
 // hydrate cleanly, so they stay lazy with per-route modulepreload.
 const ProjectsIndex = lazy(() => import('./components/projects-index').then((m) => ({ default: m.ProjectsIndex })))
-const SpecialPage = lazy(() => import('./components/pages/special').then((m) => ({ default: m.SpecialPage })))
 import { HomePage } from './components/pages/home'
 import { MusicPage } from './components/pages/music'
-import { NewsIndex } from './components/pages/news'
-const LinksPage = lazy(() => import('./components/pages/links').then((m) => ({ default: m.LinksPage })))
 
 function App() {
   const router = useRouter()
@@ -57,9 +54,6 @@ function App() {
     isCartRoute,
     isAdminRoute,
     isMusicRoute,
-    isNewsRoute,
-    isBlogRoute,
-    isShopRoute,
   } = router
   const locale = useLocale(lang)
   const { dict, copy, mainTitle } = locale
@@ -70,23 +64,19 @@ function App() {
 
   const pageHtml = createMemo(() => {
     if (
-      route() === 'main' ||
-      route() === 'bio' ||
+      route() === 'home' ||
       route() === 'legal' ||
       route() === 'contact' ||
       route() === 'git' ||
       route() === 'donate'
     ) {
       return renderSimpleMarkdown(
-        getPageMarkdown(lang(), route() as 'main' | 'bio' | 'links' | 'legal' | 'contact' | 'git' | 'donate'),
+        getPageMarkdown(lang(), route() as 'main' | 'links' | 'legal' | 'contact' | 'git' | 'donate'),
       )
     }
     return ''
   })
 
-  function selectLanguage(target: 'en' | 'ru') {
-    navigate(buildLanguageHref(target, route()))
-  }
 
   return (
     <Show
@@ -143,7 +133,6 @@ function App() {
                 lang={lang()}
                 copy={copy()}
                 onPatch={settings.patchSettings}
-                onSelectLang={selectLanguage}
                 onClose={() => settings.setSettingsOpen(false)}
               />
             </Show>
@@ -166,71 +155,29 @@ function App() {
               <ul>
                 <li>
                   <a
-                    class={route() === 'main' ? 'nav-active' : ''}
-                    href={`/${lang()}`}
-                    onClick={(e) => navigate(`/${lang()}`, e)}
+                    class={route() === 'whoami' ? 'nav-active' : ''}
+                    href={`/${lang()}/whoami`}
+                    onClick={(e) => navigate(`/${lang()}/whoami`, e)}
                   >
-                    {d().nav.main}
+                    {'whoami'}
                   </a>
                 </li>
                 <li>
                   <a
-                    class={route() === 'bio' ? 'nav-active' : ''}
-                    href={`/${lang()}/bio`}
-                    onClick={(e) => navigate(`/${lang()}/bio`, e)}
+                    class={route() === 'arts' ? 'nav-active' : ''}
+                    href={`/${lang()}/arts`}
+                    onClick={(e) => navigate(`/${lang()}/arts`, e)}
                   >
-                    {d().nav.bio}
-                  </a>
-                </li>
-                <Show when={publicConfig()?.features?.releases !== false}>
-                  <li>
-                    <a
-                      class={isMusicRoute() ? 'nav-active' : ''}
-                      href={`/${lang()}/music`}
-                      onClick={(e) => navigate(`/${lang()}/music`, e)}
-                    >
-                      {d().nav.music}
-                    </a>
-                  </li>
-                </Show>
-                <Show when={publicConfig()?.features?.news !== false}>
-                  <li>
-                    <a
-                      class={isNewsRoute() ? 'nav-active' : ''}
-                      href={`/${lang()}/news`}
-                      onClick={(e) => navigate(`/${lang()}/news`, e)}
-                    >
-                      {d().nav.news}
-                    </a>
-                  </li>
-                </Show>
-                <Show when={publicConfig()?.features?.blog !== false}>
-                  <li>
-                    <a
-                      class={isBlogRoute() ? 'nav-active' : ''}
-                      href={`/${lang()}/blog`}
-                      onClick={(e) => navigate(`/${lang()}/blog`, e)}
-                    >
-                      {d().nav.blog}
-                    </a>
-                  </li>
-                </Show>
-                <li>
-                  <a
-                    class={route() === 'links' ? 'nav-active' : ''}
-                    href={`/${lang()}/links`}
-                    onClick={(e) => navigate(`/${lang()}/links`, e)}
-                  >
-                    {d().nav.links}
+                    {'my arts'}
                   </a>
                 </li>
                 <li>
                   <a
-                    class={route() === 'donate' ? 'nav-active' : ''}
-                    href={`/${lang()}/donate`}
-                    onClick={(e) => navigate(`/${lang()}/donate`, e)}
+                    class={route().startsWith('media-space') ? 'nav-active' : ''}
+                    href={`/${lang()}/media-space`}
+                    onClick={(e) => navigate(`/${lang()}/media-space`, e)}
                   >
-                    {d().nav.donate}
+                    {'media space'}
                   </a>
                 </li>
                 <Show when={publicConfig()?.features?.projects !== false}>
@@ -244,57 +191,13 @@ function App() {
                     </a>
                   </li>
                 </Show>
-                <Show when={publicConfig()?.features?.gallery !== false}>
-                  <li>
-                    <a
-                      class={route() === 'gallery' || route().startsWith('gallery/') ? 'nav-active' : ''}
-                      href={`/${lang()}/gallery`}
-                      onClick={(e) => navigate(`/${lang()}/gallery`, e)}
-                    >
-                      {d().nav.gallery}
-                    </a>
-                  </li>
-                </Show>
-                <Show when={publicConfig()?.features?.video !== false}>
-                  <li>
-                    <a
-                      class={route() === 'video' || route().startsWith('video/') ? 'nav-active' : ''}
-                      href={`/${lang()}/video`}
-                      onClick={(e) => navigate(`/${lang()}/video`, e)}
-                    >
-                      {d().nav.video}
-                    </a>
-                  </li>
-                </Show>
-                <Show when={publicConfig()?.features?.radio !== false}>
-                  <li>
-                    <a
-                      class={route() === 'radio' ? 'nav-active' : ''}
-                      href={`/${lang()}/radio`}
-                      onClick={(e) => navigate(`/${lang()}/radio`, e)}
-                    >
-                      {d().nav.radio}
-                    </a>
-                  </li>
-                </Show>
-                <Show when={publicConfig()?.features?.shop !== false}>
-                  <li>
-                    <a
-                      class={isShopRoute() ? 'nav-active' : ''}
-                      href={`/${lang()}/shop`}
-                      onClick={(e) => navigate(`/${lang()}/shop`, e)}
-                    >
-                      {d().nav.shop}
-                    </a>
-                  </li>
-                </Show>
                 <li>
                   <a
-                    class={route() === 'special' ? 'nav-active' : ''}
-                    href={`/${lang()}/special`}
-                    onClick={(e) => navigate(`/${lang()}/special`, e)}
+                    class={route() === 'give-money' ? 'nav-active' : ''}
+                    href={`/${lang()}/give-money`}
+                    onClick={(e) => navigate(`/${lang()}/give-money`, e)}
                   >
-                    {d().nav.special}
+                    {'give money to dtun'}
                   </a>
                 </li>
               </ul>
@@ -303,29 +206,51 @@ function App() {
             <main id="main-content" class="content" tabindex="-1">
               <Suspense fallback={<PageSkeleton route={route()} />}>
                 <Switch>
-                  <Match when={route() === 'main'}>
+                  <Match when={route() === 'whoami'}>
                     <HomePage lang={lang()} navigate={navigate} />
                   </Match>
 
-                  <Match when={route() === 'links'}>
-                    <LinksPage lang={lang()} />
+                  <Match when={route() === 'midiverb'}>
+                    <MidiverbPage lang={lang()} />
                   </Match>
+
+                  <Match when={route() === 'arts'}>
+                    <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} />
+                  </Match>
+
+                  <Match when={route() === 'give-money'}>
+                    <GiveMoneyPage
+                      lang={lang()}
+                      copy={copy()}
+                      navigate={navigate}
+                      incrementCart={cart.incrementCart}
+                      cartTotalItems={cart.cartTotalItems}
+                      publicConfig={publicConfig()}
+                    />
+                  </Match>
+
+                  <Match when={route().startsWith('media-space')}>
+                    <MediaSpacePage
+                      lang={lang()}
+                      navigate={navigate}
+                      navNews={d().nav.news}
+                      navBlog={d().nav.blog}
+                      initialTab={route().endsWith('/blog') ? 'blog' : 'news'}
+                    />
+                  </Match>
+
+
 
                   <Match
                     when={
-                      route() === 'bio' ||
                       route() === 'legal' ||
                       route() === 'contact' ||
-                      route() === 'git' ||
-                      route() === 'donate'
+                      route() === 'git'
                     }
                   >
                     <article class="markdown-content" innerHTML={pageHtml()} />
                   </Match>
 
-                  <Match when={route() === 'special'}>
-                    <SpecialPage lang={lang()} />
-                  </Match>
 
                   <Match when={route() === 'projects'}>
                     <ProjectsIndex lang={lang()} navigate={navigate} />
@@ -335,18 +260,13 @@ function App() {
                     <OssMigrationWizard lang={lang()} />
                   </Match>
 
-                  <Match when={isMusicRoute() && publicConfig()?.features?.releases === false}>
+                  <Match when={(route() === 'music' || route().startsWith('music/')) && publicConfig()?.features?.releases === false}>
                     <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
+                      <h2>{'Section disabled'}</h2>
                       <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
+                        {'This section is temporarily unavailable.'}
                       </p>
                     </div>
-                  </Match>
-                  <Match when={route() === 'music' && publicConfig()?.features?.releases !== false}>
-                    <MusicPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} />
                   </Match>
 
                   <Match when={route().startsWith('music/tag/') && publicConfig()?.features?.releases !== false}>
@@ -367,9 +287,34 @@ function App() {
                     />
                   </Match>
 
-                  <Match when={route() === 'news'}>
-                    <NewsIndex lang={lang()} navigate={navigate} navNews={d().nav.news} />
+                  <Match when={route() === 'analogue'}>
+                    <MusicPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} collection="analogue" />
                   </Match>
+
+                  <Match when={route().startsWith('analogue/')}>
+                    <ReleasePage
+                      lang={lang()}
+                      slug={route().slice('analogue/'.length)}
+                      navigate={navigate}
+                      musicBack={copy().musicBack}
+                      collection="analogue"
+                    />
+                  </Match>
+
+                  <Match when={route() === 'exethyl'}>
+                    <MusicPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} collection="exethyl" />
+                  </Match>
+
+                  <Match when={route().startsWith('exethyl/')}>
+                    <ReleasePage
+                      lang={lang()}
+                      slug={route().slice('exethyl/'.length)}
+                      navigate={navigate}
+                      musicBack={copy().musicBack}
+                      collection="exethyl"
+                    />
+                  </Match>
+
 
                   <Match when={route().startsWith('news/')}>
                     <NewsPost
@@ -380,9 +325,6 @@ function App() {
                     />
                   </Match>
 
-                  <Match when={route() === 'blog'}>
-                    <BlogIndex lang={lang()} navigate={navigate} navBlog={d().nav.blog} />
-                  </Match>
 
                   <Match when={route().startsWith('blog/')}>
                     <BlogPost
@@ -394,27 +336,12 @@ function App() {
                     />
                   </Match>
 
-                  <Match when={route() === 'gallery' && publicConfig()?.features?.gallery === false}>
-                    <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
-                      <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
-                      </p>
-                    </div>
-                  </Match>
-                  <Match when={route() === 'gallery' && publicConfig()?.features?.gallery !== false}>
-                    <GalleryPage lang={lang()} navigate={navigate} />
-                  </Match>
 
                   <Match when={route().startsWith('gallery/') && publicConfig()?.features?.gallery === false}>
                     <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
+                      <h2>{'Section disabled'}</h2>
                       <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
+                        {'This section is temporarily unavailable.'}
                       </p>
                     </div>
                   </Match>
@@ -427,27 +354,12 @@ function App() {
                     />
                   </Match>
 
-                  <Match when={route() === 'video' && publicConfig()?.features?.video === false}>
-                    <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
-                      <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
-                      </p>
-                    </div>
-                  </Match>
-                  <Match when={route() === 'video' && publicConfig()?.features?.video !== false}>
-                    <VideoPage lang={lang()} navigate={navigate} />
-                  </Match>
 
                   <Match when={route().startsWith('video/') && publicConfig()?.features?.video === false}>
                     <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
+                      <h2>{'Section disabled'}</h2>
                       <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
+                        {'This section is temporarily unavailable.'}
                       </p>
                     </div>
                   </Match>
@@ -460,19 +372,6 @@ function App() {
                     />
                   </Match>
 
-                  <Match when={route() === 'radio' && publicConfig()?.features?.radio === false}>
-                    <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
-                      <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
-                      </p>
-                    </div>
-                  </Match>
-                  <Match when={route() === 'radio' && publicConfig()?.features?.radio !== false}>
-                    <RadioPage lang={lang()} />
-                  </Match>
 
                   <Match
                     when={
@@ -480,22 +379,11 @@ function App() {
                     }
                   >
                     <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
+                      <h2>{'Section disabled'}</h2>
                       <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
+                        {'This section is temporarily unavailable.'}
                       </p>
                     </div>
-                  </Match>
-                  <Match when={route() === 'shop' && publicConfig()?.features?.shop !== false}>
-                    <ShopPage
-                      lang={lang()}
-                      copy={copy()}
-                      navigate={navigate}
-                      incrementCart={cart.incrementCart}
-                      cartTotalItems={cart.cartTotalItems}
-                    />
                   </Match>
 
                   <Match when={route().startsWith('shop/') && publicConfig()?.features?.shop !== false}>
@@ -512,9 +400,9 @@ function App() {
                   <Match when={isCartRoute() && publicConfig()?.features?.cart === false}>
                     <div class="page-disabled">
                       <h2>
-                        {lang() === 'ru' ? 'Оформление заказов временно недоступно' : 'Orders temporarily unavailable'}
+                        {'Orders temporarily unavailable'}
                       </h2>
-                      <p>{lang() === 'ru' ? 'Пожалуйста, попробуйте позже.' : 'Please try again later.'}</p>
+                      <p>{'Please try again later.'}</p>
                     </div>
                   </Match>
                   <Match when={isCartRoute() && publicConfig()?.features?.cart !== false}>
@@ -531,11 +419,9 @@ function App() {
 
                   <Match when={isAccountRoute() && publicConfig()?.features?.account === false}>
                     <div class="page-disabled">
-                      <h2>{lang() === 'ru' ? 'Раздел отключён' : 'Section disabled'}</h2>
+                      <h2>{'Section disabled'}</h2>
                       <p>
-                        {lang() === 'ru'
-                          ? 'Этот раздел временно недоступен.'
-                          : 'This section is temporarily unavailable.'}
+                        {'This section is temporarily unavailable.'}
                       </p>
                     </div>
                   </Match>
@@ -563,6 +449,8 @@ function App() {
                         publicConfig={publicConfig}
                         isAdminRoute={isAdminRoute}
                         refreshPublicConfig={refreshPublicConfig}
+                        sections={session.sections}
+                        setAdminSections={session.setAdminSections}
                       />
                     </Suspense>
                   </Match>
@@ -575,6 +463,7 @@ function App() {
             </main>
             <SiteFooter />
             <NowPlayingBar isMusicRoute={isMusicRoute()} />
+            <PipPlayer />
           </div>
         </Show>
       )}

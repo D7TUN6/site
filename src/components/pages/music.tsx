@@ -8,7 +8,8 @@ import {
   MUSIC_TAG_ORDER,
   releaseHasTagExact,
 } from '@/lib/music'
-import { getAllReleases, getReleaseBySlug } from '@/lib/releaseManifest'
+import { getAllReleases, getCollectionManifest, type MusicCollection } from '@/lib/releaseManifest'
+import { FlyingLogos } from '@/components/flying-logos'
 import { cssUrl } from '@/lib/media'
 import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
 import { ReleasePlayer } from '@/components/player'
@@ -72,13 +73,21 @@ export function MusicPage(props: {
   lang: Lang
   navigate: (href: string, event?: MouseEvent) => void
   publicConfig?: PublicConfig | null
+  collection?: MusicCollection
 }) {
+  const collection = () => props.collection ?? 'music'
+  const heading = () =>
+    collection() === 'analogue'
+      ? 'analogue'
+      : collection() === 'exethyl'
+        ? 'exethyl'
+        : 'music'
   const [musicSearch, setMusicSearch] = createSignal('')
   const [musicTagFilter, setMusicTagFilter] = createSignal<string[]>([])
   const [musicCategoryFilter, setMusicCategoryFilter] = createSignal('all')
   const [musicArtistFilter, setMusicArtistFilter] = createSignal('')
 
-  const releases = createMemo(() => getAllReleases().slice().sort(compareReleasesByDateDesc))
+  const releases = createMemo(() => getCollectionManifest(collection()).getAll().slice().sort(compareReleasesByDateDesc))
   const musicCategories = createMemo(() => [...MUSIC_TAG_ORDER])
 
   const allTags = createMemo(() => {
@@ -116,12 +125,12 @@ export function MusicPage(props: {
   })
 
   const categoryOptions = createMemo<UiSelectOption[]>(() => [
-    { value: 'all', label: props.lang === 'ru' ? 'все' : 'all' },
+    { value: 'all', label: 'all' },
     ...musicCategories().map((c) => ({ value: c, label: getMusicTagLabel(c) })),
   ])
 
   const artistOptions = createMemo<UiSelectOption[]>(() => [
-    { value: '', label: props.lang === 'ru' ? 'все артисты' : 'all artists' },
+    { value: '', label: 'all artists' },
     ...allArtists().map(([value, label]) => ({ value, label })),
   ])
 
@@ -147,8 +156,11 @@ export function MusicPage(props: {
   const banners = createMemo(() => props.publicConfig?.banners?.['music'] ?? [])
 
   return (
-    <>
-      <h1>{props.lang === 'ru' ? 'музыка' : 'music'}</h1>
+    <div class="music-page-wrap">
+      <Show when={collection() === 'music'}>
+        <FlyingLogos lang={props.lang} navigate={props.navigate} />
+      </Show>
+      <h1>{heading()}</h1>
       <Show when={banners().length > 0}>
         <div class="page-banners">
           <For each={banners()}>{(banner) => <div class="page-banner" innerHTML={banner.text} />}</For>
@@ -156,43 +168,51 @@ export function MusicPage(props: {
       </Show>
       <div class="music-filters">
         <label class="form-field music-filter">
-          <span class="form-label">{props.lang === 'ru' ? 'поиск' : 'search'}</span>
+          <span class="form-label">{'search'}</span>
           <input class="form-input" value={musicSearch()} onInput={(e) => setMusicSearch(e.currentTarget.value)} />
         </label>
         <label class="form-field music-filter">
-          <span class="form-label">{props.lang === 'ru' ? 'категория' : 'category'}</span>
+          <span class="form-label">{'category'}</span>
           <UiSelect
             modelValue={musicCategoryFilter()}
             options={categoryOptions()}
             onChange={(v) => setMusicCategoryFilter(v)}
-            ariaLabel={props.lang === 'ru' ? 'категория' : 'category'}
+            ariaLabel={'category'}
           />
         </label>
         <div class="form-field music-filter music-filter-wide">
           <TagInput
-            label={props.lang === 'ru' ? 'теги' : 'tags'}
+            label={'tags'}
             tags={musicTagFilter()}
             onTagsChange={setMusicTagFilter}
             suggestions={tagSuggestions}
             maxTags={10}
-            placeholder={props.lang === 'ru' ? 'выберите теги...' : 'choose tags...'}
+            placeholder={'choose tags...'}
           />
         </div>
         <Show when={allArtists().length > 0}>
           <label class="form-field music-filter">
-            <span class="form-label">{props.lang === 'ru' ? 'артист' : 'artist'}</span>
+            <span class="form-label">{'artist'}</span>
             <UiSelect
               modelValue={musicArtistFilter()}
               options={artistOptions()}
               onChange={(v) => setMusicArtistFilter(v)}
-              ariaLabel={props.lang === 'ru' ? 'артист' : 'artist'}
+              ariaLabel={'artist'}
             />
           </label>
         </Show>
       </div>
       <Show
         when={filteredReleaseGroups().length > 0}
-        fallback={<EmptyState message={props.lang === 'ru' ? 'ничего не найдено' : 'nothing found'} />}
+        fallback={
+          <EmptyState
+            message={
+              collection() === 'exethyl'
+                ? 'exethyl is empty for now'
+                : 'nothing found'
+            }
+          />
+        }
       >
         <div class="music-sections">
           <For each={filteredReleaseGroups()}>
@@ -206,9 +226,9 @@ export function MusicPage(props: {
                   <For each={group.releases}>
                     {(item) => (
                       <a
-                        href={`/${props.lang}/music/${item.slug}`}
+                        href={`/${props.lang}/${collection()}/${item.slug}`}
                         class="release-card"
-                        onClick={(e) => props.navigate(`/${props.lang}/music/${item.slug}`, e)}
+                        onClick={(e) => props.navigate(`/${props.lang}/${collection()}/${item.slug}`, e)}
                       >
                         <ReleaseCover src={item.coverPreviewUrl || item.coverUrl} alt={item.albumName} />
                         <span class="release-title">{item.albumName}</span>
@@ -221,7 +241,7 @@ export function MusicPage(props: {
           </For>
         </div>
       </Show>
-    </>
+    </div>
   )
 }
 
@@ -251,7 +271,7 @@ export function MusicTagPage(props: {
       <Show
         when={items().length > 0}
         fallback={
-          <EmptyState message={props.lang === 'ru' ? 'Релизов с этим тегом не найдено' : 'No releases with this tag'} />
+          <EmptyState message={'No releases with this tag'} />
         }
       >
         <div class="music-grid">
@@ -278,15 +298,17 @@ export function ReleasePage(props: {
   slug: string
   navigate: (href: string, event?: MouseEvent) => void
   musicBack: string
+  collection?: MusicCollection
 }) {
-  const release = createMemo(() => getReleaseBySlug(props.slug))
+  const collection = () => props.collection ?? 'music'
+  const release = createMemo(() => getCollectionManifest(collection()).getBySlug(props.slug))
 
   return (
     <Show
       when={release()}
       fallback={
         <p class="music-empty">
-          {props.lang === 'ru' ? 'Релиз не найден.' : 'Release not found.'}
+          {'Release not found.'}
           <br />
           <small>{props.slug}</small>
         </p>
@@ -296,8 +318,8 @@ export function ReleasePage(props: {
         const notesMarkdown = createMemo(() => {
           const notesText = item().notes.trim()
           if (!notesText) {
-            const title = props.lang === 'ru' ? 'Заметки' : 'Notes'
-            const noNotes = props.lang === 'ru' ? 'Заметки не найдены.' : 'Notes not found.'
+            const title = 'Notes'
+            const noNotes = 'Notes not found.'
             return `## ${title}\n\n${noNotes}`
           }
           return item().notes
@@ -307,12 +329,18 @@ export function ReleasePage(props: {
             <h1 class="sr-only">{item().albumName}</h1>
             <a
               class="content-link-plain"
-              href={`/${props.lang}/music`}
-              onClick={(e) => props.navigate(`/${props.lang}/music`, e)}
+              href={`/${props.lang}/${collection()}`}
+              onClick={(e) => props.navigate(`/${props.lang}/${collection()}`, e)}
             >
               {props.musicBack}
             </a>
-            <ReleasePlayer lang={props.lang} release={item()} navigate={props.navigate} />
+            <ReleasePlayer
+              lang={props.lang}
+              release={item()}
+              navigate={props.navigate}
+              downloadBase={collection() === 'music' ? '/api/releases' : `/api/${collection()}/releases`}
+              collection={collection()}
+            />
             <article
               class="markdown-content"
               innerHTML={renderSimpleMarkdown(notesMarkdown(), { headingShift: -1, minHeadingLevel: 2 })}

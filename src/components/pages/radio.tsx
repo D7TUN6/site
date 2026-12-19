@@ -59,7 +59,7 @@ function fmtTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-export function RadioPage(props: { lang: Lang }) {
+export function RadioPage(_props: { lang: Lang }) {
   const player = usePlayer()
   const [state, { refetch }] = createResource(getRadioStateStable)
   const [likeState, setLikeState] = createSignal<{ trackKey: string; liked: boolean; likes: number } | null>(null)
@@ -124,11 +124,11 @@ export function RadioPage(props: { lang: Lang }) {
 
   return (
     <>
-      <h1>{props.lang === 'ru' ? 'радио' : 'radio'}</h1>
+      <h1>{'radio'}</h1>
 
       <div class="radio-player">
         <button class="shop-btn radio-play-btn" onClick={toggle}>
-          {isPlaying() ? (props.lang === 'ru' ? 'стоп' : 'stop') : props.lang === 'ru' ? 'слушать' : 'listen'}
+          {isPlaying() ? ('stop') : 'listen'}
         </button>
         <Show
           when={state.latest}
@@ -140,13 +140,13 @@ export function RadioPage(props: { lang: Lang }) {
         >
           <div class="radio-info">
             <p class="radio-listeners">
-              {props.lang === 'ru' ? 'слушателей' : 'listeners'}: {state.latest!.listeners}
+              {'listeners'}: {state.latest!.listeners}
             </p>
             <Show when={state.latest!.mode}>
               <p class="radio-mode">
                 {state.latest!.mode === 'night'
-                  ? props.lang === 'ru' ? 'ночной блок' : 'night block'
-                  : props.lang === 'ru' ? 'дневная ротация' : 'day rotation'}
+                  ? 'night block'
+                  : 'day rotation'}
               </p>
             </Show>
           </div>
@@ -168,7 +168,7 @@ export function RadioPage(props: { lang: Lang }) {
             <p class="radio-now-track">{nowPlaying()!.title}</p>
             <p class="radio-now-artist">
               {nowPlaying()!.artist}
-              {isPlaying() ? '' : props.lang === 'ru' ? ' · пауза' : ' · paused'}
+              {isPlaying() ? '' : ' · paused'}
             </p>
             <p class="radio-now-album">
               {nowPlaying()!.album}
@@ -201,7 +201,7 @@ export function RadioPage(props: { lang: Lang }) {
                 aria-pressed={likeInfo()!.liked}
               >
                 {likeInfo()!.liked ? '♥' : '♡'}{' '}
-                {props.lang === 'ru' ? 'айди трека' : 'track id'}
+                {'track id'}
                 <Show when={(likeInfo()!.likes || 0) > 0}>
                   <span class="radio-like-count"> {likeInfo()!.likes}</span>
                 </Show>
@@ -212,7 +212,7 @@ export function RadioPage(props: { lang: Lang }) {
       </Show>
 
       <Show when={state.latest && state.latest.schedule.length > 0}>
-        <h2>{props.lang === 'ru' ? 'расписание' : 'schedule'}</h2>
+        <h2>{'schedule'}</h2>
         <div class="radio-schedule">
           <For each={schedule()}>
             {(slot) => (

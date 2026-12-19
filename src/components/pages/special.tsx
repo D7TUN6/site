@@ -8,26 +8,8 @@ import {
   type WebringSite,
 } from '@/lib/special'
 
-function copyFor(lang: Lang) {
-  return lang === 'ru'
-    ? {
-        profileRole: 'fullstack-программист, андеграунд-музыкант',
-        thanksTitle: 'особая благодарность',
-        thanksEmpty: 'список пока пуст',
-        bannerTitle: '88x31 баннер сайта',
-        bannerHint: 'вставь этот код на свой сайт:',
-        copy: 'копировать',
-        copied: 'скопировано!',
-        webringTitle: 'вебринг',
-        webringEmpty: 'вебринг пока пуст',
-        webringHint: 'только подтверждённые взаимные сайты',
-        prev: 'назад',
-        random: 'случайно',
-        next: 'вперёд',
-        loading: 'загрузка...',
-        error: 'не удалось загрузить содержимое',
-      }
-    : {
+function copyFor(_lang: Lang) {
+  return {
         profileRole: 'fullstack programmer, underground musician',
         thanksTitle: 'special thanks',
         thanksEmpty: 'the list is empty for now',
@@ -95,7 +77,7 @@ function ThanksCardEntry(props: { card: LocalizedThanksCard }) {
   )
 }
 
-export function SpecialPage(props: { lang: Lang }) {
+export function SpecialSections(props: { lang: Lang; showProfile?: boolean }) {
   const c = () => copyFor(props.lang)
   const [special, setSpecial] = createSignal<LocalizedSpecial | null>(null)
   const [failed, setFailed] = createSignal(false)
@@ -144,11 +126,9 @@ export function SpecialPage(props: { lang: Lang }) {
   }
   const currentSite = createMemo(() => ringAt(ringIndex()))
 
-  const bannerSrc = () => {
-    const html = special()?.bannerHtml ?? ''
-    const match = html.match(/src=["']([^"']+)["']/i)
-    return match?.[1] ?? ''
-  }
+  // Preview always uses the locally served badge; the embed code below
+  // carries the absolute canonical URL for external hotlinking.
+  const bannerPreviewSrc = '/media/image/badges/d7tun6-88x31.gif?v=2'
 
   const copyBanner = async () => {
     const code = special()?.bannerHtml ?? ''
@@ -162,9 +142,8 @@ export function SpecialPage(props: { lang: Lang }) {
   }
 
   return (
-    <article class="special-page">
-      <h1 class="sr-only">{props.lang === 'ru' ? 'особое' : 'special'}</h1>
-      <Show when={special()} fallback={<p class="special-status">{failed() ? c().error : c().loading}</p>}>
+    <Show when={special()} fallback={<p class="special-status">{failed() ? c().error : c().loading}</p>}>
+      <Show when={props.showProfile !== false}>
         <a
           class="special-section special-profile special-profile-link"
           href={PROFILE_URL}
@@ -181,6 +160,7 @@ export function SpecialPage(props: { lang: Lang }) {
             <p class="special-bio">{special()!.bio}</p>
           </div>
         </a>
+      </Show>
 
         <section class="special-section" aria-label={c().thanksTitle}>
           <h2 class="special-title">[ {c().thanksTitle} ]</h2>
@@ -194,9 +174,13 @@ export function SpecialPage(props: { lang: Lang }) {
         <section class="special-section" aria-label={c().bannerTitle}>
           <h2 class="special-title">[ {c().bannerTitle} ]</h2>
           <div class="special-banner">
-            <Show when={bannerSrc()}>
-              <img class="special-banner-preview" src={bannerSrc()} alt="d7tun6 88x31" width="88" height="31" />
-            </Show>
+            <img
+              class="special-banner-preview"
+              src={bannerPreviewSrc}
+              alt="d7tun6 88x31"
+              width="88"
+              height="31"
+            />
             <div class="special-embed">
               <p class="special-embed-hint">{c().bannerHint}</p>
               <pre class="special-embed-code">{special()!.bannerHtml}</pre>
@@ -244,7 +228,15 @@ export function SpecialPage(props: { lang: Lang }) {
             </div>
           </Show>
         </section>
-      </Show>
+    </Show>
+  )
+}
+
+export function SpecialPage(props: { lang: Lang }) {
+  return (
+    <article class="special-page">
+      <h1 class="sr-only">{'special'}</h1>
+      <SpecialSections lang={props.lang} />
     </article>
   )
 }

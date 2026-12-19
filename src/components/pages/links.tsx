@@ -8,11 +8,8 @@ function displayUrl(url: string): string {
   return url.replace(/^https?:\/\//, '')
 }
 
-function buildDirs(lang: Lang): LinkDir[] {
-  const names =
-    lang === 'ru'
-      ? { music: 'музыка', community: 'сообщества', dev: 'dev' }
-      : { music: 'music', community: 'community', dev: 'dev' }
+function buildDirs(_lang: Lang): LinkDir[] {
+  const names = { music: 'music', community: 'community', dev: 'dev' }
   return [
     {
       path: '~/links/music',
@@ -184,7 +181,7 @@ export function LinksPage(props: { lang: Lang }) {
 
   return (
     <div class="links-page">
-      <h1 class="sr-only">{props.lang === 'ru' ? 'ссылки' : 'links'}</h1>
+      <h1 class="sr-only">{'links'}</h1>
       <div class="links-module">
         <div class="links-term">
           <div class="links-cmd" aria-live="polite">
@@ -208,7 +205,7 @@ export function LinksPage(props: { lang: Lang }) {
           <div class="links-body">
             <Show when={loading() && !printing()}>
               <div class="links-loading">
-                {props.lang === 'ru' ? 'загрузка' : 'loading'}
+                {'loading'}
                 <span class="links-loading-dots">{'.'.repeat(dots())}</span>
               </div>
             </Show>

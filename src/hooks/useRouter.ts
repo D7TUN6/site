@@ -25,7 +25,18 @@ export function useRouter() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const isMusicRoute = createMemo(() => route() === 'music' || route().startsWith('music/'))
+  const isMusicRoute = createMemo(() => {
+    const r = route()
+    return (
+      r === 'music' ||
+      r.startsWith('music/') ||
+      r === 'arts' ||
+      r === 'analogue' ||
+      r.startsWith('analogue/') ||
+      r === 'exethyl' ||
+      r.startsWith('exethyl/')
+    )
+  })
   const isNewsRoute = createMemo(() => route() === 'news' || route().startsWith('news/'))
   const isBlogRoute = createMemo(() => route() === 'blog' || route().startsWith('blog/'))
   const isShopRoute = createMemo(() => route() === 'shop' || route().startsWith('shop/'))

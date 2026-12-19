@@ -2,7 +2,7 @@ import { onCleanup, onMount } from 'solid-js'
 import type { Lang } from '@/types/content'
 
 export function NotFoundPage(props: { lang: Lang; path: string; navigate: (href: string, e?: MouseEvent) => void }) {
-  const isRu = () => props.lang === 'ru'
+  const isRu = () => props.lang === ('ru' as string)
 
   onMount(() => {
     document.body.dataset.bg = '404'

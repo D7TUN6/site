@@ -54,9 +54,7 @@ export function BlogIndex(props: {
     <>
       <h1>{props.navBlog}</h1>
       <p class="blog-index-intro">
-        {props.lang === 'ru'
-          ? 'заметки, процессы, релизы и все промежуточные штуки между музыкой и кодом.'
-          : 'notes, process logs, releases, and everything between music and code.'}
+        {'notes, process logs, releases, and everything between music and code.'}
       </p>
       <Show when={blogPosts().length > 0} fallback={<p class="blog-empty">…</p>}>
         <div class="blog-grid heap-grid">
