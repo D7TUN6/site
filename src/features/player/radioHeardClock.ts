@@ -48,7 +48,7 @@ export type RadioServerTrack = {
   source: 'live' | 'estimated'
 }
 
-export type HeardReading = {
+type HeardReading = {
   track: RadioServerTrack
   /** Seconds into the heard track, element-clock driven. */
   elapsed: number

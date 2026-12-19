@@ -2,7 +2,7 @@ import type { Lang, ReleaseEntry } from '@/types/content'
 import { isPreOrder, isTrackLocked } from '@/lib/releasePreorder'
 import type { GlobalPlayerTrack, GlobalPlayerQueue } from './types.js'
 
-export type { GlobalPlayerTrack, GlobalPlayerQueue }
+export type { GlobalPlayerTrack }
 
 export function buildPlayerQueueFromRelease(
   release: ReleaseEntry,

@@ -14,9 +14,9 @@ const QUALITIES: Record<Quality, { codec: string; bitrate: string | null; channe
   superb:        { codec: 'flac', bitrate: null, channels: 2, sampleRate: null, format: 'flac', mime: 'audio/flac', ext: 'flac' },
 }
 
-export type StreamCollection = 'music' | 'analogue' | 'exethyl'
+type StreamCollection = 'music' | 'analogue' | 'exethyl'
 
-export function parseStreamTrackId(
+function parseStreamTrackId(
   trackId: string,
 ): { collection: StreamCollection; slug: string; index: number } | null {
   let collection: StreamCollection = 'music'

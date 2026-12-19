@@ -27,7 +27,7 @@ export function HeapCard(props: {
       class={`blog-card heap-card${props.animate === false ? '' : ' card-entering'}`}
       href={props.href}
       onClick={(e) => props.onClick(e)}
-      style={{ '--card-row': String(row()), '--card-height': `${block().height}px` }}
+      style={`--card-row:${row()};--card-height:${block().height}px`}
       onAnimationEnd={(e) => {
         if (e.animationName === 'heap-tetris-drop') {
           const el = e.currentTarget

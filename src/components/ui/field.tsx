@@ -1,6 +1,6 @@
 import { Show, splitProps, type JSX } from 'solid-js'
 
-export type FieldProps = {
+type FieldProps = {
   label?: string
   for?: string
   hint?: string

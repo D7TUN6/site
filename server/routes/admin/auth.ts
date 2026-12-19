@@ -1,7 +1,7 @@
 import express from 'express'
 import type { DatabaseSync } from 'node:sqlite'
 import { enforceSameOrigin } from '../../lib/request-origin.js'
-import { getOptionalEnv, requireEnv } from '../../lib/config.js'
+import { requireEnv } from '../../lib/config.js'
 import { getCookie } from '../../lib/cookies.js'
 import { verifyPassword } from '../../lib/password.js'
 import {

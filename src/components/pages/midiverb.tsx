@@ -1,5 +1,7 @@
-import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js'
+import { Show, createEffect, createSignal, onCleanup } from 'solid-js'
 import { MidiverbGear } from '@/components/midiverb-gear'
+import { Slider } from '@/components/ui/slider'
+import { UiSelect } from '@/components/ui-select'
 import { MidiverbProcessor } from '@/lib/audio/MidiverbProcessor'
 import type { AudioEngineState } from '@/lib/audio/types'
 import { getMidiverbProgram } from '@/lib/audio/midiverb-programs'
@@ -15,8 +17,7 @@ function fmtTime(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-export function MidiverbPage(props: { lang: Lang }) {
-  void props.lang
+export function MidiverbPage(_props: { lang: Lang }) {
   const [enabled, setEnabled] = createSignal(true)
   const [program, setProgram] = createSignal(16)
   const [engineMode, setEngineMode] = createSignal<'algo' | 'convol'>('algo')
@@ -77,7 +78,6 @@ export function MidiverbPage(props: { lang: Lang }) {
   }
 
   createEffect(() => {
-    // track all midiverb signals
     enabled()
     program()
     engineMode()
@@ -312,141 +312,45 @@ export function MidiverbPage(props: { lang: Lang }) {
   })
 
   const progInfo = () => getMidiverbProgram(program())
+  const inputOptions = () => [
+    { value: '', label: 'default input' },
+    ...audioInputs().map((device, i) => ({
+      value: device.deviceId,
+      label: device.label || `input ${i + 1}`,
+    })),
+  ]
+  const outputOptions = () => [
+    { value: '', label: 'default output' },
+    ...audioOutputs().map((device, i) => ({
+      value: device.deviceId,
+      label: device.label || `output ${i + 1}`,
+    })),
+  ]
+  const toggleBtn = (on: boolean) => `mv2-btn mv2-toggle${on ? ' is-on' : ''}`
 
   return (
-    <article class="mv2-page">
-      <h1>alesis midiverb ii web</h1>
-      <p class="mv2-intro">
-        Full hardware emulation of the Alesis Midiverb II in your browser. Load a file or route any
-        computer audio through your microphone or a virtual cable into this rack, turn the knobs,
-        and hear the real thing. Dry and wet come from the MIX knob on the unit, just like on
-        hardware. No sliders for the effect: everything is on the rack.
-      </p>
-
-      <div
-        class={`mv2-dropzone${dragOver() ? ' is-over' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragOver(true)
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragOver(false)
-          const file = e.dataTransfer?.files?.[0]
-          if (file) setFile(file)
-        }}
-      >
-        <MidiverbGear
-          input={input()}
-          mix={mix()}
-          output={output()}
-          ovld={ovld()}
-          signalOn={enabled()}
-          enabled={enabled()}
-          digits={digits().join('')}
-          mode={mvMode()}
-          onInput={(v) => {
-            ensureCtx()
-            setInput(v)
-          }}
-          onMix={(v) => {
-            ensureCtx()
-            setMix(v)
-          }}
-          onOutput={(v) => {
-            ensureCtx()
-            setOutput(v)
-          }}
-          onDigit={(d) => {
-            ensureCtx()
-            handleDigit(d)
-          }}
-          onPatch={() => setModeAll(mvMode() === 'patch' ? 'prgm' : 'patch')}
-          onProg={() => setModeAll('prgm')}
-          onChan={() => setModeAll(mvMode() === 'chan' ? 'prgm' : 'chan')}
-          onStore={() => {
-            if (mvMode() === 'patch' && mvPatchSlot() >= 0) {
-              const map = mvPatchMap().slice()
-              map[mvPatchSlot()] = program()
-              setMvPatchMap(map)
-            }
-            setModeAll('prgm')
-          }}
-        />
-        <div class="hw-mv-under">
-          <div class="hw-mv-caption">
-            <span class="hw-web-title">PROGRAM</span>
-            <b class="hw-mv-caption-num">{String(program()).padStart(2, '0')}</b>
-            <span class="hw-mv-caption-name">{progInfo().name}</span>
-            <em>{progInfo().bank}</em>
-            <Show when={engineMode() === 'convol' && !midiverbIrAvailable(program())}>
-              <em class="hw-mv-fallback">ALGO FALLBACK</em>
-            </Show>
-          </div>
-          <div class="hw-mv-mode" role="group" aria-label="power and engine">
-            <button
-              type="button"
-              class={`hw-web-btn hw-web-toggle${enabled() ? ' is-on' : ''}`}
-              onClick={() => {
-                ensureCtx()
-                setEnabled((v) => !v)
-              }}
-              aria-pressed={enabled()}
-              title="Power"
-            >
-              POWER
-            </button>
-            <button
-              type="button"
-              class="hw-web-btn hw-web-toggle"
-              onClick={() => {
-                ensureCtx()
-                stepProgram(-1)
-              }}
-              title="Previous program"
-            >
-              DOWN
-            </button>
-            <button
-              type="button"
-              class="hw-web-btn hw-web-toggle"
-              onClick={() => {
-                ensureCtx()
-                stepProgram(1)
-              }}
-              title="Next program"
-            >
-              UP
-            </button>
-            <span class="hw-web-title">ENGINE</span>
-            <button
-              type="button"
-              class={`hw-web-btn hw-web-toggle${engineMode() === 'algo' ? ' is-on' : ''}`}
-              onClick={() => {
-                ensureCtx()
-                setEngineMode('algo')
-              }}
-              aria-pressed={engineMode() === 'algo'}
-              title="Clean-room algorithmic emulation"
-            >
-              ALGO
-            </button>
-            <button
-              type="button"
-              class={`hw-web-btn hw-web-toggle${engineMode() === 'convol' ? ' is-on' : ''}`}
-              onClick={() => {
-                ensureCtx()
-                setEngineMode('convol')
-              }}
-              aria-pressed={engineMode() === 'convol'}
-              title="Measured hardware impulse responses"
-            >
-              CONVOL
-            </button>
-          </div>
-        </div>
-      </div>
+    <article
+      class={`mv2-page${dragOver() ? ' is-over' : ''}`}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragOver(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragOver(false)
+        const file = e.dataTransfer?.files?.[0]
+        if (file) setFile(file)
+      }}
+    >
+      <header class="mv2-head">
+        <h1>alesis midiverb ii web</h1>
+        <p class="mv2-intro">
+          full alesis midiverb ii rack in your browser. load a file or feed audio through a microphone or virtual cable.
+        </p>
+      </header>
 
       <audio
         ref={(el) => {
@@ -461,29 +365,151 @@ export function MidiverbPage(props: { lang: Lang }) {
         loop={loop()}
       />
 
+      <section class="mv2-panel mv2-rack" aria-label="midiverb ii rack">
+        <div class="mv2-rack-gear">
+          <MidiverbGear
+            input={input()}
+            mix={mix()}
+            output={output()}
+            ovld={ovld()}
+            signalOn={enabled()}
+            enabled={enabled()}
+            digits={digits().join('')}
+            mode={mvMode()}
+            onInput={(v) => {
+              ensureCtx()
+              setInput(v)
+            }}
+            onMix={(v) => {
+              ensureCtx()
+              setMix(v)
+            }}
+            onOutput={(v) => {
+              ensureCtx()
+              setOutput(v)
+            }}
+            onDigit={(d) => {
+              ensureCtx()
+              handleDigit(d)
+            }}
+            onPatch={() => setModeAll(mvMode() === 'patch' ? 'prgm' : 'patch')}
+            onProg={() => setModeAll('prgm')}
+            onChan={() => setModeAll(mvMode() === 'chan' ? 'prgm' : 'chan')}
+            onStore={() => {
+              if (mvMode() === 'patch' && mvPatchSlot() >= 0) {
+                const map = mvPatchMap().slice()
+                map[mvPatchSlot()] = program()
+                setMvPatchMap(map)
+              }
+              setModeAll('prgm')
+            }}
+          />
+        </div>
+        <div class="mv2-rack-foot">
+          <div class="mv2-program">
+            <span class="mv2-label">program</span>
+            <b class="mv2-program-num">{String(program()).padStart(2, '0')}</b>
+            <span class="mv2-program-name">{progInfo().name}</span>
+            <em class="mv2-program-bank">{progInfo().bank}</em>
+            <Show when={engineMode() === 'convol' && !midiverbIrAvailable(program())}>
+              <em class="mv2-fallback">algo fallback</em>
+            </Show>
+          </div>
+          <div class="mv2-btn-group" role="group" aria-label="power and engine">
+            <button
+              type="button"
+              class={toggleBtn(enabled())}
+              onClick={() => {
+                ensureCtx()
+                setEnabled((v) => !v)
+              }}
+              aria-pressed={enabled()}
+            >
+              power
+            </button>
+            <button
+              type="button"
+              class="mv2-btn"
+              onClick={() => {
+                ensureCtx()
+                stepProgram(-1)
+              }}
+              title="Previous program"
+            >
+              down
+            </button>
+            <button
+              type="button"
+              class="mv2-btn"
+              onClick={() => {
+                ensureCtx()
+                stepProgram(1)
+              }}
+              title="Next program"
+            >
+              up
+            </button>
+            <button
+              type="button"
+              class={toggleBtn(engineMode() === 'algo')}
+              onClick={() => {
+                ensureCtx()
+                setEngineMode('algo')
+              }}
+              aria-pressed={engineMode() === 'algo'}
+              title="Clean-room algorithmic emulation"
+            >
+              algo
+            </button>
+            <button
+              type="button"
+              class={toggleBtn(engineMode() === 'convol')}
+              onClick={() => {
+                ensureCtx()
+                setEngineMode('convol')
+              }}
+              aria-pressed={engineMode() === 'convol'}
+              title="Measured hardware impulse responses"
+            >
+              convol
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section class="mv2-panel" aria-label="source and transport">
-        <div class="mv2-source-row">
-          <span class="hw-web-title">SOURCE</span>
+        <div class="mv2-row">
+          <span class="mv2-label">source</span>
           <button
             type="button"
-            class={`hw-web-btn hw-web-toggle${sourceKind() === 'file' ? ' is-on' : ''}`}
+            class={toggleBtn(sourceKind() === 'file')}
             onClick={() => {
               stopMic()
               setSourceKind('file')
             }}
             aria-pressed={sourceKind() === 'file'}
           >
-            FILE
+            file
           </button>
           <button
             type="button"
-            class={`hw-web-btn hw-web-toggle${sourceKind() === 'mic' ? ' is-on' : ''}`}
+            class={toggleBtn(sourceKind() === 'mic')}
             onClick={() => void startMic()}
             aria-pressed={sourceKind() === 'mic'}
           >
-            MICROPHONE
+            microphone
           </button>
-          <label class="mv2-file-btn">
+          <label
+            class="mv2-btn mv2-file-btn"
+            tabIndex={0}
+            role="button"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                e.currentTarget.querySelector('input')?.click()
+              }
+            }}
+          >
             load file
             <input
               type="file"
@@ -497,56 +523,57 @@ export function MidiverbPage(props: { lang: Lang }) {
             />
           </label>
           <Show when={audioInputs().length > 1 && sourceKind() === 'mic'}>
-            <select
-              class="mv2-select"
-              value={selectedInput()}
-              onChange={(e) => {
-                setSelectedInput(e.currentTarget.value)
+            <UiSelect
+              modelValue={selectedInput()}
+              options={inputOptions()}
+              ariaLabel="input device"
+              onChange={(value) => {
+                setSelectedInput(value)
                 if (micActive()) void startMic()
               }}
-              aria-label="input device"
-            >
-              <option value="">default input</option>
-              <For each={audioInputs()}>
-                {(device, i) => <option value={device.deviceId}>{device.label || `input ${i() + 1}`}</option>}
-              </For>
-            </select>
+            />
           </Show>
         </div>
 
         <div class="mv2-transport">
-          <button type="button" class="shop-btn" onClick={() => void togglePlay()} disabled={sourceKind() === 'mic'}>
+          <button
+            type="button"
+            class="mv2-btn mv2-btn-primary"
+            onClick={() => void togglePlay()}
+            disabled={sourceKind() === 'mic'}
+          >
             {playing() ? 'pause' : 'play'}
           </button>
           <button
             type="button"
-            class={`shop-btn${loop() ? ' is-active' : ''}`}
+            class={toggleBtn(loop())}
             onClick={() => setLoop((v) => !v)}
             aria-pressed={loop()}
           >
             loop
           </button>
           <span class="mv2-time">{fmtTime(curTime())}</span>
-          <input
-            type="range"
+          <Slider
             class="mv2-seek"
-            min="0"
+            min={0}
             max={duration() || 0}
-            step="0.1"
+            step={0.1}
             value={curTime()}
             disabled={sourceKind() === 'mic' || !duration()}
-            onInput={(e) => seek(Number(e.currentTarget.value))}
-            aria-label="seek"
+            onChange={seek}
+            ariaLabel="seek"
           />
           <span class="mv2-time">{fmtTime(duration())}</span>
         </div>
-        <p class="mv2-file-name">{fileName() || 'no file loaded. drop an audio file here or press load file.'}</p>
+        <p class="mv2-file-name">{fileName() || 'no file loaded'}</p>
+      </section>
 
-        <div class="mv2-source-row">
-          <span class="hw-web-title">OUTPUT</span>
+      <section class="mv2-panel" aria-label="output">
+        <div class="mv2-row">
+          <span class="mv2-label">output</span>
           <button
             type="button"
-            class={`hw-web-btn hw-web-toggle${monitor() ? ' is-on' : ''}`}
+            class={toggleBtn(monitor())}
             onClick={() => {
               const ac = ensureCtx()
               if (!ac || !monitorGain) return
@@ -557,34 +584,24 @@ export function MidiverbPage(props: { lang: Lang }) {
             aria-pressed={monitor()}
             title="Hear the dry input signal alongside the effect"
           >
-            MONITOR INPUT
+            monitor input
           </button>
           <Show when={canSetSink && audioOutputs().length > 0}>
-            <select
-              class="mv2-select"
-              value={selectedOutput()}
-              onChange={(e) => void applyOutputDevice(e.currentTarget.value)}
-              aria-label="output device"
-            >
-              <option value="">default output</option>
-              <For each={audioOutputs()}>
-                {(device, i) => <option value={device.deviceId}>{device.label || `output ${i() + 1}`}</option>}
-              </For>
-            </select>
+            <UiSelect
+              modelValue={selectedOutput()}
+              options={outputOptions()}
+              ariaLabel="output device"
+              onChange={(value) => void applyOutputDevice(value)}
+            />
           </Show>
-          <button type="button" class="shop-btn" onClick={() => void refreshDevices()}>
+          <button type="button" class="mv2-btn" onClick={() => void refreshDevices()}>
             refresh devices
           </button>
         </div>
-
+        <p class="mv2-hint">for computer audio pick a loopback or virtual cable input; monitor input plays the dry signal.</p>
         <Show when={error()}>
           <p class="mv2-error">{error()}</p>
         </Show>
-        <p class="mv2-hint">
-          Route computer audio here on Linux with PipeWire: pick the virtual cable or loopback
-          device as the microphone input. On Windows and macOS pick the virtual audio cable the
-          same way. Turn MONITOR INPUT on to hear the dry signal next to the effect.
-        </p>
       </section>
     </article>
   )

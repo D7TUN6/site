@@ -19,7 +19,7 @@ const DEFAULT_FEATURES: Record<string, boolean> = {
   projects: true,
 }
 
-export function getSiteConfig(db: DatabaseSync): Record<string, string> {
+function getSiteConfig(db: DatabaseSync): Record<string, string> {
   const rows = db.prepare('SELECT key, value FROM site_config').all() as Array<{ key: string; value: string }>
   const config: Record<string, string> = {}
   for (const row of rows) config[row.key] = row.value

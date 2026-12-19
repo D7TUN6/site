@@ -101,8 +101,11 @@ function DvdMark() {
 // The ghost is the normal module body with empty values: it is invisible but
 // keeps the block at its healthy height while the placeholder bounces inside.
 function OfflineGhost(props: { kind: OfflineKind; lang: Lang }) {
-  if (props.kind === 'system') return <SystemRows data={() => null} copy={systemCopy(props.lang)} />
-  return <ProductionSkeleton />
+  return (
+    <Show when={props.kind === 'system'} fallback={<ProductionSkeleton />}>
+      <SystemRows data={() => null} copy={systemCopy(props.lang)} />
+    </Show>
+  )
 }
 
 function ModuleOffline(props: { kind: OfflineKind; lang: Lang }) {
@@ -642,7 +645,7 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
           aria-valuemax={Math.max(isRadio() ? (player.state.radioTrack?.duration ?? 0) : player.state.duration, 1)}
           aria-valuenow={isRadio() ? (player.state.radioTrack?.elapsed ?? 0) : player.state.currentTime}
         >
-          <span class="home-now-progress-fill" style={{ width: `${progress()}%` }} />
+          <span class="home-now-progress-fill" style={`width:${progress()}%`} />
         </div>
       </Show>
     </section>

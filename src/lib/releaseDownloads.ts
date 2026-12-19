@@ -4,6 +4,9 @@ import type {
   AudioBitDepth,
   AudioChannels,
   AudioResampler,
+  AudioDither,
+  AudioLimiterPeak,
+  AudioNormalize,
   AudioBitrateMode,
 } from '@/types/content'
 
@@ -13,9 +16,15 @@ export type DownloadFormatArgs = {
   bitDepth: AudioBitDepth
   channels: AudioChannels
   resampler: AudioResampler
+  resamplePrecision?: number
+  intermediateRate?: number
+  limiterPeak?: AudioLimiterPeak
+  dither?: AudioDither
+  flacCompression?: number
   bitrateMode: AudioBitrateMode
   bitrate: number
-  normalize?: 'standard' | 'off'
+  normalize?: AudioNormalize
+  preserveMetadata?: boolean
 }
 
 export type DownloadProgressEvent =

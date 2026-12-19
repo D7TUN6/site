@@ -7,11 +7,10 @@ import type { DatabaseSync } from 'node:sqlite'
 import { likeCounts, listJingles, type RadioJingle } from './radio-stats.js'
 
 const runFile = promisify(execFile)
-const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg'
 
-export const PLAYLIST_DIR = path.join('public', 'media', 'radio', 'playlists')
+const PLAYLIST_DIR = path.join('public', 'media', 'radio', 'playlists')
 export const JINGLE_DIR = path.join('public', 'media', 'radio', 'jingles')
-export const NIGHT_DIR = path.join('public', 'media', 'radio', 'night')
+const NIGHT_DIR = path.join('public', 'media', 'radio', 'night')
 
 export type RadioBucket = 'heavy_rotation' | 'deep_cuts' | 'rejected'
 
@@ -46,9 +45,9 @@ export type RadioCatalog = {
   analysed: number
 }
 
-export type NightBed = { file: string; title: string; trackKey: string; duration: number }
+type NightBed = { file: string; title: string; trackKey: string; duration: number }
 
-export const NIGHT_BEDS: NightBed[] = [
+const NIGHT_BEDS: NightBed[] = [
   { file: 'night-bed-01.ogg', title: 'night transmission 01', trackKey: 'sys:night-01', duration: 120 },
   { file: 'night-bed-02.ogg', title: 'night transmission 02', trackKey: 'sys:night-02', duration: 120 },
 ]
@@ -102,7 +101,7 @@ function normalisePath(value: string): string {
   }
 }
 
-export function classifyTrack(a: AnalysisTrack, duration: number): { bucket: RadioBucket; night: boolean } {
+function classifyTrack(a: AnalysisTrack, duration: number): { bucket: RadioBucket; night: boolean } {
   const rejected =
     duration < 45 ||
     Boolean(a.abrupt_end) ||
@@ -225,7 +224,7 @@ export async function loadRadioCatalog(root: string): Promise<RadioCatalog> {
 }
 
 /** Attach live like counts so playlist weighting reflects listener feedback. */
-export async function loadWeightedCatalog(root: string, db: DatabaseSync | null): Promise<RadioCatalog> {
+async function loadWeightedCatalog(root: string, db: DatabaseSync | null): Promise<RadioCatalog> {
   const catalog = await loadRadioCatalog(root)
   if (!db) return catalog
   const counts = likeCounts(db)
@@ -306,7 +305,7 @@ async function writePlaylist(root: string, name: string, header: string, lines: 
   await rename(tmp, target)
 }
 
-export type BuildResult = {
+type BuildResult = {
   heavy: number
   deep: number
   night: number
@@ -579,4 +578,3 @@ export function findBedByTitle(title: string): NightBed | null {
   return NIGHT_BEDS.find((b) => b.title.toLowerCase() === key) || null
 }
 
-export { FFMPEG }

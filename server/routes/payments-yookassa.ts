@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { OrderHub } from '../lib/order-hub.js'
 import { enforceSameOrigin } from '../lib/request-origin.js'
 import { createEmbeddedPayment, fetchPayment, minorToYooKassaValue } from '../lib/yookassa.js'
+import type { YooKassaPayment } from '../lib/yookassa.js'
 import { getOptionalEnv } from '../lib/config.js'
 import { requireUser } from '../middleware/require-auth.js'
 
@@ -24,6 +25,15 @@ function verifyWebhookSignature(req: express.Request): boolean {
   return crypto.timingSafeEqual(actual, Buffer.from(expected))
 }
 
+type OrderRow = {
+  id: string
+  status: string | null
+  user_id: number
+  user_email: string
+  currency: string
+  items_total: number
+}
+
 export function createYooKassaRouter({ db, hub }: { db: DatabaseSync; hub: OrderHub }) {
   const router = express.Router()
 
@@ -34,7 +44,7 @@ export function createYooKassaRouter({ db, hub }: { db: DatabaseSync; hub: Order
 
     const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId.trim() : ''
     if (!orderId) return res.status(400).json({ error: 'Invalid order id' })
-    const order = db.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1').get(orderId) as any
+    const order = db.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1').get(orderId) as unknown as OrderRow | undefined
     if (!order) return res.status(404).json({ error: 'Not found' })
     if (order.user_id !== req.user!.id && !req.isAdmin) return res.status(403).json({ error: 'Forbidden' })
 
@@ -57,9 +67,9 @@ export function createYooKassaRouter({ db, hub }: { db: DatabaseSync; hub: Order
     const eventType = typeof req.body?.event === 'string' ? req.body.event : ''
     if (!paymentId || eventType !== 'payment.waiting_for_capture' && eventType !== 'payment.succeeded') return res.status(200).json({ ok: true })
 
-    const order = db.prepare('SELECT * FROM orders WHERE payment_id = ? LIMIT 1').get(paymentId) as any
+    const order = db.prepare('SELECT * FROM orders WHERE payment_id = ? LIMIT 1').get(paymentId) as unknown as OrderRow | undefined
     if (!order) return res.status(200).json({ ok: true })
-    const payment = await fetchPayment(paymentId).catch(() => null as any)
+    const payment = await fetchPayment(paymentId).catch(() => null as YooKassaPayment | null)
     if (!payment) return res.status(200).json({ ok: true })
 
     const minor = typeof payment?.amount?.value === 'string' ? toMinorUnits(payment.amount.value) : null

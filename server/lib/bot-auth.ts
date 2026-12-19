@@ -36,7 +36,7 @@ export function getJwks(): { keys: Array<Record<string, string>> } {
   return jwksCache
 }
 
-export function getThumbprint(): string {
+function getThumbprint(): string {
   if (!thumbprintCache) throw new Error('bot-auth not initialized')
   return thumbprintCache
 }

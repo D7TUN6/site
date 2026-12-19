@@ -1,7 +1,6 @@
 import type { BlogPostEntry } from '@/types/content'
 
 export const HEAP_BLOCKS = 45
-export const HEAP_COLS = 5
 
 function djb2(str: string): number {
   let hash = 5381
@@ -17,7 +16,7 @@ function utf8len(str: string): number {
   }
 }
 
-export function getByteSize(str: string): string {
+function getByteSize(str: string): string {
   const n = utf8len(str)
   return n < 1000 ? `${n}b` : `${(n / 1000).toFixed(1)}kb`
 }

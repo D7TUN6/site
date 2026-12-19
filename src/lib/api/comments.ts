@@ -9,7 +9,7 @@ export type BlogComment = {
   replies: BlogComment[]
 }
 
-export type CreateCommentPayload = {
+type CreateCommentPayload = {
   postSlug: string
   parentId?: number | null
   content: string

@@ -3,6 +3,15 @@ import { requireEnv } from './config.js'
 
 const API_BASE = 'https://api.yookassa.ru'
 
+export type YooKassaPayment = {
+  id?: string
+  status?: string
+  paid?: boolean
+  amount?: { value?: string; currency?: string }
+  confirmation?: { confirmation_token?: string }
+  description?: string
+}
+
 function authHeader() {
   const shopId = requireEnv('YOOKASSA_SHOP_ID')
   const secretKey = requireEnv('YOOKASSA_SECRET_KEY')
@@ -32,10 +41,10 @@ export async function createEmbeddedPayment({ amountMinor, currency = 'RUB', des
       metadata,
     }),
   })
-  const payload = await response.json().catch(() => null) as any
+  const payload = await response.json().catch(() => null) as YooKassaPayment | null
   if (!response.ok) throw new Error(String(payload?.description || 'Unable to create payment'))
   if (!payload?.confirmation?.confirmation_token) throw new Error('Missing confirmation_token from YooKassa')
-  return { paymentId: payload.id as string, status: payload.status as string, confirmationToken: payload.confirmation.confirmation_token as string }
+  return { paymentId: String(payload.id ?? ''), status: String(payload.status ?? ''), confirmationToken: payload.confirmation.confirmation_token }
 }
 
 export async function fetchPayment(paymentId: string) {
@@ -43,7 +52,7 @@ export async function fetchPayment(paymentId: string) {
     method: 'GET',
     headers: { Authorization: authHeader() },
   })
-  const payload = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(String((payload as any)?.description || 'Unable to fetch payment'))
-  return payload as any
+  const payload = await response.json().catch(() => null) as YooKassaPayment | null
+  if (!response.ok) throw new Error(String(payload?.description || 'Unable to fetch payment'))
+  return payload ?? {}
 }

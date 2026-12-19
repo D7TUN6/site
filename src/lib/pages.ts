@@ -1,7 +1,6 @@
 import type { Lang } from '@/types/content'
 
 import enMain from '../../content/mdx/en/base/main.mdx?raw'
-import enLinks from '../../content/mdx/en/base/links.mdx?raw'
 import enDonate from '../../content/mdx/en/base/donate.mdx?raw'
 import enNews from '../../content/mdx/en/base/news.mdx?raw'
 import enBlog from '../../content/mdx/en/base/blog.mdx?raw'
@@ -20,7 +19,6 @@ function cleanup(source: string): string {
 const pages: Record<Lang, Record<string, string>> = {
   en: {
     main: cleanup(enMain),
-    links: cleanup(enLinks),
     donate: cleanup(enDonate),
     news: cleanup(enNews),
     blog: cleanup(enBlog),

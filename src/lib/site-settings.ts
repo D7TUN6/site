@@ -1,7 +1,7 @@
 import { applyTier, getDeviceTier, TIER_KEY, type DeviceTier } from './perf/tier-detector'
 
-export const SITE_SETTINGS_KEY = 'd7tun6-site-settings'
-export const LEGACY_THEME_KEY = 'd7tun6.theme.v1'
+const SITE_SETTINGS_KEY = 'd7tun6-site-settings'
+const LEGACY_THEME_KEY = 'd7tun6.theme.v1'
 
 export type SiteTheme = 'dark' | 'light'
 export type SiteSettings = {

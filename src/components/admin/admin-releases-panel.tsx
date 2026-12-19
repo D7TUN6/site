@@ -6,7 +6,12 @@ import { apiFetchJson } from '@/lib/api/http'
 import { UiSelect, type UiSelectOption } from '@/components/ui-select'
 import { TagInput } from '@/components/tag-input'
 import { searchGenres, searchSubgenres } from '@/data/genre-taxonomy'
-import { reloadManifest, reloadManifestAfterRebuild, getAllReleases } from '@/lib/releaseManifest'
+import {
+  collectionFromAdminBasePath,
+  getCollectionManifest,
+  reloadCollectionManifest,
+  reloadCollectionManifestAfterRebuild,
+} from '@/lib/releaseManifest'
 
 import { localized } from '@/lib/localize'
 import { toErrorMessage } from '@/lib/async-state'
@@ -96,6 +101,8 @@ export function AdminReleasesPanel(props: {
   basePath?: string
 }) {
   const basePath = () => props.basePath || '/api/admin/releases'
+  const collection = () => collectionFromAdminBasePath(basePath())
+  const manifest = () => getCollectionManifest(collection())
   const [newOpen, setNewOpen] = createSignal(false)
   const [newName, setNewName] = createSignal('')
   const [newType, setNewType] = createSignal('album')
@@ -280,6 +287,7 @@ export function AdminReleasesPanel(props: {
     order: number,
     flags?: { previewable: boolean; isMain: boolean },
   ): Promise<void> {
+    const endpoint = `${basePath()}/${encodeURIComponent(slug)}/tracks`
     return new Promise((resolve, reject) => {
       const fd = new FormData()
       // order before file so busboy sees order field first (fixes 000_ prefix bulk bug)
@@ -290,7 +298,7 @@ export function AdminReleasesPanel(props: {
         fd.append('isMain', String(flags.isMain))
       }
       const xhr = new XMLHttpRequest()
-      xhr.open('POST', `${basePath()}/${encodeURIComponent(slug)}/tracks`, true)
+      xhr.open('POST', endpoint, true)
       xhr.withCredentials = true
       xhr.setRequestHeader('X-Requested-With', 'fetch')
 
@@ -473,8 +481,8 @@ export function AdminReleasesPanel(props: {
         for (let attempts = 0; attempts < 30; attempts++) {
           await new Promise((r) => setTimeout(r, 2000))
           try {
-            await reloadManifest()
-            if (getAllReleases().some((r) => r.slug === slug)) break
+            await reloadCollectionManifest(collection())
+            if (manifest().getAll().some((r) => r.slug === slug)) break
           } catch {
             console.warn('Failed waiting for release manifest to appear')
           }
@@ -581,8 +589,8 @@ export function AdminReleasesPanel(props: {
         for (let attempts = 0; attempts < 30; attempts++) {
           await new Promise((r) => setTimeout(r, 2000))
           try {
-            await reloadManifest()
-            if (getAllReleases().some((r) => r.slug === slug)) break
+            await reloadCollectionManifest(collection())
+            if (manifest().getAll().some((r) => r.slug === slug)) break
           } catch {
             console.warn('Failed waiting for release manifest to update')
           }
@@ -1043,7 +1051,7 @@ export function AdminReleasesPanel(props: {
                         if (!res.ok) throw new Error('Update failed')
                         // Refresh the public manifest in the background once the
                         // debounced rebuild has had time to run.
-                        void reloadManifestAfterRebuild()
+                        void reloadCollectionManifestAfterRebuild(collection())
                       } catch (err) {
                         props.setReleaseEdit({ ...props.releaseEdit(), hidden: !next })
                         setNotice(toErrorMessage(err, 'Update failed'))
@@ -1356,7 +1364,7 @@ export function AdminReleasesPanel(props: {
                         // reload shows the new order immediately.
                         await props.loadAdminData()
                         // Refresh the public manifest once the debounced rebuild runs.
-                        void reloadManifestAfterRebuild()
+                        void reloadCollectionManifestAfterRebuild(collection())
                       } catch (err) {
                         setNotice(toErrorMessage(err, 'Save failed'))
                       } finally {

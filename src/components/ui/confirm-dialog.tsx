@@ -1,7 +1,7 @@
 import { Show, type JSX } from 'solid-js'
 import { Portal } from 'solid-js/web'
 
-export type ConfirmDialogProps = {
+type ConfirmDialogProps = {
   open: boolean
   title?: string
   message: JSX.Element

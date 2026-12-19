@@ -1,4 +1,4 @@
-import { readdir, stat, readFile, writeFile, unlink, mkdir, rm, rename } from 'node:fs/promises'
+import { readdir, stat, readFile, writeFile, unlink, mkdir, rm } from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import path from 'node:path'
 import express from 'express'

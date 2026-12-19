@@ -1,6 +1,6 @@
 import { sanitizeHtml } from './sanitize'
 
-export type MarkdownRenderOptions = {
+type MarkdownRenderOptions = {
   openLinksInNewTab?: boolean
   /** Shift every heading down or up, e.g. -1 for release notes nested under an H1. */
   headingShift?: number

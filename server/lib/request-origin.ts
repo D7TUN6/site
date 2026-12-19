@@ -1,4 +1,3 @@
-import crypto from 'node:crypto'
 import type { Request, Response, NextFunction } from 'express'
 import { getOptionalEnv, isProduction } from './config.js'
 
@@ -84,9 +83,3 @@ export function enforceSameOrigin(req: Request, res: Response, next: NextFunctio
   return res.status(403).json({ error: 'Cross-site requests are not allowed' })
 }
 
-export function safeEqual(a: string, b: string) {
-  const A = Buffer.from(String(a))
-  const B = Buffer.from(String(b))
-  if (A.length !== B.length) return false
-  return crypto.timingSafeEqual(A, B)
-}

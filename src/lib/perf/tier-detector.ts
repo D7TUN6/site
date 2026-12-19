@@ -21,7 +21,7 @@ interface NavigatorWithMemory extends Navigator {
   deviceMemory?: number
 }
 
-export function readCachedTier(): DeviceTier | null {
+function readCachedTier(): DeviceTier | null {
   if (typeof window === 'undefined') return null
   try {
     const raw = window.localStorage.getItem(TIER_KEY)
@@ -46,13 +46,13 @@ export function getDeviceTier(): DeviceTier {
   return match ? (Number(match[1]) as DeviceTier) : detectDeviceTier()
 }
 
-export interface MicroBenchmarkResult {
+interface MicroBenchmarkResult {
   cpuMs: number
   gpuMs: number
 }
 
 /** CPU math probe + 2D rasterization probe, both sub-millisecond on desktop. */
-export function runMicroBenchmark(): MicroBenchmarkResult {
+function runMicroBenchmark(): MicroBenchmarkResult {
   const cpuStart = performance.now()
   let acc = 0
   for (let i = 0; i < 15000; i++) {

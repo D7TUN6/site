@@ -1,6 +1,7 @@
 import { For, Show, createMemo } from 'solid-js'
 import type Hls from 'hls.js'
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings } from 'lucide-solid'
+import { Slider } from '@/components/ui/slider'
 import {
   isFullscreen,
   requestFullscreen,
@@ -191,15 +192,15 @@ export function VideoControls(props: {
     } catch {}
   }
 
-  function onVolumeChange(e: Event) {
+  function onVolumeChange(v: number) {
     if (!props.videoRef) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    props.videoRef.volume = v
-    props.setVolume(v)
+    const volume = clamp01(v)
+    props.videoRef.volume = volume
+    props.setVolume(volume)
     try {
-      localStorage.setItem('video-volume', String(v))
+      localStorage.setItem('video-volume', String(volume))
     } catch {}
-    if (v > 0 && props.videoRef.muted) {
+    if (volume > 0 && props.videoRef.muted) {
       props.videoRef.muted = false
       props.setMuted(false)
       try {
@@ -254,20 +255,20 @@ export function VideoControls(props: {
         onTouchCancel={onTouchSeekEnd}
         onKeyDown={onSeekKeyDown}
       >
-        <div class="custom-video-buffer" style={{ '--progress': `${bufferedPct()}%` }} />
+        <div class="custom-video-buffer" style={`--progress:${bufferedPct()}%`} />
         <For each={props.chapters ?? []}>
           {(chapter) =>
             chapter.time > 0 && props.duration() > 0 ? (
               <div
                 class="custom-video-chaptertick"
-                style={{ left: `${(chapter.time / props.duration()) * 100}%` }}
+                style={`left:${(chapter.time / props.duration()) * 100}%`}
                 title={chapter.title}
               />
             ) : null
           }
         </For>
-        <div class="custom-video-fill" style={{ '--progress': `${progress()}%` }} />
-        <div class="custom-video-knob" style={{ '--progress': `${progress()}%` }} />
+        <div class="custom-video-fill" style={`--progress:${progress()}%`} />
+        <div class="custom-video-knob" style={`--progress:${progress()}%`} />
       </div>
       <div class="custom-video-controls-row">
         <button
@@ -345,15 +346,14 @@ export function VideoControls(props: {
             <VolumeX size={16} aria-hidden="true" />
           </button>
         </Show>
-        <input
-          type="range"
+        <Slider
           class="custom-video-volume"
-          min="0"
-          max="1"
-          step="0.05"
+          min={0}
+          max={1}
+          step={0.05}
           value={props.muted() ? 0 : props.volume()}
-          aria-label="Volume"
-          onInput={onVolumeChange}
+          ariaLabel="Volume"
+          onChange={onVolumeChange}
         />
         <button
           type="button"

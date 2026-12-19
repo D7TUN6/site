@@ -1,6 +1,7 @@
 import type { AudioEngineState } from './types.js'
 import { WorkletPlugin } from './worklet-plugin.js'
 import { registerPlugin } from './plugin-registry.js'
+import type { AudioPlugin } from './plugin-registry.js'
 
 export class DimensionCProcessor extends WorkletPlugin {
   constructor(ctx: AudioContext) {
@@ -24,5 +25,5 @@ export class DimensionCProcessor extends WorkletPlugin {
 
 registerPlugin(
   'dimension-c',
-  DimensionCProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin,
+  DimensionCProcessor as unknown as new (ctx: AudioContext) => AudioPlugin,
 )

@@ -1,10 +1,10 @@
 import { fetchViaProxy } from './github-fetch.js'
 
-export const GITHUB_USERNAME = 'D7TUN6'
+const GITHUB_USERNAME = 'D7TUN6'
 const GITHUB_API = 'https://api.github.com'
 const CACHE_TTL_MS = 10 * 60 * 1000
 
-export type GithubCommit = {
+type GithubCommit = {
   repo: string
   sha: string
   message: string
@@ -12,7 +12,7 @@ export type GithubCommit = {
   url: string
 }
 
-export type GithubStats = {
+type GithubStats = {
   stars: number
   publicRepos: number
   followers: number
@@ -21,7 +21,7 @@ export type GithubStats = {
   fetchedAt: string
 }
 
-export type GithubStatsResult = {
+type GithubStatsResult = {
   ok: boolean
   stale?: boolean
   error?: string
@@ -174,6 +174,3 @@ export function getGithubStats(): Promise<GithubStatsResult> {
   return pending
 }
 
-export function resetGithubStatsCacheForTests(): void {
-  cacheEntry = null
-}

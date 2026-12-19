@@ -2,6 +2,7 @@ import type { AudioEngineState } from './types.js'
 import { EQ_BAND_COUNT } from './types.js'
 import { createSafeParams } from './param-helpers.js'
 import { registerPlugin } from './plugin-registry.js'
+import type { AudioPlugin } from './plugin-registry.js'
 
 export class EqProcessor {
   private ctx: AudioContext
@@ -85,4 +86,4 @@ export class EqProcessor {
   }
 }
 
-registerPlugin('eq', EqProcessor as unknown as new (ctx: AudioContext) => import('./plugin-registry.js').AudioPlugin)
+registerPlugin('eq', EqProcessor as unknown as new (ctx: AudioContext) => AudioPlugin)

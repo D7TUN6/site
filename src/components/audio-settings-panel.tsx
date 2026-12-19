@@ -4,6 +4,7 @@ import { DimensionCPedal } from './dimension-c-pedal'
 import { BiscuitGear } from './biscuit-gear'
 import { MidiverbGear } from './midiverb-gear'
 import { SpaceEchoGear } from './space-echo-gear'
+import { Slider } from './ui/slider'
 import { getLocaleDictionarySync, t as tt } from '@/lib/i18n'
 import {
   getAudioEngine,
@@ -115,21 +116,20 @@ function WebSlider(props: {
   onChange: (value: number) => void
 }) {
   return (
-    <label class="hw-web-slider">
+    <div class="hw-web-slider">
       <span class="hw-web-slider-head">
         <span>{props.label}</span>
         <b>{props.display ?? percent(props.value)}</b>
       </span>
-      <input
-        type="range"
-        min="0"
-        max="1"
-        step="0.01"
+      <Slider
+        min={0}
+        max={1}
+        step={0.01}
         value={props.value}
-        aria-label={props.label}
-        onInput={(e) => props.onChange(Number(e.currentTarget.value))}
+        ariaLabel={props.label}
+        onChange={props.onChange}
       />
-    </label>
+    </div>
   )
 }
 
@@ -952,15 +952,15 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
           <div class="audio-settings-eq-frame">
             <div class="audio-settings-eq-preamp-col">
               <span class="audio-settings-eq-preamp-label">{translateAudio('preamp', 'Preamp')}</span>
-              <input
-                type="range"
+              <Slider
+                vertical
                 class="audio-settings-eq-slider"
-                min="-24"
-                max="24"
-                step="0.5"
+                min={-24}
+                max={24}
+                step={0.5}
                 value={eqPreampDb()}
-                onInput={(e) => engine.setEqPreampDb(Number(e.currentTarget.value))}
-                aria-label={translateAudio('preamp', 'Preamp')}
+                onChange={(v) => engine.setEqPreampDb(v)}
+                ariaLabel={translateAudio('preamp', 'Preamp')}
               />
               <span class="audio-settings-eq-value">{formatGainLabel(eqPreampDb())}</span>
             </div>
@@ -969,15 +969,15 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
               {(band, idx) => (
                 <div class="audio-settings-eq-band">
                   <span class="audio-settings-eq-value">{formatGainLabel(band.gain)}</span>
-                  <input
-                    type="range"
+                  <Slider
+                    vertical
                     class="audio-settings-eq-slider"
-                    min="-24"
-                    max="24"
-                    step="0.5"
+                    min={-24}
+                    max={24}
+                    step={0.5}
                     value={band.gain}
-                    onInput={(e) => handleEqSlider(idx(), Number(e.currentTarget.value))}
-                    aria-label={`${formatFreq(band.frequency)}Hz`}
+                    onChange={(v) => handleEqSlider(idx(), v)}
+                    ariaLabel={`${formatFreq(band.frequency)}Hz`}
                   />
                   <span class="audio-settings-eq-freq">{formatFreq(band.frequency)}</span>
                 </div>
@@ -1447,71 +1447,66 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
                 <div class="audio-settings-cassette-sliders">
                   <div class="audio-settings-effect-slider-wrap">
                     <span class="audio-settings-effect-slider-label">{translateAudio('saturation', 'Saturation')}</span>
-                    <input
-                      type="range"
+                    <Slider
                       class="audio-settings-effect-slider"
-                      min="0"
-                      max="1"
-                      step="0.05"
+                      min={0}
+                      max={1}
+                      step={0.05}
                       value={engineState().tapeSaturation}
-                      onInput={(e) => engine.setTapeSaturation(Number(e.currentTarget.value))}
-                      aria-label={translateAudio('saturation', 'Tape saturation')}
+                      onChange={(v) => engine.setTapeSaturation(v)}
+                      ariaLabel={translateAudio('saturation', 'Tape saturation')}
                     />
                   </div>
 
                   <div class="audio-settings-effect-slider-wrap">
                     <span class="audio-settings-effect-slider-label">{translateAudio('bias', 'Bias')}</span>
-                    <input
-                      type="range"
+                    <Slider
                       class="audio-settings-effect-slider"
-                      min="0"
-                      max="1"
-                      step="0.05"
+                      min={0}
+                      max={1}
+                      step={0.05}
                       value={engineState().tapeBias}
-                      onInput={(e) => engine.setTapeBias(Number(e.currentTarget.value))}
-                      aria-label={translateAudio('bias', 'Tape bias')}
+                      onChange={(v) => engine.setTapeBias(v)}
+                      ariaLabel={translateAudio('bias', 'Tape bias')}
                     />
                   </div>
 
                   <div class="audio-settings-effect-slider-wrap">
                     <span class="audio-settings-effect-slider-label">{translateAudio('noise', 'Noise')}</span>
-                    <input
-                      type="range"
+                    <Slider
                       class="audio-settings-effect-slider"
-                      min="0"
-                      max="1"
-                      step="0.05"
+                      min={0}
+                      max={1}
+                      step={0.05}
                       value={engineState().tapeNoise}
-                      onInput={(e) => engine.setTapeNoise(Number(e.currentTarget.value))}
-                      aria-label={translateAudio('noise', 'Tape noise')}
+                      onChange={(v) => engine.setTapeNoise(v)}
+                      ariaLabel={translateAudio('noise', 'Tape noise')}
                     />
                   </div>
 
                   <div class="audio-settings-effect-slider-wrap">
                     <span class="audio-settings-effect-slider-label">{translateAudio('wow', 'Wow')}</span>
-                    <input
-                      type="range"
+                    <Slider
                       class="audio-settings-effect-slider"
-                      min="0"
-                      max="1"
-                      step="0.05"
+                      min={0}
+                      max={1}
+                      step={0.05}
                       value={engineState().tapeWow}
-                      onInput={(e) => engine.setTapeWow(Number(e.currentTarget.value))}
-                      aria-label={translateAudio('wow', 'Tape wow (low-frequency pitch variation)')}
+                      onChange={(v) => engine.setTapeWow(v)}
+                      ariaLabel={translateAudio('wow', 'Tape wow (low-frequency pitch variation)')}
                     />
                   </div>
 
                   <div class="audio-settings-effect-slider-wrap">
                     <span class="audio-settings-effect-slider-label">{translateAudio('flutter', 'Flutter')}</span>
-                    <input
-                      type="range"
+                    <Slider
                       class="audio-settings-effect-slider"
-                      min="0"
-                      max="1"
-                      step="0.05"
+                      min={0}
+                      max={1}
+                      step={0.05}
                       value={engineState().tapeFlutter}
-                      onInput={(e) => engine.setTapeFlutter(Number(e.currentTarget.value))}
-                      aria-label="Tape flutter (high-frequency pitch variation)"
+                      onChange={(v) => engine.setTapeFlutter(v)}
+                      ariaLabel="Tape flutter (high-frequency pitch variation)"
                     />
                   </div>
                 </div>
@@ -1541,15 +1536,14 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
                     <div class="audio-settings-deck-extras">
                       <div class="audio-settings-effect-slider-wrap">
                         <span class="audio-settings-effect-slider-label">{translateAudio('wear', 'Wear')}</span>
-                        <input
-                          type="range"
+                        <Slider
                           class="audio-settings-effect-slider"
-                          min="0"
-                          max="1"
-                          step="0.05"
+                          min={0}
+                          max={1}
+                          step={0.05}
                           value={engineState().tanashinWear}
-                          onInput={(e) => engine.setTanashinWear(Number(e.currentTarget.value))}
-                          aria-label={translateAudio('wear', 'Tanashin wear')}
+                          onChange={(v) => engine.setTanashinWear(v)}
+                          ariaLabel={translateAudio('wear', 'Tanashin wear')}
                         />
                       </div>
                       <button type="button" class="audio-settings-deck-chew" onClick={() => engine.triggerTapeChew()}>

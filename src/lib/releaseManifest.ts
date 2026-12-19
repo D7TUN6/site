@@ -54,11 +54,11 @@ function createManifestLoader(bundled: ReleaseManifest, apiPath: string) {
 }
 
 const digitalLoader = createManifestLoader(manifest as ReleaseManifest, '/api/releases/manifest')
-export const analogueManifest = createManifestLoader(
+const analogueManifest = createManifestLoader(
   analogueManifestJson as ReleaseManifest,
   '/api/analogue/releases/manifest',
 )
-export const exethylManifest = createManifestLoader(
+const exethylManifest = createManifestLoader(
   exethylManifestJson as ReleaseManifest,
   '/api/exethyl/releases/manifest',
 )
@@ -69,6 +69,20 @@ export function getCollectionManifest(collection: MusicCollection) {
   return digitalLoader
 }
 
+export function collectionFromAdminBasePath(basePath: string): MusicCollection {
+  if (basePath.includes('/analogue/')) return 'analogue'
+  if (basePath.includes('/exethyl/')) return 'exethyl'
+  return 'music'
+}
+
+export async function reloadCollectionManifest(collection: MusicCollection): Promise<void> {
+  return getCollectionManifest(collection).reload()
+}
+
+export async function reloadCollectionManifestAfterRebuild(collection: MusicCollection, timeoutMs = 20_000): Promise<void> {
+  return getCollectionManifest(collection).reloadAfterRebuild(timeoutMs)
+}
+
 export function getAllReleases(): ReleaseEntry[] {
   return digitalLoader.getAll()
 }
@@ -77,14 +91,3 @@ export function getReleaseBySlug(slug: string): ReleaseEntry | null {
   return digitalLoader.getBySlug(slug)
 }
 
-export function getManifestGeneratedAt(): string {
-  return digitalLoader.getGeneratedAt()
-}
-
-export async function reloadManifest(): Promise<void> {
-  return digitalLoader.reload()
-}
-
-export async function reloadManifestAfterRebuild(timeoutMs = 20_000): Promise<void> {
-  return digitalLoader.reloadAfterRebuild(timeoutMs)
-}

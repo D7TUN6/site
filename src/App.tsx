@@ -38,8 +38,8 @@ const NotFoundPage = lazy(() => import('./components/pages/not-found').then((m) 
 // LCP/CLS-critical page): its module must be in memory for hydration to claim
 // the SSR markup on /. Music/news keep eager imports too (their modules are
 // shared with lazy siblings and hydration of shared-chunk SSR markup silently
-// drops the main content). Projects/special/links are dedicated chunks that
-// hydrate cleanly, so they stay lazy with per-route modulepreload.
+// drops the main content). Dedicated chunks hydrate cleanly, so they stay
+// lazy with per-route modulepreload.
 const ProjectsIndex = lazy(() => import('./components/projects-index').then((m) => ({ default: m.ProjectsIndex })))
 import { HomePage } from './components/pages/home'
 import { MusicPage } from './components/pages/music'
@@ -71,7 +71,7 @@ function App() {
       route() === 'donate'
     ) {
       return renderSimpleMarkdown(
-        getPageMarkdown(lang(), route() as 'main' | 'links' | 'legal' | 'contact' | 'git' | 'donate'),
+        getPageMarkdown(lang(), route() as 'main' | 'legal' | 'contact' | 'git' | 'donate'),
       )
     }
     return ''

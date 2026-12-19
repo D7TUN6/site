@@ -12,7 +12,8 @@ export function createsupportrouter({ db }: { db: DatabaseSync }) {
     try {
       const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim() : ''
       const message = typeof req.body?.message === 'string' ? req.body.message.trim() : ''
-      const category = typeof req.body?.category === 'string' && CATEGORIES.includes(req.body.category as any) ? req.body.category.trim() : 'other'
+      const requestedCategory = typeof req.body?.category === 'string' ? req.body.category.trim() : ''
+      const category = CATEGORIES.find((c) => c === requestedCategory) ?? 'other'
       if (!subject || !message) return res.status(400).json({ error: 'subject and message are required' })
       if (subject.length > 200) return res.status(400).json({ error: 'subject too long (max 200)' })
       if (message.length > 5000) return res.status(400).json({ error: 'message too long (max 5000)' })

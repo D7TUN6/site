@@ -1,8 +1,6 @@
 import express from 'express'
 import { getJwks, buildDirectorySignature, isBotAuthReady } from '../lib/bot-auth.js'
 import crypto from 'node:crypto'
-import fs from 'node:fs'
-import path from 'node:path'
 
 
 function originBase() {
@@ -412,7 +410,6 @@ export function createWellKnownRouter() {
   // ── x402 Payment Protocol Discovery ──
   // https://x402.org
   router.get('/x402', (_req, res) => {
-    const base = originBase()
     const walletAddress = process.env.WALLET_ADDRESS || null
     const config = {
       protocol: 'x402',

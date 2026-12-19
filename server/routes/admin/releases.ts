@@ -16,8 +16,6 @@ const AUDIO_EXTS = new Set(['.wav', '.mp3', '.flac', '.ogg', '.m4a', '.aac', '.a
 
 const RELEASE_TYPES = ['lp', 'ep', 'single', 'remaster', 'unrelease', 'demo', 'album']
 
-const MUSIC_ROOT = path.join(ROOT, 'public', 'media', 'music')
-const MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'release-manifest.json')
 const COVER_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.tiff', '.bmp'])
 const TRACK_FILE_RE = /\.(wav|mp3|flac|ogg|m4a|aac|aiff|opus)$/i
 const TMP_DIR = path.join(ROOT, 'tmp')
@@ -210,7 +208,6 @@ export function createAdminReleasesRouter({
   generateEnv?: Record<string, string>
 }) {
   const MUSIC_ROOT = root
-  const MANIFEST_PATH = manifestPath
   const spawnRebuildFor = () => spawnRebuild(generateEnv)
   const mdxOpts = { manifestPath, mediaRelDir }
   const router = express.Router()

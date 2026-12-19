@@ -19,6 +19,7 @@ import { usePlayer } from '@/features/player/usePlayer'
 import { cssUrl } from '@/lib/media'
 import { AudioSettingsPanel } from '@/components/audio-settings-panel'
 import { PlayheadShip } from '@/components/player/playhead-ship'
+import { Slider } from '@/components/ui/slider'
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value))
@@ -260,13 +261,8 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                           }
                         >
                           <div
-                            class="progressive-cover"
-                            style={{
-                              'background-image': cssUrl(item.coverUrl),
-                              width: '29px',
-                              height: '29px',
-                              'flex-shrink': '0',
-                            }}
+                            class="progressive-cover now-playing-nextup-cover"
+                            style={`background-image:${cssUrl(item.coverUrl)}`}
                           >
                             <img
                               src={item.coverUrl}
@@ -300,13 +296,8 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                     <li>
                       <button type="button" onClick={() => player.playTrack(item.index)}>
                         <div
-                          class="progressive-cover"
-                          style={{
-                            'background-image': cssUrl(player.state.queue!.coverUrl),
-                            width: '29px',
-                            height: '29px',
-                            'flex-shrink': '0',
-                          }}
+                          class="progressive-cover now-playing-nextup-cover"
+                          style={`background-image:${cssUrl(player.state.queue!.coverUrl)}`}
                         >
                           <img
                             src={player.state.queue!.coverUrl}
@@ -423,14 +414,14 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                     onKeyDown={isRadio() ? undefined : onSeekKeyDown}
                   >
                     <Show when={!isRadio()}>
-                      <span class="now-playing-progress-buffer" style={{ width: `${buffered()}%` }} />
+                      <span class="now-playing-progress-buffer" style={`width:${buffered()}%`} />
                     </Show>
                     <span
                       class="now-playing-progress-fill"
-                      style={{ width: isRadio() ? `${radioProgressPct()}%` : `${displayProgress()}%` }}
+                      style={`width:${isRadio() ? radioProgressPct() : displayProgress()}%`}
                     />
                     <Show when={!isRadio()}>
-                      <span class="now-playing-progress-knob" style={{ left: `${displayProgress()}%` }} />
+                      <span class="now-playing-progress-knob" style={`left:${displayProgress()}%`} />
                     </Show>
                   </div>
                   <div class="now-playing-time">{radioDurationReadout()}</div>
@@ -587,7 +578,8 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
           <div class="now-playing-info">
             <div
               class="progressive-cover now-playing-cover"
-              style={{ 'background-image': cssUrl(coverUrl()), cursor: coverUrl() ? 'var(--cursor-link-select)' : undefined }}
+              classList={{ 'has-cover': !!coverUrl() }}
+              style={`background-image:${cssUrl(coverUrl())}`}
               data-no-fullscreen
               onClick={(e) => {
                 e.stopPropagation()
@@ -630,9 +622,9 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                   onPointerCancel={onSeekPointerUp}
                   onKeyDown={onSeekKeyDown}
                 >
-                  <span class="now-playing-progress-buffer" style={{ width: `${buffered()}%` }} />
-                  <span class="now-playing-progress-fill" style={{ width: `${displayProgress()}%` }} />
-                  <span class="now-playing-progress-knob" style={{ left: `${displayProgress()}%` }} />
+                  <span class="now-playing-progress-buffer" style={`width:${buffered()}%`} />
+                  <span class="now-playing-progress-fill" style={`width:${displayProgress()}%`} />
+                  <span class="now-playing-progress-knob" style={`left:${displayProgress()}%`} />
                   <PlayheadShip progress={displayProgress} active={() => player.state.playing} collection={() => player.state.queue?.collection} />
                 </div>
               }
@@ -645,7 +637,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                 aria-valuenow={radioElapsed()}
                 aria-label="Radio position"
               >
-                <span class="now-playing-progress-fill" style={{ width: `${radioProgressPct()}%` }} />
+                <span class="now-playing-progress-fill" style={`width:${radioProgressPct()}%`} />
                 <PlayheadShip
                     progress={radioProgressPct}
                     active={() => player.state.playing}
@@ -691,15 +683,15 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                 </Show>
               </button>
               <div class="now-playing-volume-popup">
-                <input
+                <Slider
+                  vertical
                   class="now-playing-volume-slider"
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
+                  min={0}
+                  max={1}
+                  step={0.01}
                   value={player.state.muted ? 0 : player.state.volume}
-                  aria-label="Volume"
-                  onInput={(e) => player.setVolume(Number(e.currentTarget.value))}
+                  ariaLabel="Volume"
+                  onChange={(v) => player.setVolume(v)}
                 />
               </div>
             </div>

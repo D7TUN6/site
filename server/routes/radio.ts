@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import express from 'express'
@@ -72,15 +73,6 @@ type RadioState = {
   analysed: number
 }
 
-export type TimelineEntry = {
-  title: string
-  album: string
-  artist: string
-  coverUrl: string
-  duration: number
-  startOffset: number
-}
-
 let schedule: RadioScheduleSlot[] = []
 let catalog: RadioCatalog = { tracks: [], rejected: [], heavy: [], deep: [], night: [], generatedAt: null, analysed: 0 }
 let trackByKey = new Map<string, RadioTrack>()
@@ -144,7 +136,7 @@ function rebuildIndexes() {
   trackByKey = new Map(catalog.tracks.map((t) => [t.trackKey, t]))
 }
 
-export function isIdentLikeTitle(rawTitle: string): boolean {
+function isIdentLikeTitle(rawTitle: string): boolean {
   const needle = rawTitle.trim().toLowerCase().replace(/\s+/g, ' ')
   if (!needle) return false
   return (
@@ -453,7 +445,7 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
       res.setHeader('X-Accel-Buffering', 'no')
       res.flushHeaders()
 
-      const body = Readable.fromWeb(upstream.body as unknown as import('node:stream/web').ReadableStream)
+      const body = Readable.fromWeb(upstream.body as unknown as WebReadableStream)
       body.on('error', () => {
         controller.abort()
         res.destroy()
@@ -550,11 +542,3 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
   return router
 }
 
-// Compatibility exports kept for the server bootstrap and old admin links.
-export async function loadTimeline(): Promise<void> {}
-export async function isStreamStale(_manifestPath: string): Promise<boolean> { return false }
-export async function isSafeToRegenerate(): Promise<boolean> { return true }
-export async function regenerateRadioStream(_manifestPath: string): Promise<void> {
-  await buildRadioPlaylists(ROOT, null)
-}
-export function startPeriodicRegeneration(_manifestPath: string): void {}

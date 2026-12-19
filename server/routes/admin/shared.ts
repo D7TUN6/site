@@ -1,5 +1,4 @@
 import crypto from 'node:crypto'
-import { createWriteStream } from 'node:fs'
 import { mkdir, readdir, rm, writeFile, readFile, access } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -10,7 +9,7 @@ export const SHOP_IMG_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif'])
 export const SHOP_CONVERT_EXTS = new Set(['.jpg', '.jpeg', '.png'])
 export const SHOP_ROOT = path.join(ROOT, 'public', 'media', 'shop')
 
-export const loginRateLimitMap = new Map<string, { count: number; resetAt: number }>()
+const loginRateLimitMap = new Map<string, { count: number; resetAt: number }>()
 const RATE_LIMIT_WINDOW = 60_000
 const RATE_LIMIT_MAX = 5
 
@@ -39,7 +38,6 @@ export function slugify(value: string) {
   while (end > start && dashed[end - 1] === '-') end--
   return dashed.slice(start, end)
 }
-export const shopSlugify = slugify
 
 export function normalizeEmail(raw: unknown) { return typeof raw === 'string' ? raw.trim().toLowerCase() : '' }
 export function safeEqual(a: string, b: string) {

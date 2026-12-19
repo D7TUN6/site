@@ -1,4 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises'
+import type { Dirent } from 'node:fs'
 import path from 'node:path'
 import express from 'express'
 import type { DatabaseSync } from 'node:sqlite'
@@ -56,7 +57,7 @@ function parseFrontmatter(raw: string): Record<string, unknown> {
 }
 
 async function loadVideoEntries(): Promise<VideoEntry[]> {
-  let dirs: import('node:fs').Dirent[]
+  let dirs: Dirent[]
   try {
     dirs = await readdir(VIDEO_DIR, { withFileTypes: true })
   } catch {

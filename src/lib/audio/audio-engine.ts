@@ -27,16 +27,12 @@ import { createPlugins } from './plugin-registry.js'
 import { DEFAULT_PATCH_ROUTES } from './AudioStateManager.js'
 
 export type {
-  EqBand,
   EqPresetName,
   Quality,
   CassetteType,
   DeckType,
-  DimensionCVariant,
   BiscuitFilterMode,
   BiscuitBrain,
-  MidiverbMode,
-  AudioEngineState,
   PatchNodeId,
   PatchRoute,
 }
@@ -116,7 +112,7 @@ const SETTER_SPECS: Record<string, SetterSpec> = {
 
 const gcAnchor = new Set<object>()
 
-export class AudioEngine {
+class AudioEngine {
   private stateManager = new AudioStateManager()
   private ctx: AudioContext | null = null
   private source: MediaElementAudioSourceNode | null = null

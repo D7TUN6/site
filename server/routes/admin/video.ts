@@ -6,7 +6,7 @@ import express from 'express'
 import { enforceSameOrigin } from '../../lib/request-origin.js'
 import { requireAdmin } from '../../middleware/require-auth.js'
 import { ROOT, slugify } from './shared.js'
-import { convertVideoToHls, generateVideoThumbnail, generateVideoThumbnails, spawnRebuild, exists } from '../../lib/media-convert.js'
+import { convertVideoToHls, generateVideoThumbnails, spawnRebuild } from '../../lib/media-convert.js'
 import { getOrder, setOrder, applyOrder } from './order-utils.js'
 
 const VIDEO_ROOT = path.join(ROOT, 'public', 'media', 'video')

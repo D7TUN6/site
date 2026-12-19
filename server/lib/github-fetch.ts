@@ -4,14 +4,7 @@
 // Bun's fetch supports the explicit `proxy` option, which is used here
 // deterministically instead of relying on implicit env sniffing.
 
-let proxyOverride: string | null = null
-
-export function setProxyOverrideForTests(value: string | null): void {
-  proxyOverride = value
-}
-
-export function resolveProxy(): string | null {
-  if (proxyOverride !== null) return proxyOverride || null
+function resolveProxy(): string | null {
   const candidates = [process.env.HTTPS_PROXY, process.env.https_proxy, process.env.HTTP_PROXY, process.env.http_proxy]
   for (const c of candidates) {
     if (c && c.trim()) return c.trim()
@@ -27,7 +20,7 @@ function noProxyZones(): string[] {
     .filter(Boolean)
 }
 
-export function isProxyWanted(url: string): boolean {
+function isProxyWanted(url: string): boolean {
   const proxy = resolveProxy()
   if (!proxy) return false
   let hostname: string

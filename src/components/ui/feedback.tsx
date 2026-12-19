@@ -1,6 +1,6 @@
 import { Show, type JSX } from 'solid-js'
 
-export type FeedbackTone = 'info' | 'success' | 'warning' | 'error'
+type FeedbackTone = 'info' | 'success' | 'warning' | 'error'
 
 export function Alert(props: {
   tone?: FeedbackTone
@@ -36,18 +36,6 @@ export function LoadingState(props: { label?: string; class?: string }) {
   )
 }
 
-export function ErrorState(props: { message?: string; onRetry?: () => void; class?: string }) {
-  return (
-    <div classList={{ 'ui-error-state': true, [props.class ?? '']: Boolean(props.class) }} role="alert">
-      <p class="ui-message ui-message--error">{props.message ?? 'Something went wrong.'}</p>
-      <Show when={props.onRetry}>
-        <button type="button" class="ui-btn ui-btn--sm" onClick={() => props.onRetry?.()}>
-          Retry
-        </button>
-      </Show>
-    </div>
-  )
-}
 
 export function EmptyState(props: { message: string; class?: string }) {
   return (

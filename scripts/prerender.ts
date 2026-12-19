@@ -232,7 +232,7 @@ function resolveManifestChunk(
 ): ManifestEntry | undefined {
   const direct = manifest[target.module]
   if (direct?.file) return direct
-  for (const [id, entry] of Object.entries(manifest)) {
+  for (const entry of Object.values(manifest)) {
     if (entry.src === target.module && entry.file) return entry
   }
   for (const [id, entry] of Object.entries(manifest)) {

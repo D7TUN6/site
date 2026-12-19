@@ -1,4 +1,4 @@
-export type PlayCategory = 'skip' | 'partial' | 'full'
+type PlayCategory = 'skip' | 'partial' | 'full'
 
 export type LikesData = {
   ok: boolean
@@ -18,11 +18,11 @@ export type MetricsData = {
   trackLikes: Record<number, number>
 }
 
-export type AnalyticsRow = Record<string, unknown>
+type AnalyticsRow = Record<string, unknown>
 
-export type AnalyticsSummary = Array<Record<string, unknown>>
+type AnalyticsSummary = Array<Record<string, unknown>>
 
-export type AnalyticsResponse = {
+type AnalyticsResponse = {
   ok: boolean
   rows: AnalyticsRow[]
   summary: AnalyticsSummary

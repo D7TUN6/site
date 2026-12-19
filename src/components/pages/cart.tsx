@@ -64,9 +64,7 @@ export function CartPage(props: {
                     >
                       <div
                         class="progressive-cover cart-line-cover"
-                        style={{
-                          'background-image': cssUrl(line.product?.coverPreviewUrl || line.product?.coverUrl || ''),
-                        }}
+                        style={`background-image:${cssUrl(line.product?.coverPreviewUrl || line.product?.coverUrl || '')}`}
                       >
                         <img
                           class="cart-line-cover-inner"
