@@ -54,7 +54,7 @@ export function PickupPointPicker(props: {
     if (props.provider === 'russian_post') return 'Почта России отделение'
     if (props.provider === 'ozon') return 'Ozon пункт выдачи'
     if (props.provider === 'avito') return 'Avito доставка пункт выдачи'
-    return props.lang === 'ru' ? 'пункт выдачи' : 'pickup point'
+    return 'pickup point'
   }
 
   function hashId(input: string) {
@@ -68,8 +68,8 @@ export function PickupPointPicker(props: {
 
   async function searchViaYmaps(text: string) {
     const key = config()?.yandexMapsApiKey
-    if (!key) throw new Error(props.lang === 'ru' ? 'Не задан ключ Яндекс.Карт' : 'Yandex Maps API key is missing')
-    const ymaps = await loadYandexMaps(key, props.lang === 'ru' ? 'ru_RU' : 'en_US')
+    if (!key) throw new Error('Yandex Maps API key is missing')
+    const ymaps = await loadYandexMaps(key, 'en_US')
     const result = await Promise.resolve(ymaps.geocode?.(text, { results: 40 }))
     const geoObjects = (result as { geoObjects?: { toArray: () => unknown } } | undefined)?.geoObjects
     const items = typeof geoObjects?.toArray === 'function' ? geoObjects.toArray() : []
@@ -122,16 +122,15 @@ export function PickupPointPicker(props: {
 
   createEffect(() => {
     const key = config()?.yandexMapsApiKey
-    const lang = props.lang
     if (!key || !mapEl) return
-    void loadYandexMaps(key, lang === 'ru' ? 'ru_RU' : 'en_US')
+    void loadYandexMaps(key, 'en_US')
       .then((ymaps) => {
         ymapsRef = ymaps
         if (!map) map = new ymaps.Map(mapEl!, { center: [55.751244, 37.618423], zoom: 9, controls: ['zoomControl'] })
         setMessage('')
       })
       .catch(() =>
-        setMessage(lang === 'ru' ? 'Карта не загрузилась (проверь ключ/csp)' : 'Map failed to load (check key/csp)'),
+        setMessage('Map failed to load (check key/csp)'),
       )
   })
 
@@ -163,13 +162,11 @@ export function PickupPointPicker(props: {
   return (
     <div class="pickup">
       <div class="checkout-grid">
-        <Field label={props.lang === 'ru' ? 'поиск ПВЗ' : 'pickup search'}>
+        <Field label="pickup search">
           <Input value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
         </Field>
         <div class="form-field">
-          <Button disabled={!canSearch()} onClick={() => void search()}>
-            {props.lang === 'ru' ? 'найти' : 'search'}
-          </Button>
+          <Button disabled={!canSearch()} onClick={() => void search()}>search</Button>
         </div>
       </div>
       <Show when={message()}>

@@ -180,13 +180,11 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
             when={artistApp() && artistApp()!.status !== 'approved'}
             fallback={
               <section class="account-artist">
-                <h2>{props.lang === 'ru' ? 'стать артистом' : 'become an artist'}</h2>
-                <p class="checkout-hint u-mb-8">
-                  {props.lang === 'ru' ? 'подайте заявку, чтобы публиковать контент' : 'apply to publish your content'}
-                </p>
+                <h2>become an artist</h2>
+                <p class="checkout-hint u-mb-8">apply to publish your content</p>
                 <div class="support-form">
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'имя / псевдоним' : 'name / alias'}</span>
+                    <span class="form-label">name / alias</span>
                     <input
                       class="form-input"
                       value={artistName()}
@@ -194,7 +192,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'биография' : 'bio'}</span>
+                    <span class="form-label">bio</span>
                     <textarea
                       class="form-input form-textarea"
                       rows={4}
@@ -203,9 +201,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">
-                      {props.lang === 'ru' ? 'ссылки (через запятую)' : 'links (comma-separated)'}
-                    </span>
+                    <span class="form-label">links (comma-separated)</span>
                     <input
                       class="form-input"
                       value={artistLinks()}
@@ -228,15 +224,13 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           })
                           if (r.ok && r.application) setArtistApp(r.application)
                           setArtistApplyStatus('success')
-                          setArtistApplyMsg(props.lang === 'ru' ? 'заявка отправлена' : 'application submitted')
+                          setArtistApplyMsg('application submitted')
                         } catch (err) {
                           setArtistApplyStatus('error')
                           setArtistApplyMsg(toErrorMessage(err, 'failed to submit'))
                         }
                       }}
-                    >
-                      {props.lang === 'ru' ? 'отправить' : 'submit'}
-                    </button>
+                    >submit</button>
                   </div>
                   <Show when={artistApplyStatus() === 'error'}>
                     <p class="cart-empty" role="alert">
@@ -251,7 +245,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
             }
           >
             <section class="account-artist">
-              <h2>{props.lang === 'ru' ? 'заявка артиста' : 'artist application'}</h2>
+              <h2>artist application</h2>
               <div class="account-artist-info account-artist-info--stack">
                 <span class="account-artist-name">{artistApp()!.name}</span>
                 <span
@@ -265,9 +259,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                   </p>
                 </Show>
                 <Show when={artistApp()!.status === 'rejected' || artistApp()!.status === 'sent_back'}>
-                  <button class="shop-btn u-mt-6" type="button" onClick={() => setArtistApp(null)}>
-                    {props.lang === 'ru' ? 'отправить новую заявку' : 'submit new application'}
-                  </button>
+                  <button class="shop-btn u-mt-6" type="button" onClick={() => setArtistApp(null)}>submit new application</button>
                 </Show>
               </div>
             </section>
@@ -277,12 +269,12 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
     >
       {(myArtist) => (
         <section class="account-artist">
-          <h2>{props.lang === 'ru' ? 'мой профиль артиста' : 'my artist profile'}</h2>
+          <h2>my artist profile</h2>
           <div class="account-artist-info">
             <span class="account-artist-name">
               {myArtist().name}
               <Show when={myArtist().verified}>
-                <span class="verified-badge" title={props.lang === 'ru' ? 'верифицирован' : 'verified'}>
+                <span class="verified-badge" title="verified">
                   ✓
                 </span>
               </Show>
@@ -295,9 +287,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
           </div>
           <Show when={myArtist().verified}>
             <div class="support-form u-mt-10">
-              <h3 class="account-section-title">
-                {props.lang === 'ru' ? 'загрузить контент' : 'submit content'}
-              </h3>
+              <h3 class="account-section-title">submit content</h3>
               <div class="auth-actions u-flex-wrap u-gap-5">
                 <button
                   class="shop-btn"
@@ -348,20 +338,20 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
               <Show when={openRelease()}>
                 <div class="auth-form">
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'Название альбома' : 'album name'}</span>
+                    <span class="form-label">album name</span>
                     <input class="form-input" value={relName()} onInput={(e) => setRelName(e.currentTarget.value)} />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'Исполнитель' : 'artist'}</span>
+                    <span class="form-label">artist</span>
                     <input
                       class="form-input"
                       value={relArtist()}
                       onInput={(e) => setRelArtist(e.currentTarget.value)}
-                      placeholder={props.lang === 'ru' ? 'оставьте пустым по умолчанию' : 'leave empty for default'}
+                      placeholder="leave empty for default"
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'Тип релиза' : 'release type'}</span>
+                    <span class="form-label">release type</span>
                     <div ref={relTypeRef} class="lofi-dropdown">
                       <button
                         type="button"
@@ -392,7 +382,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                     </div>
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'Дата релиза' : 'release date'}</span>
+                    <span class="form-label">release date</span>
                     <input
                       class="form-input"
                       value={relDate()}
@@ -401,7 +391,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                     />
                   </label>
                   <label class="form-field form-field-full">
-                    <span class="form-label">{props.lang === 'ru' ? 'Заметки' : 'notes'}</span>
+                    <span class="form-label">notes</span>
                     <textarea
                       class="form-textarea"
                       rows="4"
@@ -411,7 +401,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                   </label>
 
                   <div class="form-field form-field-full">
-                    <span class="form-label">{props.lang === 'ru' ? 'Ссылки (стриминг)' : 'streaming links'}</span>
+                    <span class="form-label">streaming links</span>
                     <div class="u-grid-gap-6">
                       <label class="form-field">
                         <span class="form-label">Bandcamp</span>
@@ -436,17 +426,17 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
 
                   <div class="form-field form-field-full">
                     <TagInput
-                      label={props.lang === 'ru' ? 'Основные жанры (макс. 5)' : 'main genres (max 5)'}
+                      label="main genres (max 5)"
                       tags={relMainGenres()}
                       onTagsChange={setRelMainGenres}
                       suggestions={searchGenres}
                       maxTags={5}
-                      placeholder={props.lang === 'ru' ? 'введите для поиска жанров...' : 'type to search genres...'}
+                      placeholder="type to search genres..."
                     />
                   </div>
                   <div class="form-field form-field-full">
                     <TagInput
-                      label={props.lang === 'ru' ? 'Поджанры (макс. 10)' : 'sub-genres (max 10)'}
+                      label="sub-genres (max 10)"
                       tags={relSubGenres()}
                       onTagsChange={setRelSubGenres}
                       suggestions={(q) => {
@@ -461,14 +451,12 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                         return all
                       }}
                       maxTags={10}
-                      placeholder={
-                        props.lang === 'ru' ? 'введите для поиска поджанров...' : 'type to search sub-genres...'
-                      }
+                      placeholder="type to search sub-genres..."
                     />
                   </div>
 
                   <label class="form-field form-field-full">
-                    <span class="form-label">{props.lang === 'ru' ? 'Треки' : 'Tracks'}</span>
+                    <span class="form-label">Tracks</span>
                     <Show when={relTracks().length > 0}>
                       <ul class="file-upload-list">
                         <For each={relTracks()}>
@@ -545,14 +533,12 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                         type="button"
                         class="shop-btn shop-btn-secondary"
                         onClick={() => document.getElementById('rel-track-upload')?.click()}
-                      >
-                        {props.lang === 'ru' ? '+ добавить треки' : '+ add tracks'}
-                      </button>
+                      >+ add tracks</button>
                     </div>
                   </label>
 
                   <label class="form-field form-field-full">
-                    <span class="form-label">{props.lang === 'ru' ? 'Обложка' : 'Cover'}</span>
+                    <span class="form-label">Cover</span>
                     <div class="cover-preview-container">
                       <Show when={relCoverPreview()}>
                         <img class="cover-preview" src={relCoverPreview()!} alt="cover preview" />
@@ -573,13 +559,9 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                         type="button"
                         class="shop-btn"
                         onClick={() => document.getElementById('rel-cover-upload')?.click()}
-                      >
-                        {props.lang === 'ru' ? 'выбрать обложку' : 'select cover'}
-                      </button>
+                      >select cover</button>
                       <Show when={relCover()}>
-                        <button type="button" class="shop-btn shop-btn-secondary" onClick={handleClearCover}>
-                          {props.lang === 'ru' ? 'убрать' : 'clear'}
-                        </button>
+                        <button type="button" class="shop-btn shop-btn-secondary" onClick={handleClearCover}>clear</button>
                       </Show>
                     </div>
                   </label>
@@ -591,8 +573,8 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                       data-state={relHide() ? 'on' : 'off'}
                       onClick={() => setRelHide(!relHide())}
                     >
-                      {props.lang === 'ru' ? 'скрыть от публичного доступа:' : 'hide from public access:'} [{' '}
-                      {relHide() ? (props.lang === 'ru' ? 'да' : 'yes') : props.lang === 'ru' ? 'нет' : 'no'} ]
+                      hide from public access: [
+                      {relHide() ? ('yes') : 'no'} ]
                     </button>
                   </div>
                   <div class="auth-actions">
@@ -640,7 +622,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           setRelTracks([])
                           setRelTrackNames([])
                           setRelStatus('idle')
-                          setRelMsg(props.lang === 'ru' ? 'отправлено на модерацию' : 'submitted for review')
+                          setRelMsg('submitted for review')
                           await refreshContent()
                         } catch (err) {
                           setRelMsg(toErrorMessage(err, 'failed'))
@@ -648,7 +630,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                         }
                       }}
                     >
-                      {relStatus() === 'loading' ? '...' : props.lang === 'ru' ? 'отправить' : 'submit'}
+                      {relStatus() === 'loading' ? '...' : 'submit'}
                     </button>
                   </div>
                   <Show when={relMsg()}>
@@ -660,11 +642,11 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
               <Show when={openVideo()}>
                 <div class="auth-form">
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'название' : 'title'}</span>
+                    <span class="form-label">title</span>
                     <input class="form-input" value={vidTitle()} onInput={(e) => setVidTitle(e.currentTarget.value)} />
                   </label>
                   <label class="form-field form-field-full">
-                    <span class="form-label">{props.lang === 'ru' ? 'описание' : 'description'}</span>
+                    <span class="form-label">description</span>
                     <textarea
                       class="form-textarea"
                       rows="3"
@@ -716,7 +698,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           setVidFile(null)
                           setVidFileLabel('select video...')
                           setVidStatus('idle')
-                          setVidMsg(props.lang === 'ru' ? 'отправлено на модерацию' : 'submitted for review')
+                          setVidMsg('submitted for review')
                           await refreshContent()
                         } catch (err) {
                           setVidMsg(toErrorMessage(err, 'failed'))
@@ -724,7 +706,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                         }
                       }}
                     >
-                      {vidStatus() === 'loading' ? '...' : props.lang === 'ru' ? 'отправить' : 'submit'}
+                      {vidStatus() === 'loading' ? '...' : 'submit'}
                     </button>
                   </div>
                   <Show when={vidMsg()}>
@@ -736,7 +718,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
               <Show when={openPhoto()}>
                 <div class="auth-form">
                   <label class="form-field">
-                    <span class="form-label">{props.lang === 'ru' ? 'название' : 'title'}</span>
+                    <span class="form-label">title</span>
                     <input
                       class="form-input"
                       value={photoTitle()}
@@ -744,9 +726,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">
-                      {props.lang === 'ru' ? 'теги (через запятую)' : 'tags (comma-separated)'}
-                    </span>
+                    <span class="form-label">tags (comma-separated)</span>
                     <input
                       class="form-input"
                       value={photoTags()}
@@ -799,7 +779,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           setPhotoFile(null)
                           setPhotoFileLabel('select photo...')
                           setPhotoStatus('idle')
-                          setPhotoMsg(props.lang === 'ru' ? 'отправлено на модерацию' : 'submitted for review')
+                          setPhotoMsg('submitted for review')
                           await refreshContent()
                         } catch (err) {
                           setPhotoMsg(toErrorMessage(err, 'failed'))
@@ -807,7 +787,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                         }
                       }}
                     >
-                      {photoStatus() === 'loading' ? '...' : props.lang === 'ru' ? 'отправить' : 'submit'}
+                      {photoStatus() === 'loading' ? '...' : 'submit'}
                     </button>
                   </div>
                   <Show when={photoMsg()}>
@@ -849,7 +829,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                     />
                   </label>
                   <label class="form-field form-field-full">
-                    <span class="form-label">{props.lang === 'ru' ? 'описание' : 'description'}</span>
+                    <span class="form-label">description</span>
                     <textarea
                       class="form-textarea"
                       rows="4"
@@ -908,7 +888,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                           setMerchImgFile(null)
                           setMerchImgLabel('select image...')
                           setMerchStatus('idle')
-                          setMerchMsg(props.lang === 'ru' ? 'отправлено на модерацию' : 'submitted for review')
+                          setMerchMsg('submitted for review')
                           await refreshContent()
                         } catch (err) {
                           setMerchMsg(toErrorMessage(err, 'failed'))
@@ -916,7 +896,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
                         }
                       }}
                     >
-                      {merchStatus() === 'loading' ? '...' : props.lang === 'ru' ? 'отправить' : 'submit'}
+                      {merchStatus() === 'loading' ? '...' : 'submit'}
                     </button>
                   </div>
                   <Show when={merchMsg()}>
@@ -927,9 +907,7 @@ export function ArtistSection(props: { lang: Lang; isAuthenticated: () => boolea
             </div>
             <Show when={artistContentItems().length > 0}>
               <div class="support-ticket-list u-mt-10">
-                <h3 class="account-section-title account-section-title--sm">
-                  {props.lang === 'ru' ? 'мои материалы' : 'my content'}
-                </h3>
+                <h3 class="account-section-title account-section-title--sm">my content</h3>
                 <For each={artistContentItems()}>
                   {(item) => (
                     <div class="support-ticket-card">

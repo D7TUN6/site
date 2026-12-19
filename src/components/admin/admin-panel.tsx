@@ -526,10 +526,10 @@ export function AdminPanel(props: AdminPanelProps) {
             <AdminPageEditor lang={props.lang} pageKey="bio" pageLabel={localized(props.lang, 'Bio', 'Биография')} />
           </Match>
           <Match when={props.adminTab() === 'special'}>
-            <AdminSpecialEditor lang={props.lang} />
+            <AdminSpecialEditor />
           </Match>
           <Match when={props.adminTab() === 'permissions' && props.isAdmin}>
-            <AdminPermissionsPanel lang={props.lang} />
+            <AdminPermissionsPanel />
           </Match>
         </Switch>
       </Show>

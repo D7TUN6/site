@@ -3,7 +3,6 @@ import type { ShopMoney } from '@/types/shop'
 
 const localeByLang: Record<Lang, string> = {
   en: 'en-US',
-  ru: 'ru-RU',
 }
 
 export function formatShopMoney(money: ShopMoney, lang: Lang): string {

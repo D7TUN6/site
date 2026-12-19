@@ -20,6 +20,6 @@ export function getAllShopProducts(): ShopProduct[] {
 export function getShopProductDetails(lang: Lang, slug: string): ShopProductDetails | null {
   const product = productBySlug.get(slug)
   if (!product) return null
-  const descriptionMarkdown = product.description?.[lang] ?? product.descriptionMarkdown ?? ''
+  const descriptionMarkdown = product.description?.en || product.descriptionMarkdown || ''
   return { ...product, lang, descriptionMarkdown }
 }

@@ -2,8 +2,6 @@ import { onCleanup, onMount } from 'solid-js'
 import type { Lang } from '@/types/content'
 
 export function NotFoundPage(props: { lang: Lang; path: string; navigate: (href: string, e?: MouseEvent) => void }) {
-  const isRu = () => props.lang === ('ru' as string)
-
   onMount(() => {
     document.body.dataset.bg = '404'
   })
@@ -28,17 +26,11 @@ export function NotFoundPage(props: { lang: Lang; path: string; navigate: (href:
     <div class="not-found">
       <h1 class="nf-head">
         <span class="nf-code">404</span>
-        <span class="nf-status">{isRu() ? 'узел маршрутизации недоступен' : 'routing node unreachable'}</span>
+        <span class="nf-status">routing node unreachable</span>
       </h1>
-      <p class="nf-sub">
-        {isRu()
-          ? 'запрошенный фрагмент отсутствует в архиве. возможно, он был перемещён, удалён или никогда не существовал.'
-          : 'the requested fragment is missing from the archive. it may have been moved, deleted, or never existed.'}
-      </p>
+      <p class="nf-sub">the requested fragment is missing from the archive. it may have been moved, deleted, or never existed.</p>
       <pre class="nf-log">{log()}</pre>
-      <a class="nf-home" href={`/${props.lang}`} onClick={(e) => props.navigate(`/${props.lang}`, e)}>
-        {isRu() ? '← вернуться на главную' : '← back to main'}
-      </a>
+      <a class="nf-home" href={`/${props.lang}`} onClick={(e) => props.navigate(`/${props.lang}`, e)}>← back to main</a>
     </div>
   )
 }
