@@ -2,8 +2,8 @@ import { getLocaleDictionarySync } from '@/lib/i18n'
 import type { Lang } from '@/types/content'
 
 /** Pick a localized string without touching the XML dictionary. */
-export function localized(lang: Lang | string, en: string, ru: string): string {
-  return lang === 'ru' ? ru : en
+export function localized(_lang: Lang | string, en: string, _ru: string): string {
+  return en
 }
 
 /** Prefer the admin dictionary entry, then fall back to the inline translation. */

@@ -2,12 +2,6 @@ import { describe, it, expect } from 'bun:test'
 import { formatShopMoney } from '@/lib/ruble'
 
 describe('formatShopMoney', () => {
-  it('formats RUB in Russian locale', () => {
-    const result = formatShopMoney({ currency: 'RUB', value: 1300 }, 'ru')
-    expect(result).toContain('1')
-    expect(result).toContain('300')
-  })
-
   it('formats RUB in English locale', () => {
     const result = formatShopMoney({ currency: 'RUB', value: 1300 }, 'en')
     expect(result).toContain('1')

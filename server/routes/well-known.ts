@@ -6,7 +6,7 @@ import path from 'node:path'
 
 
 function originBase() {
-  const u = process.env.APP_ORIGIN || 'https://site.d7tun6.netcraze.link'
+  const u = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
   return u.replace(/\/+$/, '')
 }
 
@@ -53,7 +53,7 @@ export function createWellKnownRouter() {
       token_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post'],
       revocation_endpoint: `${base}/api/auth/logout`,
       service_documentation: `${base}/`,
-      ui_locales_supported: ['ru', 'en'],
+      ui_locales_supported: ['en'],
       agent_auth: {
         skill: `${base}/auth.md`,
         register_uri: `${base}/api/auth/register`,
@@ -94,7 +94,7 @@ export function createWellKnownRouter() {
       claims_supported: ['sub', 'iss', 'email', 'email_verified', 'iat', 'exp'],
       revocation_endpoint: `${base}/api/auth/logout`,
       service_documentation: `${base}/`,
-      ui_locales_supported: ['ru', 'en'],
+      ui_locales_supported: ['en'],
     }
 
     res.set('Content-Type', 'application/json')
@@ -295,7 +295,7 @@ export function createWellKnownRouter() {
       capabilities: {
         services: ['checkout', 'orders', 'carts'],
         supported_currencies: ['rub', 'usd'],
-        supported_locales: ['ru-RU', 'en-US'],
+        supported_locales: ['en-US'],
       },
     }
 

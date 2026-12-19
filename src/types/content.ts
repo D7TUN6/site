@@ -1,4 +1,4 @@
-export type Lang = 'en' | 'ru'
+export type Lang = 'en'
 
 export type LocaleDictionary = {
   site: {
@@ -23,7 +23,6 @@ export type LocaleDictionary = {
     detecting: string
     fallback: string
     english: string
-    russian: string
   }
   audio?: {
     quality: string
@@ -158,6 +157,7 @@ export type VideoEntry = {
   thumbnail: string
   sources: Array<{ url: string; type: string; resolution?: string }>
   description: string
+  chapters?: Array<{ time: number; title: string }>
 }
 
 export type RadioState = {

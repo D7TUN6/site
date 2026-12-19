@@ -90,7 +90,7 @@ async function main() {
         coverUrl: coverImage ? `/media/shop/${slug}/images/${coverImage}` : null,
         coverPreviewUrl,
         unitAmount: priceValue,
-        descriptionMarkdown: String(data.description?.ru || data.description?.en || ''),
+        descriptionMarkdown: String(data.description?.en || ''),
         description: {
           en: String(data.description?.en || ''),
           ru: String(data.description?.ru || ''),

@@ -1,7 +1,6 @@
 import type { Lang, LocaleDictionary } from '@/types/content'
 
 import enLocaleSource from '@/locales/en.xml?raw'
-import ruLocaleSource from '@/locales/ru.xml?raw'
 
 const localeCache = new Map<Lang, Promise<LocaleDictionary>>()
 
@@ -14,7 +13,6 @@ function localeFromPreload(lang: Lang): LocaleDictionary | null {
 
 const localeSourceByLang: Record<Lang, string> = {
   en: enLocaleSource,
-  ru: ruLocaleSource,
 }
 
 function txt(n: Element | null, sel: string): string {
@@ -43,8 +41,7 @@ export function isLocaleDictionary(input: unknown): input is LocaleDictionary {
     candidate.nav?.radio &&
     candidate.loader?.detecting &&
     candidate.loader?.fallback &&
-    candidate.loader?.english &&
-    candidate.loader?.russian,
+    candidate.loader?.english,
   )
 }
 
@@ -81,10 +78,11 @@ function parseLocale(lang: Lang): LocaleDictionary | null {
       'tabQuality',
       'tabEq',
       'tabEffects',
-      'headphoneComp',
-      'searchHeadphones',
-      'resetAutoEq',
-      'autoEqLabel',
+      'eqImport',
+      'eqImportHint',
+      'importEqFile',
+      'preamp',
+      'resetEq',
       'killSwitch',
       'panic',
       'tapeEmulation',
@@ -169,7 +167,6 @@ function parseLocale(lang: Lang): LocaleDictionary | null {
           detecting: a('loader > detecting'),
           fallback: a('loader > fallback'),
           english: a('loader > english'),
-          russian: a('loader > russian'),
         },
         ...(audio ? { audio } : {}),
         ...(admin ? { admin } : {}),

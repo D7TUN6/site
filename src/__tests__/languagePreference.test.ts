@@ -30,9 +30,9 @@ describe('readPreferredLanguage', () => {
     expect(readPreferredLanguage()).toBe('en')
   })
 
-  it('returns "ru" when stored', () => {
+  it('returns null for legacy "ru" stored value', () => {
     window.localStorage.setItem(PREFERRED_LANGUAGE_STORAGE_KEY, 'ru')
-    expect(readPreferredLanguage()).toBe('ru')
+    expect(readPreferredLanguage()).toBeNull()
   })
 
   it('returns null for invalid stored value', () => {
@@ -43,8 +43,8 @@ describe('readPreferredLanguage', () => {
 
 describe('resolvePreferredLanguage', () => {
   it('returns stored preference when available', () => {
-    window.localStorage.setItem(PREFERRED_LANGUAGE_STORAGE_KEY, 'ru')
-    expect(resolvePreferredLanguage()).toBe('ru')
+    window.localStorage.setItem(PREFERRED_LANGUAGE_STORAGE_KEY, 'en')
+    expect(resolvePreferredLanguage()).toBe('en')
   })
 
   it('returns "en" when no preference and navigator has no Russian', () => {
@@ -57,13 +57,13 @@ describe('resolvePreferredLanguage', () => {
     if (desc) Object.defineProperty(globalThis, 'navigator', desc)
   })
 
-  it('returns "ru" when navigator language starts with "ru"', () => {
+  it('returns "en" even when navigator language is Russian', () => {
     const desc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
     Object.defineProperty(globalThis, 'navigator', {
       value: { languages: ['ru-RU', 'ru'], language: 'ru-RU' },
       configurable: true,
     })
-    expect(resolvePreferredLanguage()).toBe('ru')
+    expect(resolvePreferredLanguage()).toBe('en')
     if (desc) Object.defineProperty(globalThis, 'navigator', desc)
   })
 
@@ -77,12 +77,12 @@ describe('resolvePreferredLanguage', () => {
 
 describe('persistPreferredLanguage', () => {
   it('stores language preference', () => {
-    persistPreferredLanguage('ru')
-    expect(window.localStorage.getItem(PREFERRED_LANGUAGE_STORAGE_KEY)).toBe('ru')
+    persistPreferredLanguage('en')
+    expect(window.localStorage.getItem(PREFERRED_LANGUAGE_STORAGE_KEY)).toBe('en')
   })
 
   it('overwrites previous preference', () => {
-    persistPreferredLanguage('ru')
+    persistPreferredLanguage('en')
     persistPreferredLanguage('en')
     expect(window.localStorage.getItem(PREFERRED_LANGUAGE_STORAGE_KEY)).toBe('en')
   })

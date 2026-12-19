@@ -3,7 +3,7 @@ import type { Lang } from '@/types/content'
 export const PREFERRED_LANGUAGE_STORAGE_KEY = 'preferred-language'
 
 function isLang(value: unknown): value is Lang {
-  return value === 'en' || value === 'ru'
+  return value === 'en'
 }
 
 export function readPreferredLanguage(): Lang | null {
@@ -24,16 +24,6 @@ export function resolvePreferredLanguage(): Lang {
   const stored = readPreferredLanguage()
   if (stored) {
     return stored
-  }
-
-  if (typeof navigator !== 'undefined') {
-    const locales = [...navigator.languages, navigator.language].filter(
-      (value): value is string => typeof value === 'string' && value.length > 0,
-    )
-
-    if (locales.some((value) => value.toLowerCase().startsWith('ru'))) {
-      return 'ru'
-    }
   }
 
   return 'en'
