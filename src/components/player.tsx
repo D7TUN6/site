@@ -64,9 +64,8 @@ const BITRATE_MODE_OPTIONS: { value: AudioBitrateMode; label: string }[] = [
 
 const BITRATE_OPTIONS = [64, 96, 112, 128, 160, 192, 224, 256, 320, 512]
 
-const NORMALIZE_OPTIONS: { value: 'standard' | 'loud' | 'off'; labelEn: string; labelRu: string }[] = [
+const NORMALIZE_OPTIONS: { value: 'standard' | 'off'; labelEn: string; labelRu: string }[] = [
   { value: 'standard', labelEn: 'Standard (-14 LUFS)', labelRu: 'Станд. (-14 LUFS)' },
-  { value: 'loud', labelEn: 'Loud (-11 LUFS)', labelRu: 'Громко (-11 LUFS)' },
   { value: 'off', labelEn: 'Off', labelRu: 'Выкл' },
 ]
 
@@ -84,9 +83,13 @@ function needsBitDepth(fmt: AudioFormat): boolean {
 
 function fmtTime(seconds: number | null): string {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return '--:--'
-  const m = Math.floor(seconds / 60)
   const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
+  if (seconds >= 3600) {
+    const h = Math.floor(seconds / 3600)
+    const m = Math.floor((seconds % 3600) / 60)
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  }
+  return `${Math.floor(seconds / 60)}:${String(s).padStart(2, '0')}`
 }
 
 function clamp01(value: number): number {
@@ -123,6 +126,8 @@ export function ReleasePlayer(props: {
   lang: Lang
   release: ReleaseEntry
   navigate: (href: string, event?: MouseEvent) => void
+  downloadBase?: string
+  collection?: 'music' | 'analogue' | 'exethyl'
 }) {
   const player = usePlayer()
   let downloadAbort: AbortController | null = null
@@ -156,7 +161,7 @@ export function ReleasePlayer(props: {
   const [customSr, setCustomSr] = createSignal('')
   const [showCustomSrInput, setShowCustomSrInput] = createSignal(false)
   const [activeTab, setActiveTab] = createSignal<'basic' | 'advanced'>('basic')
-  const [normalize, setNormalize] = createSignal<'standard' | 'loud' | 'off'>('off')
+  const [normalize, setNormalize] = createSignal<'standard' | 'off'>('off')
   const [lightboxOpen, setLightboxOpen] = createSignal(false)
   const [coverLoaded, setCoverLoaded] = createSignal(false)
   const [coverFailed, setCoverFailed] = createSignal(false)
@@ -166,7 +171,7 @@ export function ReleasePlayer(props: {
   const [metricsData, setMetricsData] = createSignal<MetricsData | null>(null)
   const [likesLoading, setLikesLoading] = createSignal(true)
 
-  const isRu = createMemo(() => props.lang === 'ru')
+  const isRu = createMemo(() => false)
   const isEmptyRelease = createMemo(() => props.release.tracks.length === 0)
   const coverMissing = createMemo(
     () => (!props.release.coverUrl && !props.release.coverPreviewUrl) || coverFailed(),
@@ -343,7 +348,7 @@ export function ReleasePlayer(props: {
 
   const sampleRateOptions = createMemo<UiSelectOption[]>(() => [
     ...filteredSampleRates().map((sr) => ({ value: String(sr), label: `${sr} Hz` })),
-    { value: 'custom', label: isRu() ? 'Своё...' : 'Custom...' },
+    { value: 'custom', label:'Custom...' },
   ])
 
   const channelsOptions = createMemo<UiSelectOption[]>(() =>
@@ -366,13 +371,14 @@ export function ReleasePlayer(props: {
     BITRATE_OPTIONS.map((br) => ({ value: String(br), label: `${br} kbps` })),
   )
 
-  const queuePayload = createMemo(() => buildPlayerQueueFromRelease(props.release, props.lang))
+  const queuePayload = createMemo(() => buildPlayerQueueFromRelease(props.release, props.lang, props.collection))
   // The queue must match the CURRENT release data, not just the slug: a queue
   // built before pre-order flags changed (or before a track list edit) has
   // different indices and would map list positions onto the wrong tracks.
   const isActiveQueue = createMemo(() => {
     const q = player.state.queue
     if (!q || q.queueKey !== props.release.slug) return false
+    if ((q.collection ?? 'music') !== (props.collection ?? 'music')) return false
     const expected = queuePayload().tracks
     if (q.tracks.length !== expected.length) return false
     return expected.every((track, i) => q.tracks[i]?.index === track.index)
@@ -564,9 +570,9 @@ export function ReleasePlayer(props: {
     }
 
     try {
-      const blob = await downloadReleaseWithProgress(props.release, downloadOpts(), onProgress, ac.signal)
+      const blob = await downloadReleaseWithProgress(props.release, downloadOpts(), onProgress, ac.signal, props.downloadBase)
       setDownloadPhase('done')
-      setDownloadResultMsg(isRu() ? 'Готово' : 'Done')
+      setDownloadResultMsg('Done')
       triggerDownload(blob, (blob as Blob & { name?: string }).name || `${props.release.slug}-${format()}.zip`)
     } catch (error) {
       if (ac.signal.aborted) return
@@ -610,9 +616,9 @@ export function ReleasePlayer(props: {
     }
 
     try {
-      const blob = await downloadTrackWithProgress(props.release, track.index, downloadOpts(), onProgress, ac.signal)
+      const blob = await downloadTrackWithProgress(props.release, track.index, downloadOpts(), onProgress, ac.signal, props.downloadBase)
       setDownloadPhase('done')
-      setDownloadResultMsg(isRu() ? 'Готово' : 'Done')
+      setDownloadResultMsg('Done')
       triggerDownload(
         blob,
         (blob as Blob & { name?: string }).name || `${props.release.slug}-${track.index}.${format()}`,
@@ -659,7 +665,7 @@ export function ReleasePlayer(props: {
                     setDownloadResultMsg('')
                   }}
                 >
-                  {isRu() ? 'Закрыть' : 'Close'}
+                  {'Close'}
                 </button>
               </Show>
               <Show when={downloadPhase() !== 'error'}>
@@ -670,10 +676,10 @@ export function ReleasePlayer(props: {
                 <Show when={downloadPhase() !== 'done'}>
                   <div class="release-download-spinner" />
                   <p>
-                    {downloadPhase() === 'preparing' && (isRu() ? 'Подготовка...' : 'Preparing...')}
-                    {downloadPhase() === 'converting' && (isRu() ? 'Конвертируем...' : 'Converting...')}
-                    {downloadPhase() === 'zipping' && (isRu() ? 'Упаковываем...' : 'Zipping...')}
-                    {downloadPhase() === 'downloading' && (isRu() ? 'Скачиваем...' : 'Downloading...')}
+                    {downloadPhase() === 'preparing' && ('Preparing...')}
+                    {downloadPhase() === 'converting' && ('Converting...')}
+                    {downloadPhase() === 'zipping' && ('Zipping...')}
+                    {downloadPhase() === 'downloading' && ('Downloading...')}
                   </p>
                 </Show>
                 <Show when={downloadTracks().length > 0}>
@@ -752,9 +758,7 @@ export function ReleasePlayer(props: {
               classList={{ 'release-player-main-btn--empty': isEmptyRelease() }}
               aria-label={
                 isEmptyRelease()
-                  ? isRu()
-                    ? 'Аудиоданные отсутствуют'
-                    : 'No audio data'
+                  ?'No audio data'
                   : player.state.playing && isActiveQueue()
                     ? 'Pause'
                     : 'Play'
@@ -1005,12 +1009,12 @@ export function ReleasePlayer(props: {
 
             <aside class={`release-download-panel${showOptions() ? ' is-expanded' : ''}`} aria-label="Release download">
               <div class="release-download-header">
-                <h2 class="release-download-title">{isRu() ? 'Скачать' : 'Download'}</h2>
+                <h2 class="release-download-title">{'Download'}</h2>
                 <button
                   type="button"
                   class="release-download-toggle"
                   onClick={() => setShowOptions(!showOptions())}
-                  aria-label={isRu() ? 'Настройки скачивания' : 'Download settings'}
+                  aria-label={'Download settings'}
                 >
                   <Settings size={16} />
                 </button>
@@ -1028,30 +1032,30 @@ export function ReleasePlayer(props: {
                       class={`release-download-tab${activeTab() === 'basic' ? ' is-active' : ''}`}
                       onClick={() => setActiveTab('basic')}
                     >
-                      {isRu() ? 'Основные' : 'Basic'}
+                      {'Basic'}
                     </button>
                     <button
                       type="button"
                       class={`release-download-tab${activeTab() === 'advanced' ? ' is-active' : ''}`}
                       onClick={() => setActiveTab('advanced')}
                     >
-                      {isRu() ? 'Дополнительно' : 'Advanced'}
+                      {'Advanced'}
                     </button>
                   </div>
 
                   <Show when={activeTab() === 'basic'}>
                     <label class="form-field">
-                      <span class="form-label">{isRu() ? 'Формат' : 'Format'}</span>
+                      <span class="form-label">{'Format'}</span>
                       <UiSelect
                         modelValue={format()}
                         options={formatOptions()}
                         onChange={(v) => setFormat(v as AudioFormat)}
-                        ariaLabel={isRu() ? 'Формат' : 'Format'}
+                        ariaLabel={'Format'}
                       />
                     </label>
 
                     <label class="form-field">
-                      <span class="form-label">{isRu() ? 'Частота дискретизации' : 'Sample Rate (Hz)'}</span>
+                      <span class="form-label">{'Sample Rate (Hz)'}</span>
                       <UiSelect
                         modelValue={showCustomSrInput() ? 'custom' : String(sampleRate())}
                         options={sampleRateOptions()}
@@ -1063,7 +1067,7 @@ export function ReleasePlayer(props: {
                             setSampleRate(Number(v))
                           }
                         }}
-                        ariaLabel={isRu() ? 'Частота дискретизации' : 'Sample Rate'}
+                        ariaLabel={'Sample Rate'}
                       />
                       <Show when={showCustomSrInput()}>
                         <input
@@ -1071,7 +1075,7 @@ export function ReleasePlayer(props: {
                           class="form-input"
                           value={customSr()}
                           onInput={(e) => setCustomSr(e.currentTarget.value)}
-                          placeholder={isRu() ? 'Введите частоту' : 'Enter sample rate'}
+                          placeholder={'Enter sample rate'}
                           min={1}
                           max={maxSampleRate()}
                         />
@@ -1082,30 +1086,30 @@ export function ReleasePlayer(props: {
                     </label>
 
                     <label class="form-field">
-                      <span class="form-label">{isRu() ? 'Каналы' : 'Channels'}</span>
+                      <span class="form-label">{'Channels'}</span>
                       <UiSelect
                         modelValue={String(channels())}
                         options={channelsOptions()}
                         onChange={(v) => setChannels(Number(v) as AudioChannels)}
-                        ariaLabel={isRu() ? 'Каналы' : 'Channels'}
+                        ariaLabel={'Channels'}
                       />
                     </label>
 
                     <Show when={needsBitDepth(format())}>
                       <label class="form-field">
-                        <span class="form-label">{isRu() ? 'Битность' : 'Bit Depth'}</span>
+                        <span class="form-label">{'Bit Depth'}</span>
                         <UiSelect
                           modelValue={String(bitDepth())}
                           options={bitDepthOptions()}
                           onChange={(v) => setBitDepth(Number(v) as AudioBitDepth)}
-                          ariaLabel={isRu() ? 'Битность' : 'Bit Depth'}
+                          ariaLabel={'Bit Depth'}
                         />
                       </label>
                     </Show>
 
                     <div class="release-download-normalize">
                       <div class="release-download-normalize-label">
-                        <span>{isRu() ? 'Нормализация' : 'Normalize'}</span>
+                        <span>{'Normalize'}</span>
                       </div>
                       <div class="release-download-tabs">
                         <For each={NORMALIZE_OPTIONS}>
@@ -1125,33 +1129,33 @@ export function ReleasePlayer(props: {
 
                   <Show when={activeTab() === 'advanced'}>
                     <label class="form-field">
-                      <span class="form-label">{isRu() ? 'Ресемплер' : 'Resampler'}</span>
+                      <span class="form-label">{'Resampler'}</span>
                       <UiSelect
                         modelValue={resampler()}
                         options={resamplerOptions()}
                         onChange={(v) => setResampler(v as AudioResampler)}
-                        ariaLabel={isRu() ? 'Ресемплер' : 'Resampler'}
+                        ariaLabel={'Resampler'}
                       />
                     </label>
 
                     <Show when={isLossyFormat(format())}>
                       <label class="form-field">
-                        <span class="form-label">{isRu() ? 'Режим битрейта' : 'Bitrate Mode'}</span>
+                        <span class="form-label">{'Bitrate Mode'}</span>
                         <UiSelect
                           modelValue={bitrateMode()}
                           options={bitrateModeOptions()}
                           onChange={(v) => setBitrateMode(v as AudioBitrateMode)}
-                          ariaLabel={isRu() ? 'Режим битрейта' : 'Bitrate Mode'}
+                          ariaLabel={'Bitrate Mode'}
                         />
                       </label>
 
                       <label class="form-field">
-                        <span class="form-label">{isRu() ? 'Битрейт (кбит/с)' : 'Bitrate (kbps)'}</span>
+                        <span class="form-label">{'Bitrate (kbps)'}</span>
                         <UiSelect
                           modelValue={String(bitrate())}
                           options={bitrateOptions()}
                           onChange={(v) => setBitrate(Number(v))}
-                          ariaLabel={isRu() ? 'Битрейт' : 'Bitrate'}
+                          ariaLabel={'Bitrate'}
                         />
                       </label>
                     </Show>
@@ -1162,7 +1166,7 @@ export function ReleasePlayer(props: {
               <div class="release-download-buttons">
                 <button type="button" class="release-download-btn" disabled={isDownloading()} onClick={handleDownload}>
                   <Download size={16} />
-                  {isRu() ? ' ZIP' : ' ZIP'}
+                  {' ZIP'}
                 </button>
                 <button
                   type="button"
@@ -1171,7 +1175,7 @@ export function ReleasePlayer(props: {
                   onClick={handleTrackDownload}
                 >
                   <Download size={16} />
-                  {isRu() ? ' Трек' : ' Track'}
+                  {' Track'}
                 </button>
               </div>
               <Show when={downloadError()}>
@@ -1185,7 +1189,7 @@ export function ReleasePlayer(props: {
 
       <Show when={props.release.genres?.sub?.length}>
         <div class="release-player-tags">
-          <span class="release-player-tags-label">{isRu() ? 'теги' : 'tags'}</span>
+          <span class="release-player-tags-label">{'tags'}</span>
           <For each={props.release.genres!.sub}>
             {(tag) => (
               <a

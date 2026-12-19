@@ -14,7 +14,10 @@ import {
 export function CustomVideoPlayer(props: {
   sources: Array<{ url: string; type: string; resolution?: string }>
   poster?: string
+  chapters?: Array<{ time: number; title: string }>
+  seekTo?: { time: number; nonce: number } | null
   onTimeUpdate?: (current: number, duration: number) => void
+  onPlaybackState?: (playing: boolean, currentTime: number) => void
 }) {
   let videoRef: HTMLVideoElement | undefined
   let containerRef: HTMLDivElement | undefined
@@ -176,6 +179,15 @@ export function CustomVideoPlayer(props: {
     videoRef.muted = muted()
   })
 
+  createEffect(() => {
+    const target = props.seekTo
+    if (target && videoRef) {
+      try {
+        videoRef.currentTime = target.time
+      } catch {}
+    }
+  })
+
   onCleanup(() => {
     if (controlsTimer) clearTimeout(controlsTimer)
     if (hlsInstance) {
@@ -199,9 +211,11 @@ export function CustomVideoPlayer(props: {
 
   function onVideoPlay() {
     setPlaying(true)
+    props.onPlaybackState?.(true, videoRef?.currentTime || 0)
   }
   function onVideoPause() {
     setPlaying(false)
+    props.onPlaybackState?.(false, videoRef?.currentTime || 0)
   }
   function onVideoTimeUpdate() {
     if (!videoRef) return
@@ -211,6 +225,7 @@ export function CustomVideoPlayer(props: {
       setBuffered(videoRef.buffered.end(videoRef.buffered.length - 1))
     }
     props.onTimeUpdate?.(videoRef.currentTime, videoRef.duration || 0)
+    props.onPlaybackState?.(playing(), videoRef.currentTime)
   }
   function onVideoLoadedMeta() {
     if (!videoRef) return
@@ -429,6 +444,7 @@ export function CustomVideoPlayer(props: {
         setMuted={setMuted}
         setVolume={setVolume}
         setFullscreen={setFullscreen}
+        chapters={props.chapters}
       />
     </div>
   )

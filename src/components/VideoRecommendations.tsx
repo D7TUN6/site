@@ -10,7 +10,7 @@ export function VideoRecommendations(props: {
   const recs = createMemo(() => props.entries.filter((e) => e.slug !== props.currentSlug).slice(0, 8))
   return (
     <aside class="video-recs">
-      <h2 class="video-recs-head">{props.lang === 'ru' ? 'рекомендации' : 'recommendations'}</h2>
+      <h2 class="video-recs-head">{'recommendations'}</h2>
       <For each={recs()}>
         {(entry) => (
           <a

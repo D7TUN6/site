@@ -1,5 +1,5 @@
 import { createSignal, For, Show, onMount, onCleanup } from 'solid-js'
-import { X, SlidersHorizontal, Radio, Sparkles, type Settings2, Search, RotateCcw, SkipForward } from 'lucide-solid'
+import { X, SlidersHorizontal, Radio, Sparkles, type Settings2, RotateCcw, SkipForward } from 'lucide-solid'
 import { DimensionCPedal } from './dimension-c-pedal'
 import { BiscuitGear } from './biscuit-gear'
 import { MidiverbGear } from './midiverb-gear'
@@ -7,10 +7,8 @@ import { SpaceEchoGear } from './space-echo-gear'
 import { getLocaleDictionarySync, t as tt } from '@/lib/i18n'
 import {
   getAudioEngine,
-  EQ_FREQUENCIES,
   type EqPresetName,
   type Quality,
-  type ProfileFilter,
   type CassetteType,
   type DeckType,
   type BiscuitFilterMode,
@@ -18,14 +16,13 @@ import {
   type PatchNodeId,
   type PatchRoute,
 } from '@/lib/audio/audio-engine'
+import { parseEqCsv } from '@/lib/audio/csv-eq'
 import { getMidiverbProgram } from '@/lib/audio/midiverb-programs'
 import { midiverbIrAvailable } from '@/lib/audio/midiverb-irs'
 import type { Lang } from '@/types/content'
 
 import { toErrorMessage } from '@/lib/async-state'
 type Tab = 'quality' | 'equalizer' | 'effects'
-
-type EqSearchResult = { brand: string; model: string; path: string }
 
 const QUALITY_OPTIONS: { value: Quality; label: string; desc: string }[] = [
   { value: 'extreme_lobit', label: 'Extreme Lo-bit', desc: '32kbps mono // extreme compression' },
@@ -68,7 +65,7 @@ const TAB_ICONS: Record<Tab, typeof Settings2> = {
 }
 
 function formatFreq(hz: number): string {
-  return hz >= 1000 ? `${hz / 1000}k` : `${hz}`
+  return hz >= 1000 ? `${hz / 1000}K` : `${hz}`
 }
 
 type DeviceId = 'biscuit' | 'dimension' | 'spaceEcho' | 'midiverb'
@@ -375,14 +372,8 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
   }
 
 
-  const [eqSearchQuery, setEqSearchQuery] = createSignal('')
-  const [eqSearchResults, setEqSearchResults] = createSignal<EqSearchResult[]>([])
-  const [eqSearching, setEqSearching] = createSignal(false)
-  const [eqSearchOpen, setEqSearchOpen] = createSignal(false)
-  const [eqSearchError, setEqSearchError] = createSignal<string | null>(null)
-  let searchTimer: number | null = null
-  let searchInputRef: HTMLInputElement | undefined
-  let searchBoxRef: HTMLDivElement | undefined
+  const [eqImportError, setEqImportError] = createSignal<string | null>(null)
+  const [eqImportName, setEqImportName] = createSignal<string | null>(null)
 
   let unsub: (() => void) | null = null
   onMount(() => {
@@ -391,9 +382,8 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
       const toSave = {
         quality: state.quality,
         eqPreset: state.eqPreset,
-        eqGains: state.eqGains,
-        autoEqModel: state.autoEqModel,
-        autoEqFilters: state.autoEqFilters,
+        eqBands: state.eqBands,
+        eqPreampDb: state.eqPreampDb,
         tapeEnabled: state.tapeEnabled,
         tapeSaturation: state.tapeSaturation,
         cassetteType: state.cassetteType,
@@ -446,15 +436,13 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
     unsub?.()
     endPointerDrag?.()
     if (layoutPersistTimer != null) window.clearTimeout(layoutPersistTimer)
-    if (searchTimer != null) clearTimeout(searchTimer)
   })
 
 
 
   const selectedPreset = () => engineState().eqPreset
-  const eqGains = () => engineState().eqGains
-  const autoEqModel = () => engineState().autoEqModel
-  const hasAutoEq = () => autoEqModel() !== null
+  const eqBands = () => engineState().eqBands
+  const eqPreampDb = () => engineState().eqPreampDb
   const deck = () => engineState().deckMechanism
   const tapeOn = () => engineState().tapeEnabled
 
@@ -771,14 +759,12 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
   }
 
   function handleEqSlider(index: number, value: number) {
-    if (hasAutoEq()) return
-    const gains = [...engineState().eqGains]
-    gains[index] = value
-    engine.setEqGains(gains)
+    engine.setEqBandGain(index, value)
   }
 
   function handlePresetChange(name: EqPresetName) {
-    if (hasAutoEq() && name !== 'manual') return
+    setEqImportName(null)
+    setEqImportError(null)
     engine.setEqPreset(name)
   }
 
@@ -790,16 +776,6 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
     return gain > 0 ? `+${gain}` : `${gain}`
   }
 
-  function onPointerDown(event: PointerEvent) {
-    const node = event.target as Node | null
-    if (!node || !searchBoxRef) return
-    if (searchBoxRef.contains(node)) return
-    setEqSearchOpen(false)
-  }
-
-  onMount(() => window.addEventListener('pointerdown', onPointerDown))
-  onCleanup(() => window.removeEventListener('pointerdown', onPointerDown))
-
   onMount(() => {
     vuRaf = requestAnimationFrame(vuFrame)
   })
@@ -810,66 +786,26 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
     releaseOvldNode()
   })
 
-  async function doSearch(q: string) {
-    if (!q.trim()) {
-      setEqSearchResults([])
-      setEqSearchOpen(false)
-      setEqSearchError(null)
-      return
-    }
-    setEqSearching(true)
-    setEqSearchError(null)
+  async function onEqFileSelected(file: File | null) {
+    if (!file) return
     try {
-      const res = await fetch(`/api/eq/search?q=${encodeURIComponent(q)}`)
-      if (!res.ok) return
-      const data = (await res.json()) as { results: EqSearchResult[] }
-      setEqSearchResults(data.results)
-      setEqSearchOpen(data.results.length > 0)
-    } catch {
-      console.warn('Failed to search EQ presets')
-      setEqSearchResults([])
-    } finally {
-      setEqSearching(false)
-    }
-  }
-
-  function onSearchInput(value: string) {
-    setEqSearchQuery(value)
-    if (searchTimer) clearTimeout(searchTimer)
-    searchTimer = window.setTimeout(() => doSearch(value), 300)
-  }
-
-  async function selectAutoEqProfile(entry: EqSearchResult) {
-    setEqSearchError(null)
-    try {
-      const res = await fetch(`/api/eq/profile?id=${encodeURIComponent(entry.path)}`)
-      const data = (await res.json()) as { error?: string; detail?: string; preamp?: number; filters?: ProfileFilter[] }
-      if (!res.ok) {
-        setEqSearchError(data.error || data.detail || 'Failed to load profile')
-        return
-      }
-      if (data.filters) {
-        engine.applyAutoEqProfile(data.filters, data.preamp)
-        engine.setAutoEqModel(`${entry.brand} ${entry.model}`)
-      }
-      setEqSearchQuery('')
-      setEqSearchResults([])
-      setEqSearchOpen(false)
+      const parsed = parseEqCsv(await file.text())
+      engine.setEqBands(parsed.bands)
+      engine.setEqPreampDb(parsed.preampDb)
+      setEqImportName(file.name)
+      setEqImportError(null)
     } catch (err) {
-      setEqSearchError(toErrorMessage(err, 'Network error'))
+      setEqImportError(toErrorMessage(err, 'Could not parse EQ file'))
     }
   }
 
-  function resetAutoEq() {
-    engine.clearAutoEqFilters()
-    setEqSearchQuery('')
-    setEqSearchResults([])
-    setEqSearchOpen(false)
-    setEqSearchError(null)
+  function resetEqImport() {
+    engine.resetEq()
+    setEqImportName(null)
+    setEqImportError(null)
   }
 
   function isPresetActive(name: EqPresetName) {
-    if (hasAutoEq()) return false
     return selectedPreset() === name
   }
 
@@ -940,14 +876,14 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
           <div class="audio-settings-norm-row">
             <span class="audio-settings-norm-label">{translateAudio('normalization', 'loudness normalization')}</span>
             <div class="audio-settings-norm-presets">
-              {(['standard', 'loud', 'off'] as const).map((mode) => (
+              {(['standard', 'off'] as const).map((mode) => (
                 <button
                   type="button"
                   class={`audio-settings-eq-preset${engineState().normalizationMode === mode ? ' is-active' : ''}`}
                   onClick={() => engine.setNormalizationMode(mode)}
                   aria-pressed={engineState().normalizationMode === mode}
                 >
-                  {mode === 'standard' ? 'standard (-14 lufs)' : mode === 'loud' ? 'loud (-11 lufs)' : 'off'}
+                  {mode === 'standard' ? 'standard (-14 lufs)' : 'off'}
                 </button>
               ))}
             </div>
@@ -955,69 +891,50 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
         </Show>
 
         <Show when={activeTab() === 'equalizer'}>
-          <div class="audio-settings-autoeq">
-            <div class="audio-settings-autoeq-head">
-              <span class="audio-settings-autoeq-label">
-                {translateAudio('headphoneComp', 'Headphone Compensation (AutoEQ)')}
+          <div class="audio-settings-eqimport">
+            <div class="audio-settings-eqimport-head">
+              <span class="audio-settings-eqimport-label">
+                {translateAudio('eqImport', 'Import EQ curve (Wavelet / squig.link CSV)')}
               </span>
-              <Show when={hasAutoEq()}>
-                <button
-                  type="button"
-                  class="audio-settings-autoeq-reset"
-                  onClick={resetAutoEq}
-                  aria-label={translateAudio('resetAutoEq', 'Reset AutoEQ')}
-                >
-                  <RotateCcw aria-hidden="true" />
-                </button>
-              </Show>
+              <button
+                type="button"
+                class="audio-settings-eqimport-reset"
+                onClick={resetEqImport}
+                aria-label={translateAudio('resetEq', 'Reset EQ')}
+              >
+                <RotateCcw aria-hidden="true" />
+              </button>
             </div>
-            <div ref={searchBoxRef} class="audio-settings-autoeq-search">
-              <Search class="audio-settings-autoeq-search-icon" aria-hidden="true" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                class="audio-settings-autoeq-input"
-                placeholder={translateAudio('searchHeadphones', 'Search headphone model...')}
-                value={eqSearchQuery()}
-                onInput={(e) => onSearchInput(e.currentTarget.value)}
-                onFocus={() => {
-                  if (eqSearchResults().length > 0) setEqSearchOpen(true)
-                }}
-                aria-label={translateAudio('searchHeadphones', 'Search headphones')}
-                aria-autocomplete="list"
-              />
-              <Show when={eqSearching()}>
-                <span class="audio-settings-autoeq-spinner" />
-              </Show>
+            <div class="audio-settings-eqimport-row">
+              <label class="audio-settings-eqimport-btn">
+                {translateAudio('importEqFile', 'Import CSV')}
+                <input
+                  type="file"
+                  accept=".csv,.txt,text/csv,text/plain"
+                  hidden
+                  onChange={(e) => {
+                    void onEqFileSelected(e.currentTarget.files?.[0] ?? null)
+                    e.currentTarget.value = ''
+                  }}
+                />
+              </label>
+              <span class="audio-settings-eqimport-hint">
+                {translateAudio('eqImportHint', 'frequency,gain rows or parametric profile')}
+              </span>
             </div>
-            <Show when={eqSearchError()}>
-              <div class="audio-settings-autoeq-error">{eqSearchError()}</div>
+            <Show when={eqImportError()}>
+              <div class="audio-settings-eqimport-error">{eqImportError()}</div>
             </Show>
-            <Show when={eqSearchOpen() && eqSearchResults().length > 0}>
-              <div class="audio-settings-autoeq-dropdown" role="listbox">
-                <For each={eqSearchResults()}>
-                  {(entry) => (
-                    <button
-                      type="button"
-                      class="audio-settings-autoeq-result"
-                      onClick={() => selectAutoEqProfile(entry)}
-                      role="option"
-                    >
-                      <span class="audio-settings-autoeq-result-brand">{entry.brand}</span>
-                      <span class="audio-settings-autoeq-result-model">{entry.model}</span>
-                    </button>
-                  )}
-                </For>
-              </div>
-            </Show>
-            <Show when={hasAutoEq()}>
-              <div class="audio-settings-autoeq-active">
-                {translateAudio('autoEqLabel', 'AutoEQ')}: <strong>{autoEqModel()}</strong>
+            <Show when={eqImportName()}>
+              <div class="audio-settings-eqimport-active">
+                <strong>{eqImportName()}</strong>
               </div>
             </Show>
           </div>
 
-          <div class="audio-settings-eq-presets">
+          <div class="audio-settings-eq-presets-frame">
+            <span class="audio-settings-eq-presets-title">presets</span>
+            <div class="audio-settings-eq-presets">
             <For each={EQ_PRESET_OPTIONS}>
               {(preset) => (
                 <button
@@ -1025,33 +942,48 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
                   class={`audio-settings-eq-preset${isPresetActive(preset.value) ? ' is-active' : ''}`}
                   onClick={() => handlePresetChange(preset.value)}
                   aria-pressed={isPresetActive(preset.value)}
-                  disabled={hasAutoEq() && preset.value !== 'manual'}
                 >
                   {preset.label}
                 </button>
               )}
             </For>
+            </div>
           </div>
-          <div class="audio-settings-eq-bands">
-            <For each={EQ_FREQUENCIES}>
-              {(freq, idx) => (
+          <div class="audio-settings-eq-frame">
+            <div class="audio-settings-eq-preamp-col">
+              <span class="audio-settings-eq-preamp-label">{translateAudio('preamp', 'Preamp')}</span>
+              <input
+                type="range"
+                class="audio-settings-eq-slider"
+                min="-24"
+                max="24"
+                step="0.5"
+                value={eqPreampDb()}
+                onInput={(e) => engine.setEqPreampDb(Number(e.currentTarget.value))}
+                aria-label={translateAudio('preamp', 'Preamp')}
+              />
+              <span class="audio-settings-eq-value">{formatGainLabel(eqPreampDb())}</span>
+            </div>
+            <div class="audio-settings-eq-bands">
+            <For each={eqBands()}>
+              {(band, idx) => (
                 <div class="audio-settings-eq-band">
-                  <span class="audio-settings-eq-value">{formatGainLabel(eqGains()[idx()])}</span>
+                  <span class="audio-settings-eq-value">{formatGainLabel(band.gain)}</span>
                   <input
                     type="range"
-                    class={`audio-settings-eq-slider${hasAutoEq() ? ' is-disabled' : ''}`}
-                    min="-12"
-                    max="12"
+                    class="audio-settings-eq-slider"
+                    min="-24"
+                    max="24"
                     step="0.5"
-                    value={eqGains()[idx()]}
-                    disabled={hasAutoEq()}
+                    value={band.gain}
                     onInput={(e) => handleEqSlider(idx(), Number(e.currentTarget.value))}
-                    aria-label={`${freq}Hz`}
+                    aria-label={`${formatFreq(band.frequency)}Hz`}
                   />
-                  <span class="audio-settings-eq-freq">{formatFreq(freq)}</span>
+                  <span class="audio-settings-eq-freq">{formatFreq(band.frequency)}</span>
                 </div>
               )}
             </For>
+            </div>
           </div>
         </Show>
 

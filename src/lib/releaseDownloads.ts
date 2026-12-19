@@ -15,7 +15,7 @@ export type DownloadFormatArgs = {
   resampler: AudioResampler
   bitrateMode: AudioBitrateMode
   bitrate: number
-  normalize?: 'standard' | 'loud' | 'off'
+  normalize?: 'standard' | 'off'
 }
 
 export type DownloadProgressEvent =
@@ -50,9 +50,10 @@ function abortError(): Error {
 function awaitJobDone(
   jobId: string,
   onProgress: (event: DownloadProgressEvent) => void,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  basePath: string,
 ): Promise<{ filePath: string; filename: string }> {
-  const es = new EventSource(`/api/download/job/${encodeURIComponent(jobId)}/events`)
+  const es = new EventSource(`${basePath}/job/${encodeURIComponent(jobId)}/events`)
   let esClosed = false
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -129,9 +130,10 @@ function awaitJobDone(
 
 async function downloadFromJob(
   jobId: string,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  basePath: string,
 ): Promise<{ blob: Blob; contentDisposition: string | null }> {
-  const fileResp = await fetch(`/api/download/job/${encodeURIComponent(jobId)}`, {
+  const fileResp = await fetch(`${basePath}/job/${encodeURIComponent(jobId)}`, {
     cache: 'no-store',
     signal,
   })
@@ -147,9 +149,10 @@ export async function downloadReleaseWithProgress(
   opts: DownloadFormatArgs,
   onProgress: (event: DownloadProgressEvent) => void,
   signal?: AbortSignal,
+  basePath = '/api/releases',
 ): Promise<Blob> {
   const payload = { slug: release.slug, ...opts }
-  const resp = await fetch('/api/download/prepare', {
+  const resp = await fetch(`${basePath}/prepare`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -160,8 +163,8 @@ export async function downloadReleaseWithProgress(
   }
   const { jobId } = await resp.json()
 
-  const { filename } = await awaitJobDone(jobId, onProgress, signal)
-  const { blob, contentDisposition } = await downloadFromJob(jobId, signal)
+  const { filename } = await awaitJobDone(jobId, onProgress, signal, basePath)
+  const { blob, contentDisposition } = await downloadFromJob(jobId, signal, basePath)
   Object.defineProperty(blob, 'name', { value: parseDownloadFileName(contentDisposition, filename) })
   return blob
 }
@@ -172,9 +175,10 @@ export async function downloadTrackWithProgress(
   opts: DownloadFormatArgs,
   onProgress: (event: DownloadProgressEvent) => void,
   signal?: AbortSignal,
+  basePath = '/api/releases',
 ): Promise<Blob> {
   const payload = { slug: release.slug, track: String(trackIndex), ...opts }
-  const resp = await fetch('/api/download/prepare', {
+  const resp = await fetch(`${basePath}/prepare`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -185,8 +189,8 @@ export async function downloadTrackWithProgress(
   }
   const { jobId } = await resp.json()
 
-  const { filename } = await awaitJobDone(jobId, onProgress, signal)
-  const { blob, contentDisposition } = await downloadFromJob(jobId, signal)
+  const { filename } = await awaitJobDone(jobId, onProgress, signal, basePath)
+  const { blob, contentDisposition } = await downloadFromJob(jobId, signal, basePath)
   Object.defineProperty(blob, 'name', { value: parseDownloadFileName(contentDisposition, filename) })
   return blob
 }

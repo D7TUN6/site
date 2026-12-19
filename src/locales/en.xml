@@ -22,7 +22,6 @@
     <detecting>detecting language...</detecting>
     <fallback>if redirect failed, open:</fallback>
     <english>english version</english>
-    <russian>русская версия</russian>
   </loader>
   <audio>
     <heading>Audio Settings</heading>
@@ -45,10 +44,11 @@
     <tabQuality>Quality</tabQuality>
     <tabEq>EQ</tabEq>
     <tabEffects>Effects</tabEffects>
-    <headphoneComp>Headphone Compensation (AutoEQ)</headphoneComp>
-    <searchHeadphones>Search headphone model...</searchHeadphones>
-    <resetAutoEq>Reset AutoEQ</resetAutoEq>
-    <autoEqLabel>AutoEQ</autoEqLabel>
+    <eqImport>Import EQ curve (Wavelet / squig.link CSV)</eqImport>
+    <eqImportHint>frequency,gain rows or parametric profile</eqImportHint>
+    <importEqFile>Import CSV</importEqFile>
+    <preamp>Preamp</preamp>
+    <resetEq>Reset EQ</resetEq>
     <killSwitch>Kill Switch</killSwitch>
     <panic>Panic</panic>
     <tapeEmulation>Tape Emulation</tapeEmulation>

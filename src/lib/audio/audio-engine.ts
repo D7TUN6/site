@@ -1,5 +1,5 @@
 import {
-  type ProfileFilter,
+  type EqBand,
   type EqPresetName,
   type Quality,
   type CassetteType,
@@ -11,8 +11,9 @@ import {
   type AudioEngineState,
   type PatchNodeId,
   type PatchRoute,
-  EQ_FREQUENCIES,
   EQ_PRESETS,
+  defaultEqBands,
+  sanitizeEqBands,
 } from './types.js'
 import { AudioStateManager } from './AudioStateManager.js'
 import { BiscuitProcessor } from './BiscuitProcessor.js'
@@ -26,7 +27,7 @@ import { createPlugins } from './plugin-registry.js'
 import { DEFAULT_PATCH_ROUTES } from './AudioStateManager.js'
 
 export type {
-  ProfileFilter,
+  EqBand,
   EqPresetName,
   Quality,
   CassetteType,
@@ -39,7 +40,6 @@ export type {
   PatchNodeId,
   PatchRoute,
 }
-export { EQ_FREQUENCIES }
 
 // ── Setter Config ──
 
@@ -265,8 +265,8 @@ export class AudioEngine {
   createScopeAnalyser(): { analyser: AnalyserNode; disconnect: () => void } | null {
     if (!this.ctx || this.ctx.state === 'closed' || !this.masterGain) return null
     const analyser = this.ctx.createAnalyser()
-    analyser.fftSize = 1024
-    analyser.smoothingTimeConstant = 0.82
+    analyser.fftSize = 2048
+    analyser.smoothingTimeConstant = 0.7
     this.masterGain.connect(analyser)
     gcAnchor.add(analyser)
     return {
@@ -289,7 +289,7 @@ export class AudioEngine {
     const tap = this.spaceEchoProc?.inputNode
     if (!this.ctx || this.ctx.state === 'closed' || !tap) return null
     const analyser = this.ctx.createAnalyser()
-    analyser.fftSize = 1024
+    analyser.fftSize = 2048
     tap.connect(analyser)
     gcAnchor.add(analyser)
     return {
@@ -311,7 +311,7 @@ export class AudioEngine {
     const tap = this.midiverbProc?.dspNode
     if (!this.ctx || this.ctx.state === 'closed' || !tap) return null
     const analyser = this.ctx.createAnalyser()
-    analyser.fftSize = 1024
+    analyser.fftSize = 2048
     tap.connect(analyser)
     gcAnchor.add(analyser)
     return {
@@ -535,12 +535,28 @@ export class AudioEngine {
 
   // ── EQ ──
 
-  setEqGains(gains: number[]): void {
+  setEqBands(bands: EqBand[]): void {
+    const clean = sanitizeEqBands(bands)
+    if (!clean) return
     const raw = this.stateManager.getRawState()
-    for (let i = 0; i < 10; i++) {
-      raw.eqGains[i] = Math.max(-40, Math.min(40, gains[i] ?? 0))
-    }
+    raw.eqBands = clean
     raw.eqPreset = 'manual'
+    if (this.graphBuilt) this.eqProc.sync(raw)
+    this.emit()
+  }
+
+  setEqBandGain(index: number, gain: number): void {
+    const raw = this.stateManager.getRawState()
+    const g = Math.max(-40, Math.min(40, gain))
+    raw.eqBands = raw.eqBands.map((b, i) => (i === index ? { ...b, gain: g } : b))
+    raw.eqPreset = 'manual'
+    if (this.graphBuilt) this.eqProc.sync(raw)
+    this.emit()
+  }
+
+  setEqPreampDb(db: number): void {
+    const raw = this.stateManager.getRawState()
+    raw.eqPreampDb = Math.max(-24, Math.min(24, db))
     if (this.graphBuilt) this.eqProc.sync(raw)
     this.emit()
   }
@@ -548,12 +564,19 @@ export class AudioEngine {
   setEqPreset(preset: EqPresetName): void {
     const raw = this.stateManager.getRawState()
     raw.eqPreset = preset
-    const presetGains = EQ_PRESETS[preset]
-    if (presetGains) {
-      for (let i = 0; i < 10; i++) {
-        raw.eqGains[i] = presetGains[i] ?? 0
-      }
+    if (preset !== 'manual') {
+      raw.eqBands = defaultEqBands(EQ_PRESETS[preset])
+      raw.eqPreampDb = 0
     }
+    if (this.graphBuilt) this.eqProc.sync(raw)
+    this.emit()
+  }
+
+  resetEq(): void {
+    const raw = this.stateManager.getRawState()
+    raw.eqBands = defaultEqBands()
+    raw.eqPreampDb = 0
+    raw.eqPreset = 'manual'
     if (this.graphBuilt) this.eqProc.sync(raw)
     this.emit()
   }
@@ -723,7 +746,7 @@ export class AudioEngine {
     this.emit()
   }
 
-  setNormalizationMode(mode: 'standard' | 'loud' | 'off'): void {
+  setNormalizationMode(mode: 'standard' | 'off'): void {
     const raw = this.stateManager.getRawState()
     raw.normalizationMode = mode
     this.emit()
@@ -757,44 +780,6 @@ export class AudioEngine {
     this._killSwitch = false
   }
 
-  // ── AutoEQ ──
-
-  applyAutoEqProfile(filters: ProfileFilter[], preamp: number = 0): void {
-    const raw = this.stateManager.getRawState()
-    raw.autoEqFilters = filters
-    raw.eqPreset = 'manual'
-    for (let i = 0; i < 10; i++) {
-      raw.eqGains[i] = 0
-    }
-    for (const f of filters) {
-      const idx = EQ_FREQUENCIES.indexOf(f.frequency)
-      if (idx >= 0) {
-        raw.eqGains[idx] = f.gain + preamp
-      }
-    }
-    if (this.graphBuilt) {
-      this.eqProc.applyProfileDirect(filters, preamp)
-    }
-    this.emit()
-  }
-
-  setAutoEqModel(model: string): void {
-    const raw = this.stateManager.getRawState()
-    raw.autoEqModel = model
-    this.emit()
-  }
-
-  clearAutoEqFilters(): void {
-    const raw = this.stateManager.getRawState()
-    raw.autoEqFilters = []
-    raw.autoEqModel = null
-    for (let i = 0; i < 10; i++) {
-      raw.eqGains[i] = 0
-    }
-    if (this.graphBuilt) this.eqProc.sync(raw)
-    this.emit()
-  }
-
   // ── Tape Chew ──
 
   triggerTapeChew(): void {
@@ -812,28 +797,24 @@ export class AudioEngine {
       const saved = JSON.parse(raw)
       const state = this.stateManager.getRawState()
 
-      if (Array.isArray(saved.autoEqFilters) && saved.autoEqFilters.length > 0) {
-        state.autoEqFilters = saved.autoEqFilters as ProfileFilter[]
-        if (typeof saved.autoEqModel === 'string') {
-          state.autoEqModel = saved.autoEqModel
+      const savedBands = sanitizeEqBands(saved.eqBands)
+      if (savedBands) {
+        state.eqBands = savedBands
+        if (typeof saved.eqPreset === 'string' && saved.eqPreset in EQ_PRESETS) {
+          state.eqPreset = saved.eqPreset as EqPresetName
         }
-        if (saved.eqGains) {
-          for (let i = 0; i < 10; i++) {
-            state.eqGains[i] = Math.max(-40, Math.min(40, (saved.eqGains as number[])[i] ?? 0))
-          }
-        }
-      } else if (saved.eqPreset && saved.eqPreset !== 'manual') {
-        const presetGains = EQ_PRESETS[saved.eqPreset as EqPresetName]
-        if (presetGains) {
-          for (let i = 0; i < 10; i++) {
-            state.eqGains[i] = presetGains[i] ?? 0
-          }
-        }
+      } else if (
+        typeof saved.eqPreset === 'string' &&
+        saved.eqPreset !== 'manual' &&
+        EQ_PRESETS[saved.eqPreset as EqPresetName]
+      ) {
+        state.eqBands = defaultEqBands(EQ_PRESETS[saved.eqPreset as EqPresetName])
         state.eqPreset = saved.eqPreset as EqPresetName
-      } else if (saved.eqGains) {
-        for (let i = 0; i < 10; i++) {
-          state.eqGains[i] = Math.max(-40, Math.min(40, (saved.eqGains as number[])[i] ?? 0))
-        }
+      } else if (Array.isArray(saved.eqGains)) {
+        state.eqBands = defaultEqBands(saved.eqGains as number[])
+      }
+      if (typeof saved.eqPreampDb === 'number' && Number.isFinite(saved.eqPreampDb)) {
+        state.eqPreampDb = Math.max(-24, Math.min(24, saved.eqPreampDb))
       }
       if (typeof saved.tapeEnabled === 'boolean') state.tapeEnabled = saved.tapeEnabled
       if (typeof saved.tapeSaturation === 'number')
@@ -964,11 +945,10 @@ export class AudioEngine {
         state.biscuitBits = (1 << bits) - 1
         state.biscuitClock = num(1 - (int(saved.reduction, 1, 64, 2) - 1) / 32, 0.08, 1, 0.9)
       }
-      if (
-        typeof saved.normalizationMode === 'string' &&
-        ['standard', 'loud', 'off'].includes(saved.normalizationMode)
-      ) {
-        state.normalizationMode = saved.normalizationMode as 'standard' | 'loud' | 'off'
+      if (saved.normalizationMode === 'standard' || saved.normalizationMode === 'off') {
+        state.normalizationMode = saved.normalizationMode
+      } else if (saved.normalizationMode === 'loud') {
+        state.normalizationMode = 'standard'
       } else if (typeof saved.normalizationEnabled === 'boolean') {
         // Migrate legacy boolean setting
         state.normalizationMode = saved.normalizationEnabled ? 'standard' : 'off'

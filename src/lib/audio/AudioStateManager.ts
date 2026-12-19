@@ -1,4 +1,5 @@
 import type { AudioEngineState, PatchRoute } from './types.js'
+import { defaultEqBands } from './types.js'
 
 /** The factory signal path: four units in fixed-chain order. */
 export const DEFAULT_PATCH_ROUTES: PatchRoute[] = [
@@ -10,10 +11,9 @@ export const DEFAULT_PATCH_ROUTES: PatchRoute[] = [
 ]
 
 const DEFAULT_STATE: AudioEngineState = {
-  eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  eqBands: defaultEqBands(),
+  eqPreampDb: 0,
   eqPreset: 'manual',
-  autoEqModel: null,
-  autoEqFilters: [],
   tapeEnabled: false,
   tapeSaturation: 0.5,
   cassetteType: 'type_ii',

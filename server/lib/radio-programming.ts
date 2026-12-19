@@ -121,9 +121,29 @@ export function classifyTrack(a: AnalysisTrack, duration: number): { bucket: Rad
   return { bucket: heavy ? 'heavy_rotation' : 'deep_cuts', night }
 }
 
+type ManifestCollection = 'music' | 'analogue' | 'exethyl'
+
+const MANIFEST_COLLECTIONS: Array<{ collection: ManifestCollection; file: string }> = [
+  { collection: 'music', file: 'release-manifest.json' },
+  { collection: 'analogue', file: 'analogue-manifest.json' },
+  { collection: 'exethyl', file: 'exethyl-manifest.json' },
+]
+
+function stringSeed(value: string): number {
+  let hash = 2166136261
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+function seededChance(seed: number, key: string, probability: number): boolean {
+  return mulberry32((seed ^ stringSeed(key)) >>> 0)() < probability
+}
+
 export async function loadRadioCatalog(root: string): Promise<RadioCatalog> {
   const analysisPath = path.join(root, 'src', 'generated', 'radio-analysis.json')
-  const manifestPath = path.join(root, 'src', 'generated', 'release-manifest.json')
 
   let analysis: AnalysisFile = {}
   try {
@@ -136,48 +156,60 @@ export async function loadRadioCatalog(root: string): Promise<RadioCatalog> {
     if (track.sourceUrl) bySource.set(track.sourceUrl, track)
   }
 
-  let releases: ManifestRelease[] = []
-  try {
-    const parsed = JSON.parse(await readFile(manifestPath, 'utf8')) as { releases?: ManifestRelease[] }
-    releases = Array.isArray(parsed.releases) ? parsed.releases : []
-  } catch {
-    releases = []
-  }
-
   const tracks: RadioTrack[] = []
-  for (const release of releases) {
-    const releaseSlug = release.slug || release.sourceDirName || ''
-    const album = release.albumName || release.sourceDirName || ''
-    const artist = release.artist || 'D7TUN6'
-    const coverUrl = release.coverPreviewUrl || release.coverUrl || ''
-    const year = yearOf(release)
-    for (const track of release.tracks || []) {
-      if (!track.sourceUrl) continue
-      const filePath = path.resolve(root, 'public', normalisePath(track.sourceUrl).replace(/^\/+/, ''))
-      if (!existsSync(filePath)) continue
-      const a = bySource.get(track.sourceUrl) || {}
-      const duration = Number(a.duration ?? track.duration ?? 0)
-      const { bucket, night } = classifyTrack(a, duration)
-      tracks.push({
-        trackKey: a.trackKey || `${releaseSlug}:${track.index ?? track.title}`,
-        releaseSlug: a.releaseSlug || releaseSlug,
-        trackIndex: a.trackIndex ?? track.index ?? null,
-        title: a.title || track.title,
-        artist: a.artist || artist,
-        album: a.album || album,
-        year: a.year || year,
-        coverUrl: a.coverUrl || coverUrl,
-        sourceUrl: track.sourceUrl,
-        filePath,
-        duration,
-        genre: a.genre || 'electronic',
-        bucket,
-        night,
-        bpm: Number(a.bpm ?? 0),
-        danceability: Number(a.danceability ?? 0),
-        onsetRate: Number(a.onsetRate ?? 0),
-        likes: 0,
-      })
+  const analogueSeed = daySeed()
+  for (const { collection, file } of MANIFEST_COLLECTIONS) {
+    let releases: ManifestRelease[] = []
+    try {
+      const parsed = JSON.parse(
+        await readFile(path.join(root, 'src', 'generated', file), 'utf8'),
+      ) as { releases?: ManifestRelease[] }
+      releases = Array.isArray(parsed.releases) ? parsed.releases : []
+    } catch {
+      releases = []
+    }
+    for (const release of releases) {
+      const releaseSlug = release.slug || release.sourceDirName || ''
+      const album = release.albumName || release.sourceDirName || ''
+      const artist = release.artist || 'D7TUN6'
+      const coverUrl = release.coverPreviewUrl || release.coverUrl || ''
+      const year = yearOf(release)
+      for (const track of release.tracks || []) {
+        if (!track.sourceUrl) continue
+        const filePath = path.resolve(root, 'public', normalisePath(track.sourceUrl).replace(/^\/+/, ''))
+        if (!existsSync(filePath)) continue
+        const a = bySource.get(track.sourceUrl) || {}
+        const duration = Number(a.duration ?? track.duration ?? 0)
+        const baseKey = a.trackKey || `${releaseSlug}:${track.index ?? track.title}`
+        const trackKey = collection === 'music' ? baseKey : `${collection}:${baseKey}`
+        if (collection === 'analogue' && !seededChance(analogueSeed, trackKey, 0.3)) continue
+        const { bucket, night } = classifyTrack(a, duration)
+        const baseTitle = a.title || track.title
+        const title =
+          collection === 'analogue' && !/\(analog\)$/i.test(baseTitle.trim())
+            ? `${baseTitle} (ANALOG)`
+            : baseTitle
+        tracks.push({
+          trackKey,
+          releaseSlug: a.releaseSlug || releaseSlug,
+          trackIndex: a.trackIndex ?? track.index ?? null,
+          title,
+          artist: a.artist || artist,
+          album: a.album || album,
+          year: a.year || year,
+          coverUrl: a.coverUrl || coverUrl,
+          sourceUrl: track.sourceUrl,
+          filePath,
+          duration,
+          genre: a.genre || 'electronic',
+          bucket,
+          night,
+          bpm: Number(a.bpm ?? 0),
+          danceability: Number(a.danceability ?? 0),
+          onsetRate: Number(a.onsetRate ?? 0),
+          likes: 0,
+        })
+      }
     }
   }
 
@@ -397,6 +429,25 @@ async function renderSilence(root: string): Promise<void> {
   await writeFile(out, buf)
 }
 
+async function renderStandby(root: string): Promise<void> {
+  const out = path.join(root, 'public', 'media', 'radio', 'standby.wav')
+  if (existsSync(out)) return
+  await mkdir(path.dirname(out), { recursive: true })
+  const payload = {
+    out,
+    text: 'please standby: radio is rewinding',
+    variant: 'cassette',
+    speed: 72,
+    pitch: 64,
+    throat: 128,
+    mouth: 128,
+  }
+  await runFile(process.execPath, [path.join(root, 'scripts', 'radio', 'generate-jingle.mjs'), 'jingle', JSON.stringify(payload)], {
+    cwd: root,
+    timeout: 60_000,
+  })
+}
+
 async function needsRender(root: string, jingle: RadioJingle): Promise<boolean> {
   try {
     const info = await stat(path.join(root, JINGLE_DIR, jingle.fileName))
@@ -442,6 +493,12 @@ async function makeRadioAssetsReadable(root: string, trackFiles: string[] = []):
     } catch {
       /* track vanished mid-rebuild */
     }
+  }
+
+  try {
+    await chmod(path.join(root, 'public', 'media', 'radio', 'standby.wav'), 0o644)
+  } catch {
+    /* standby file is generated later on a cold start */
   }
 
   const dirs = [path.join(root, JINGLE_DIR), path.join(root, NIGHT_DIR)]
@@ -499,6 +556,12 @@ export async function ensureRadioAssets(root: string, db: DatabaseSync | null): 
     await renderSilence(root)
   } catch (err) {
     console.error('radio: failed to render silence bed', err)
+  }
+
+  try {
+    await renderStandby(root)
+  } catch (err) {
+    console.error('radio: failed to render standby announcement', err)
   }
 
   await makeRadioAssetsReadable(root)

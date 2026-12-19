@@ -1,5 +1,5 @@
-import type { AudioEngineState, ProfileFilter } from './types.js'
-import { EQ_FREQUENCIES, EQ_TYPES } from './types.js'
+import type { AudioEngineState } from './types.js'
+import { EQ_BAND_COUNT } from './types.js'
 import { createSafeParams } from './param-helpers.js'
 import { registerPlugin } from './plugin-registry.js'
 
@@ -20,20 +20,20 @@ export class EqProcessor {
     this.preAmp = ctx.createGain()
     this.preAmp.gain.value = 1
 
-    const eqBands: BiquadFilterNode[] = EQ_FREQUENCIES.map((freq, i) => {
+    // Fixed 31-slot chain: bands beyond the active set stay transparent
+    // (gain 0), so imported profiles of any size map slot-for-slot.
+    const eqBands: BiquadFilterNode[] = []
+    for (let i = 0; i < EQ_BAND_COUNT; i++) {
       const f = ctx.createBiquadFilter()
-      f.type = EQ_TYPES[i]
-      f.frequency.value = safe.clampFreq(freq)
+      f.type = i === 0 ? 'lowshelf' : i === EQ_BAND_COUNT - 1 ? 'highshelf' : 'peaking'
+      f.frequency.value = safe.clampFreq(20 * Math.pow(1000, i / (EQ_BAND_COUNT - 1)))
       f.gain.value = 0
       f.Q.value = safe.clampQ(0.707)
-      return f
-    })
-    EQ_FREQUENCIES.forEach((_freq, i) => {
-      if (i === 0) {
-        this.preAmp.connect(eqBands[0])
-      } else {
-        eqBands[i - 1].connect(eqBands[i])
-      }
+      eqBands.push(f)
+    }
+    eqBands.forEach((band, i) => {
+      if (i === 0) this.preAmp.connect(band)
+      else eqBands[i - 1].connect(band)
     })
     this.eqBands = eqBands
   }
@@ -43,46 +43,31 @@ export class EqProcessor {
   }
 
   get outputNode(): AudioNode {
-    return this.eqBands[9]
+    return this.eqBands[EQ_BAND_COUNT - 1]
   }
 
   connect(prev: AudioNode): AudioNode {
     prev.connect(this.preAmp)
-    return this.eqBands[9]
+    return this.eqBands[EQ_BAND_COUNT - 1]
   }
 
   sync(state: AudioEngineState): void {
     const safe = createSafeParams(this.ctx.sampleRate)
-    const gains = state.eqGains
+    const preampDb = Math.max(-24, Math.min(24, state.eqPreampDb))
+    this.preAmp.gain.value = Math.pow(10, preampDb / 20)
     for (let i = 0; i < this.eqBands.length; i++) {
-      if (this.eqBands[i]) {
-        this.eqBands[i].gain.value = safe.clampGain(gains[i] ?? 0)
-      }
-    }
-    this.syncAutoEq(state)
-  }
-
-  syncAutoEq(state: AudioEngineState): void {
-    const filters = state.autoEqFilters
-    if (filters.length === 0) return
-    for (const f of filters) {
-      const idx = EQ_FREQUENCIES.indexOf(f.frequency)
-      if (idx >= 0 && this.eqBands[idx]) {
-        this.eqBands[idx].type = f.type
-        this.eqBands[idx].frequency.value = f.frequency
-        this.eqBands[idx].Q.value = f.q
-      }
-    }
-  }
-
-  applyProfileDirect(filters: ProfileFilter[], preamp: number): void {
-    for (const f of filters) {
-      const idx = EQ_FREQUENCIES.indexOf(f.frequency)
-      if (idx >= 0 && this.eqBands[idx]) {
-        this.eqBands[idx].type = f.type
-        this.eqBands[idx].frequency.value = f.frequency
-        this.eqBands[idx].gain.value = f.gain + preamp
-        this.eqBands[idx].Q.value = f.q
+      const node = this.eqBands[i]
+      if (!node) continue
+      const band = state.eqBands[i]
+      if (band) {
+        node.type = band.type
+        node.frequency.value = safe.clampFreq(band.frequency)
+        node.gain.value = safe.clampGain(band.gain)
+        node.Q.value = safe.clampQ(band.q)
+      } else {
+        node.type = 'peaking'
+        node.gain.value = 0
+        node.Q.value = safe.clampQ(0.707)
       }
     }
   }
