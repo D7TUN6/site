@@ -74,7 +74,10 @@ export const DEFAULT_SPECIAL: SpecialData = {
       role: t('musician, designer', 'музыкантша, дизайнер'),
       avatar: 'ev.jpg',
       url: '',
-      text: t('helped fix english translation errors', 'помогала с ошибками перевода на английский'),
+      text: t(
+        'helped fix english typos. helped with recreating alesis midiverb ii: provided irs, helped polishing svg',
+        'помогала с исправлением английских опечаток. помогала с воссозданием alesis midiverb ii: предоставила irs, помогла отполировать svg',
+      ),
     },
     {
       id: 'okroshka7',

@@ -5,16 +5,14 @@ import { subscribeSpecialEvents } from '../lib/special-events.js'
 
 export function createSpecialRouter({ db }: { db: DatabaseSync }) {
   const router = express.Router()
-  const resolveLang = (value: unknown) => value === 'ru' ? 'ru' : 'en'
 
   router.get('/', (req, res) => {
-    const lang = resolveLang(req.query.lang)
     res.set('Cache-Control', 'no-cache')
-    return res.json({ ok: true, lang, special: localizeSpecial(getSpecialData(db), lang) })
+    return res.json({ ok: true, lang: 'en', special: localizeSpecial(getSpecialData(db), 'en') })
   })
 
   router.get('/events', (req, res) => {
-    const lang = resolveLang(req.query.lang)
+    const lang = 'en'
     res.set({
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',

@@ -104,7 +104,7 @@ export async function regenerateShopManifestLite() {
         images: images.map((f: string) => `/media/shop/${d.name}/images/${f}`),
         coverUrl: coverImage ? `/media/shop/${d.name}/images/${coverImage}` : null,
         coverPreviewUrl,
-        descriptionMarkdown: String(data.description?.ru || data.description?.en || ''),
+        descriptionMarkdown: String(data.description?.en || ''),
         description: { en: String(data.description?.en || ''), ru: String(data.description?.ru || '') }
       })
     } catch (error) {

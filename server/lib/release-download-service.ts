@@ -6,7 +6,7 @@ import { EventEmitter } from 'node:events'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import JSZip from 'jszip'
-import { convertAudioToFormatProgress, cacheKeyFromOpts, exists, probeAudioDuration, runRebuild } from './media-convert.js'
+import { convertAudioToFormatProgress, cacheKeyFromOpts, exists, existsNonEmpty, probeAudioDuration, runRebuild } from './media-convert.js'
 import type { ConvertAudioOpts, AudioMetadata, AudioFormat, AudioBitDepth, AudioChannels, AudioResampler, AudioBitrateMode } from './media-convert.js'
 
 const SLUG_RE = /^[a-z0-9-]{1,128}$/
@@ -72,6 +72,7 @@ type JobState = {
 export class ReleaseDownloadService {
   #root: string
   #manifestPath: string
+  #mediaRelDir: string
   #releaseBySlug = new Map<string, ManifestRelease>()
   #cacheVersionBySlug = new Map<string, { version: number; mtime: number }>()
   #jobs = new Map<string, JobState>()
@@ -81,15 +82,22 @@ export class ReleaseDownloadService {
   #cleanupTimer: ReturnType<typeof setInterval> | null = null
   #regenerationTimer: ReturnType<typeof setTimeout> | null = null
 
-  constructor({ root, manifestPath }: { root: string; manifestPath: string }) {
+  constructor({ root, manifestPath, mediaRelDir = 'music' }: { root: string; manifestPath: string; mediaRelDir?: string }) {
     this.#root = root
     this.#manifestPath = manifestPath
+    this.#mediaRelDir = mediaRelDir
   }
 
   async bootstrap() {
-    const raw = await readFile(this.#manifestPath, 'utf8')
-    const parsed = JSON.parse(raw) as { releases?: ManifestRelease[] }
-    const releases = Array.isArray(parsed.releases) ? parsed.releases : []
+    let releases: ManifestRelease[] = []
+    try {
+      const raw = await readFile(this.#manifestPath, 'utf8')
+      const parsed = JSON.parse(raw) as { releases?: ManifestRelease[] }
+      releases = Array.isArray(parsed.releases) ? parsed.releases : []
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException | null)?.code
+      if (code !== 'ENOENT') throw err
+    }
     this.#releaseBySlug = new Map(releases.map((entry) => [entry.slug, entry]))
     // Load existing cache keys from disk
     await this.#loadCacheKeys()
@@ -120,7 +128,7 @@ export class ReleaseDownloadService {
   async #loadCacheKeys() {
     for (const [slug, release] of this.#releaseBySlug) {
       const albumDir = release.sourceDirName ?? release.slug
-      const tracksDir = path.resolve(this.#root, 'public', 'media', 'music', albumDir, 'tracks', 'cache')
+      const tracksDir = path.resolve(this.#root, 'public', 'media', this.#mediaRelDir, albumDir, 'tracks', 'cache')
       try {
         const entries = await readdir(tracksDir).catch(() => [] as string[])
         const keys = new Set<string>()
@@ -206,7 +214,7 @@ export class ReleaseDownloadService {
           const stem = this.#stemForTrack(track)
           const newCachedFile = path.join(newCacheDir, `${stem}${ext}`)
 
-          if (!(await exists(newCachedFile))) {
+          if (!(await existsNonEmpty(newCachedFile))) {
             anyConverted = true
             const meta = this.#metadataForTrack(release, track)
             const coverAbs = this.#coverAbsForRelease(release)
@@ -234,7 +242,7 @@ export class ReleaseDownloadService {
         // Generate new ZIP
         const newZipFilename = path.basename(`${slug}-${fmt}.zip`)
         const newZipPath = path.join(newCacheDir, newZipFilename)
-        if (!(await exists(newZipPath))) {
+        if (!(await existsNonEmpty(newZipPath))) {
           const writeStream = createWriteStream(newZipPath)
           const zipStream = zip.generateNodeStream({
             type: 'nodebuffer',
@@ -277,7 +285,7 @@ export class ReleaseDownloadService {
         await this.#bumpCacheVersion(slug, albumDir)
 
         // Re-discover existing cache keys from disk
-        const tracksDir = path.resolve(this.#root, 'public', 'media', 'music', albumDir, 'tracks', 'cache')
+        const tracksDir = path.resolve(this.#root, 'public', 'media', this.#mediaRelDir, albumDir, 'tracks', 'cache')
         const entries = await readdir(tracksDir).catch(() => [] as string[])
         const keys = new Set<string>()
         for (const entry of entries) {
@@ -340,7 +348,7 @@ export class ReleaseDownloadService {
   async #getCacheVersion(slug: string, albumDir: string): Promise<number> {
     const existing = this.#cacheVersionBySlug.get(slug)
     if (existing) return existing.version
-    const versionFile = path.resolve(this.#root, 'public', 'media', 'music', albumDir, '.cache-version')
+    const versionFile = path.resolve(this.#root, 'public', 'media', this.#mediaRelDir, albumDir, '.cache-version')
     let version = 1
     if (await exists(versionFile)) {
       try {
@@ -354,7 +362,7 @@ export class ReleaseDownloadService {
   async #bumpCacheVersion(slug: string, albumDir: string) {
     const existing = this.#cacheVersionBySlug.get(slug)
     const version = existing ? existing.version + 1 : 2
-    const versionFile = path.resolve(this.#root, 'public', 'media', 'music', albumDir, '.cache-version')
+    const versionFile = path.resolve(this.#root, 'public', 'media', this.#mediaRelDir, albumDir, '.cache-version')
     await writeFile(versionFile, String(version), 'utf8')
     this.#cacheVersionBySlug.set(slug, { version, mtime: Date.now() })
   }
@@ -434,7 +442,7 @@ export class ReleaseDownloadService {
   }
 
   #getCacheDir(albumDir: string, cacheKey: string): string {
-    return path.resolve(this.#root, 'public', 'media', 'music', albumDir, 'tracks', 'cache', cacheKey)
+    return path.resolve(this.#root, 'public', 'media', this.#mediaRelDir, albumDir, 'tracks', 'cache', cacheKey)
   }
 
   #stemForTrack(track: ManifestTrack): string {

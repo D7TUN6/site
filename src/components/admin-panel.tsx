@@ -114,6 +114,8 @@ export type AdminPanelProps = {
   verifyAdminArtist: (id: number, verified: boolean) => Promise<{ ok: boolean; verified: boolean }>
   getAdminSupportTickets: (status?: string) => Promise<{ ok: boolean; tickets: AdminSupportTicket[] }>
   updateAdminSupportTicket: (id: number, data: { status?: string; adminNotes?: string }) => Promise<{ ok: boolean }>
+  sections: Accessor<string[]>
+  releaseBasePath: Accessor<string>
 }
 
 export type ShopEditState = {
@@ -136,6 +138,8 @@ export type AdminPanelOwnProps = {
   publicConfig: Accessor<PublicConfig | null>
   isAdminRoute: Accessor<boolean>
   refreshPublicConfig: () => Promise<void>
+  sections: Accessor<string[]>
+  setAdminSections: Setter<string[]>
 }
 
 // The controller hook lives here (inside the lazy AdminPanel chunk) instead
@@ -149,6 +153,8 @@ export function AdminPanel(props: AdminPanelOwnProps) {
     publicConfig: props.publicConfig,
     isAdminRoute: props.isAdminRoute,
     refreshPublicConfig: props.refreshPublicConfig,
+    sections: props.sections,
+    setAdminSections: props.setAdminSections,
   })
   return <InnerAdminPanel lang={props.lang} {...admin.props} />
 }

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const role = process.argv[2] ?? 'web'
@@ -44,15 +44,26 @@ function run(cmd: string, args: string[], cwd?: string): Promise<number> {
 function seedGenerated(): void {
   const generatedDir = '/app/src/generated'
   const seedDir = '/app/generated-seed'
-  if (existsSync(join(generatedDir, 'release-manifest.json'))) return
   mkdirSync(generatedDir, { recursive: true })
-  // The image build has no media library mounted, so generate the manifests
-  // here against the runtime mounts when the volume is empty.
-  for (const script of ['scripts/generate-releases.ts', 'scripts/generate-shop.ts']) {
-    spawnSync(process.execPath, [script], { cwd: '/app', stdio: 'inherit', env: process.env })
+  if (!existsSync(join(generatedDir, 'release-manifest.json'))) {
+    // The image build has no media library mounted, so generate the manifests
+    // here against the runtime mounts when the volume is empty.
+    for (const script of ['scripts/generate-releases.ts', 'scripts/generate-shop.ts']) {
+      spawnSync(process.execPath, [script], { cwd: '/app', stdio: 'inherit', env: process.env })
+    }
   }
-  if (existsSync(join(generatedDir, 'release-manifest.json'))) return
-  if (existsSync(seedDir)) cpSync(seedDir, generatedDir, { recursive: true })
+  if (!existsSync(join(generatedDir, 'release-manifest.json')) && existsSync(seedDir)) {
+    cpSync(seedDir, generatedDir, { recursive: true })
+    return
+  }
+  // Existing installs may predate newer collections; fill in only the files
+  // the mounted generated directory does not have yet.
+  if (existsSync(seedDir)) {
+    for (const name of readdirSync(seedDir)) {
+      const dest = join(generatedDir, name)
+      if (!existsSync(dest)) cpSync(join(seedDir, name), dest, { recursive: true })
+    }
+  }
 }
 
 function templateIcecast(): string {

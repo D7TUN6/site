@@ -7,6 +7,7 @@ declare module 'express-serve-static-core' {
       email: string
       emailVerified: boolean
       role: string
+    sections?: string[]
     } | null
     isAdmin?: boolean
   }
