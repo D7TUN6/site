@@ -97,6 +97,20 @@ let liveTrackDuration = 0
 let liveTrackListSignature: string | null = null
 const REPEAT_GRACE_SECONDS = 1.5
 
+type StickyTrack = {
+  title: string
+  artist: string
+  album: string
+  coverUrl: string
+  year: string
+  trackKey: string
+  genre: string
+  duration: number
+  startedAt: number
+}
+
+let lastMusicTrack: StickyTrack | null = null
+
 // listener tracking: client id/ip -> last activity timestamp (ms)
 const activeListeners = new Map<string, number>()
 const LISTENER_TTL = 120_000
@@ -130,7 +144,18 @@ function rebuildIndexes() {
   trackByKey = new Map(catalog.tracks.map((t) => [t.trackKey, t]))
 }
 
+export function isIdentLikeTitle(rawTitle: string): boolean {
+  const needle = rawTitle.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!needle) return false
+  return (
+    needle.includes('[sys_id') ||
+    /(?:^|\s-\s)station[\s_-]*id(?:ent)?\s*$/.test(needle) ||
+    /(?:^|\s-\s)top of hour\s*$/.test(needle)
+  )
+}
+
 function resolveCatalogTrack(rawTitle: string): { track: RadioTrack; title: string } | null {
+  if (isIdentLikeTitle(rawTitle)) return null
   const exact = findTrackByTitle(catalog, rawTitle)
   if (exact) return { track: exact, title: exact.title }
   // Icecast may prefix the act ("D7TUN6 - Acid Tears") or append a suffix.
@@ -141,9 +166,12 @@ function resolveCatalogTrack(rawTitle: string): { track: RadioTrack; title: stri
     if (hit) return { track: hit, title: hit.title }
   }
   const needle = rawTitle.trim().toLowerCase().replace(/\s+/g, ' ')
-  const suffix = catalog.tracks.find((t) =>
-    needle.endsWith(t.title.trim().toLowerCase().replace(/\s+/g, ' ')),
-  )
+  const suffix = catalog.tracks.find((t) => {
+    const candidate = t.title.trim().toLowerCase().replace(/\s+/g, ' ')
+    if (!needle.endsWith(candidate)) return false
+    const start = needle.length - candidate.length
+    return start === 0 || !/[a-z0-9]/.test(needle[start - 1])
+  })
   return suffix ? { track: suffix, title: suffix.title } : null
 }
 
@@ -214,12 +242,12 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   const rawTitle = source.title || source.metadata?.title || ''
   if (!rawTitle) return null
   const artist = source.artist || source.metadata?.artist || ''
-  const isStationId = rawTitle.includes('[sys_id')
+  const isStationId = isIdentLikeTitle(rawTitle)
 
   // Icecast sometimes reports the song as one "artist - title" string and
   // sometimes only the title; match either against the catalog, and fall back
   // to the suffix after the last " - ".
-  const resolved = resolveCatalogTrack(rawTitle)
+  const resolved = isStationId ? null : resolveCatalogTrack(rawTitle)
   const played = resolved?.track ?? null
   const playedTitle = resolved?.title || rawTitle
 
@@ -265,14 +293,52 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     if (played && db) recordPlay(db, played.trackKey, played.title, played.album)
     if (isStationId) musicSinceJingle = 0
     else if (meta || bed) musicSinceJingle = Math.min(12, musicSinceJingle + 1)
+    if (!isStationId) {
+      lastMusicTrack = {
+        title: meta?.title || bed?.title || playedTitle,
+        artist: meta?.artist || artist || 'd7tun6',
+        album: meta?.album || (bed ? 'nocturne' : source.album || ''),
+        coverUrl: meta?.coverUrl || '',
+        year: meta?.year || '',
+        trackKey: meta?.trackKey || bed?.trackKey || '',
+        genre: meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
+        duration,
+        startedAt: now,
+      }
+    }
   }
   if (listSignature !== null) liveTrackListSignature = listSignature
 
   const elapsed = liveTrackStartedAt > 0 ? (now - liveTrackStartedAt) / 1000 : 0
 
-  // Station idents deliberately carry no track metadata. Report them as a
-  // station id so they don't pollute now-playing history or stats.
+  // Station idents deliberately carry no track metadata. Keep the previous
+  // music track sticky through jingles so now-playing does not flicker.
   if (isStationId) {
+    if (lastMusicTrack) {
+      const sticky = lastMusicTrack
+      const stickyElapsed = sticky.startedAt > 0 ? (now - sticky.startedAt) / 1000 : 0
+      const stickyLikes = db && sticky.trackKey ? likeCounts(db).get(sticky.trackKey) || 0 : 0
+      const stickyLiked = db && sticky.trackKey ? isLikedBy(db, sticky.trackKey, clientId) : false
+      return {
+        ok: true,
+        isStationId: false,
+        title: sticky.title,
+        album: sticky.album,
+        artist: sticky.artist,
+        coverUrl: sticky.coverUrl,
+        year: sticky.year,
+        trackKey: sticky.trackKey,
+        genre: sticky.genre,
+        likes: stickyLikes,
+        liked: stickyLiked,
+        duration: sticky.duration,
+        elapsed: sticky.duration > 0 ? Math.min(stickyElapsed, sticky.duration) : stickyElapsed,
+        position: stickyElapsed,
+        startTimestamp: sticky.startedAt,
+        source: 'live' as const,
+        upcoming: upcomingTracks(sticky.title, 5, hasEnabledJingles(db), localHour() < 6),
+      }
+    }
     return {
       ok: true,
       isStationId: true,
@@ -318,7 +384,7 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   }
 }
 
-const PUBLIC_ASSETS = new Set(['hour-collage.wav', 'silence.wav'])
+const PUBLIC_ASSETS = new Set(['hour-collage.wav', 'silence.wav', 'standby.wav'])
 
 export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseSync | null }) {
   const router = express.Router()
@@ -428,7 +494,8 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
       return
     }
     res.setHeader('Cache-Control', 'no-cache')
-    res.sendFile(path.join(RADIO_DIR, 'jingles', name), (err) => {
+    const assetPath = name === 'standby.wav' ? path.join(RADIO_DIR, name) : path.join(RADIO_DIR, 'jingles', name)
+    res.sendFile(assetPath, (err) => {
       if (err && !res.headersSent) res.status(404).json({ error: 'Asset not found' })
     })
   })

@@ -1,10 +1,21 @@
-import { Show, createEffect, createResource, createSignal } from 'solid-js'
+import { For, Show, createEffect, createResource, createSignal, onCleanup } from 'solid-js'
 import { Heart, Download } from 'lucide-solid'
 import { getVideoEntries, getVideoEntry, getVideoStats, recordVideoView, toggleVideoLike } from '@/lib/api/video.js'
 import { CustomVideoPlayer } from '@/components/VideoPlayer.js'
+import { closePip, openPip, pipSession } from '@/lib/pip-player.js'
 import { VideoRecommendations } from '@/components/VideoRecommendations.js'
 import { SkeletonBlock } from '@/components/skeleton'
 import type { Lang } from '@/types/content.js'
+
+function fmtChapterTime(seconds: number): string {
+  const s = Math.floor(seconds % 60)
+  if (seconds >= 3600) {
+    const h = Math.floor(seconds / 3600)
+    const m = Math.floor((seconds % 3600) / 60)
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  }
+  return `${Math.floor(seconds / 60)}:${String(s).padStart(2, '0')}`
+}
 
 export function VideoEntryPage(props: {
   lang: Lang
@@ -21,6 +32,32 @@ export function VideoEntryPage(props: {
   const [liked, setLiked] = createSignal(false)
   const [likeCount, setLikeCount] = createSignal(0)
   const [viewRecorded, setViewRecorded] = createSignal(false)
+  const [curTimeSec, setCurTimeSec] = createSignal(0)
+  const [seekReq, setSeekReq] = createSignal<{ time: number; nonce: number } | null>(null)
+  let pipSnap = { playing: false, currentTime: 0 }
+
+  // Returning to this entry takes over from the PiP player.
+  createEffect(() => {
+    const d = data()
+    const pip = pipSession()
+    if (!d || !pip) return
+    if (d.entry.sources.some((s) => s.url === pip.src)) closePip()
+  })
+
+  // Leaving the page while playing ejects the video into the site PiP.
+  onCleanup(() => {
+    const d = data()
+    if (!d || !pipSnap.playing) return
+    const source = d.entry.sources.find((s) => !/mpegurl|m3u8/i.test(s.type)) ?? d.entry.sources[0]
+    if (!source) return
+    openPip({
+      src: source.url,
+      type: source.type,
+      title: d.entry.title,
+      poster: d.entry.thumbnail || undefined,
+      startAt: pipSnap.currentTime,
+    })
+  })
 
   createEffect(() => {
     const d = data()
@@ -44,6 +81,7 @@ export function VideoEntryPage(props: {
   })
 
   function handleTimeUpdate(current: number, duration: number) {
+    setCurTimeSec(current)
     if (!data()) return
     const pct = duration > 0 ? current / duration : 0
     if (pct >= 0.9 && !viewRecorded()) {
@@ -129,7 +167,12 @@ export function VideoEntryPage(props: {
                   <CustomVideoPlayer
                     sources={entry().sources}
                     poster={entry().thumbnail || undefined}
+                    chapters={entry().chapters}
+                    seekTo={seekReq()}
                     onTimeUpdate={handleTimeUpdate}
+                    onPlaybackState={(playing, currentTime) => {
+                      pipSnap = { playing, currentTime }
+                    }}
                   />
                 </div>
               </Show>
@@ -138,7 +181,7 @@ export function VideoEntryPage(props: {
                 <h1 class="video-entry-title">{entry().title}</h1>
                 <div class="video-entry-metrics">
                   <span class="video-entry-views">
-                    {stats()?.totalViews ?? 0} {props.lang === 'ru' ? 'просмотров' : 'views'}
+                    {stats()?.totalViews ?? 0} {'views'}
                   </span>
                   <span class="video-entry-sep">&bull;</span>
                   <span class="video-entry-date">{entry().date}</span>
@@ -148,7 +191,7 @@ export function VideoEntryPage(props: {
                       type="button"
                       class="video-entry-like"
                       onClick={handleDownload}
-                      aria-label={props.lang === 'ru' ? 'Скачать видео' : 'Download video'}
+                      aria-label={'Download video'}
                     >
                       <Download size={18} />
                     </button>
@@ -157,7 +200,7 @@ export function VideoEntryPage(props: {
                     type="button"
                     class={`video-entry-like${liked() ? ' is-liked' : ''}`}
                     onClick={handleLike}
-                    aria-label={props.lang === 'ru' ? 'Лайк' : 'Like'}
+                    aria-label={'Like'}
                   >
                     <Heart size={18} />
                     <span class="video-entry-like-count">{likeCount()}</span>
@@ -168,6 +211,34 @@ export function VideoEntryPage(props: {
               <Show when={entry().description}>
                 <div class="video-entry-desc">
                   <p class="video-entry-desc-text">{entry().description?.replace(/\\n/g, '\n')}</p>
+                </div>
+              </Show>
+
+              <Show when={(entry().chapters?.length ?? 0) > 0}>
+                <div class="video-chapters">
+                  <For each={entry().chapters}>
+                    {(chapter, i) => {
+                      const active = () => {
+                        const list = entry().chapters ?? []
+                        const t = curTimeSec()
+                        let current = 0
+                        for (let j = 0; j < list.length; j++) {
+                          if (list[j].time <= t + 0.5) current = j
+                        }
+                        return current === i()
+                      }
+                      return (
+                        <button
+                          type="button"
+                          class={`video-chapter-btn${active() ? ' is-active' : ''}`}
+                          onClick={() => setSeekReq({ time: chapter.time, nonce: Date.now() })}
+                        >
+                          <span class="video-chapter-time">{fmtChapterTime(chapter.time)}</span>
+                          <span class="video-chapter-title">{chapter.title}</span>
+                        </button>
+                      )
+                    }}
+                  </For>
                 </div>
               </Show>
             </div>

@@ -99,10 +99,17 @@ export class PlayerEngine {
     this.applyTrackSource(playbackUrl, targetUrl, autoplay)
   }
 
-  seekByQualityStream(slug: string, track: GlobalPlayerTrack, ratio: number, duration: number, playing: boolean) {
+  seekByQualityStream(
+    slug: string,
+    track: GlobalPlayerTrack,
+    ratio: number,
+    duration: number,
+    playing: boolean,
+    collection?: string,
+  ) {
     const quality = getAudioEngine().state.quality
     const next = ratio * duration
-    const url = buildSeekUrl(slug, track.index, quality, next)
+    const url = buildSeekUrl(slug, track.index, quality, next, collection)
     this.audioEngineManager.streamOffset = next
     this.consecutiveAudioErrors = 0
     if (playing) this.audio.pause()

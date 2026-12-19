@@ -71,6 +71,10 @@ async function loadVideoEntries(): Promise<VideoEntry[]> {
       const raw = await readFile(mdxPath, 'utf-8')
       const attrs = parseFrontmatter(raw)
       const contentBody = raw.replace(/^---[\s\S]*?---\n?/, '').trim()
+      const description = attrs.description ? String(attrs.description) : contentBody || ''
+      const chapters = parseChapters(
+        `${attrs.description ? String(attrs.description) : ''}\n${contentBody}`,
+      )
       entries.push({
         slug,
         title: String(attrs.title ?? slug),
@@ -78,7 +82,8 @@ async function loadVideoEntries(): Promise<VideoEntry[]> {
         duration: typeof attrs.duration === 'number' ? attrs.duration : null,
         thumbnail: attrs.thumbnail ? (String(attrs.thumbnail).startsWith('/') ? String(attrs.thumbnail) : `/media/video/${slug}/videos/${String(attrs.thumbnail)}`) : '',
         sources: Array.isArray(attrs.sources) ? (attrs.sources as Array<{ url: string; type: string; resolution?: string }>) : [],
-        description: attrs.description ? String(attrs.description) : contentBody || '',
+        description,
+        chapters,
       })
     } catch {
       continue
@@ -86,6 +91,31 @@ async function loadVideoEntries(): Promise<VideoEntry[]> {
   }
   entries.sort((a, b) => b.date.localeCompare(a.date))
   return entries
+}
+
+type VideoChapter = { time: number; title: string }
+
+function parseTimestamp(value: string): number | null {
+  const parts = value.split(':').map((part) => Number(part))
+  if (parts.length < 2 || parts.length > 3 || parts.some((part) => !Number.isFinite(part) || part < 0)) return null
+  if (parts.length === 2) return parts[0] * 60 + parts[1]
+  return parts[0] * 3600 + parts[1] * 60 + parts[2]
+}
+
+function parseChapters(text: string): VideoChapter[] {
+  const chapters: VideoChapter[] = []
+  const seen = new Set<number>()
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:[-\u2013\u2014:.)\]]\s*)?(.+?)\s*$/)
+    if (!match) continue
+    const time = parseTimestamp(match[1])
+    const title = match[2].trim()
+    if (time === null || !title || /^https?:\/\//i.test(title) || seen.has(time)) continue
+    seen.add(time)
+    chapters.push({ time, title })
+  }
+  chapters.sort((a, b) => a.time - b.time)
+  return chapters
 }
 
 function getartistid(db: DatabaseSync, slug?: string, id?: string): number | null {
@@ -123,7 +153,10 @@ export function createVideoRouter({ db }: { db: DatabaseSync }) {
         "select slug, title, date, duration, thumbnail, description from videos where artist_id = ? order by date desc"
       ).all(aid) as Array<{ slug: string; title: string; date: string; duration: number | null; thumbnail: string; description: string }>
 
-      return res.json({ ok: true, entries: rows })
+      return res.json({
+        ok: true,
+        entries: rows.map((row) => ({ ...row, chapters: parseChapters(row.description ?? '') })),
+      })
     } catch (err) {
       console.error('video entries failed', err)
       return res.status(500).json({ error: 'Unable to load video entries' })
@@ -151,7 +184,7 @@ export function createVideoRouter({ db }: { db: DatabaseSync }) {
       ).get(aid, slug) as { slug: string; title: string; date: string; duration: number | null; thumbnail: string; description: string } | undefined
       if (!row) return res.status(404).json({ error: 'Not found' })
 
-      return res.json({ ok: true, entry: row })
+      return res.json({ ok: true, entry: { ...row, chapters: parseChapters(row.description ?? '') } })
     } catch (err) {
       console.error('video entry failed', err)
       return res.status(500).json({ error: 'Unable to load entry' })

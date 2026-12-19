@@ -587,7 +587,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
           <div class="now-playing-info">
             <div
               class="progressive-cover now-playing-cover"
-              style={{ 'background-image': cssUrl(coverUrl()), cursor: coverUrl() ? 'pointer' : undefined }}
+              style={{ 'background-image': cssUrl(coverUrl()), cursor: coverUrl() ? 'var(--cursor-link-select)' : undefined }}
               data-no-fullscreen
               onClick={(e) => {
                 e.stopPropagation()
@@ -633,7 +633,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                   <span class="now-playing-progress-buffer" style={{ width: `${buffered()}%` }} />
                   <span class="now-playing-progress-fill" style={{ width: `${displayProgress()}%` }} />
                   <span class="now-playing-progress-knob" style={{ left: `${displayProgress()}%` }} />
-                  <PlayheadShip progress={displayProgress} active={() => player.state.playing} />
+                  <PlayheadShip progress={displayProgress} active={() => player.state.playing} collection={() => player.state.queue?.collection} />
                 </div>
               }
             >
@@ -646,7 +646,15 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                 aria-label="Radio position"
               >
                 <span class="now-playing-progress-fill" style={{ width: `${radioProgressPct()}%` }} />
-                <PlayheadShip progress={radioProgressPct} active={() => player.state.playing} />
+                <PlayheadShip
+                    progress={radioProgressPct}
+                    active={() => player.state.playing}
+                    collection={() => {
+                      const key = player.state.radioTrack?.trackKey ?? ''
+                      const prefix = key.split(':')[0]
+                      return prefix === 'analogue' || prefix === 'exethyl' ? prefix : undefined
+                    }}
+                  />
               </div>
             </Show>
             <div class="now-playing-seek-time">

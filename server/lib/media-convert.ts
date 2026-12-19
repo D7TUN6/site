@@ -31,6 +31,16 @@ function releaseFfmpegSlot() {
   }
 }
 
+export async function existsNonEmpty(p: string): Promise<boolean> {
+  try {
+    const { stat } = await import('node:fs/promises')
+    const info = await stat(p)
+    return info.isFile() && info.size > 0
+  } catch {
+    return false
+  }
+}
+
 export async function exists(p: string): Promise<boolean> {
   try { await access(p); return true } catch { return false }
 }
@@ -339,7 +349,7 @@ export async function convertAudioToFormatProgress(
     audioFilters.push(`aresample=${opts.sampleRate}:${resamplerFlag}`)
   }
 
-  const canEmbedCover = coverArtPath && (opts.format === 'flac' || opts.format === 'ogg-opus' || opts.format === 'ogg-vorbis')
+  const canEmbedCover = coverArtPath && (opts.format === 'flac' || opts.format === 'ogg-vorbis')
   const args: string[] = ['-y']
 
   // Add inputs: cover first (input 0) if embedding, then audio (input 0 or 1)
@@ -371,7 +381,7 @@ export async function convertAudioToFormatProgress(
       args.push('-vn', '-f', pcmCodec(opts.bitDepth, true))
       break
     case 'ogg-opus':
-      args.push('-c:a', 'libopus', '-b:a', `${opts.bitrate}k`)
+      args.push('-vn', '-c:a', 'libopus', '-b:a', `${opts.bitrate}k`)
       args.push('-vbr', opts.bitrateMode === 'cbr' ? 'off' : 'on')
       break
     case 'ogg-vorbis':
@@ -427,7 +437,7 @@ let rebuildTimeout: ReturnType<typeof setTimeout> | null = null
 // and could publish a manifest that still contains a just-deleted release.
 let rebuildChain: Promise<void> = Promise.resolve()
 
-function runManifestGenerator(): Promise<void> {
+function runManifestGenerator(env?: Record<string, string>): Promise<void> {
   return new Promise((resolve, reject) => {
     // Regenerate releases manifest (frontend fetches it at runtime via /api/releases/manifest).
     // The service may run under Bun, which does not have `node` on PATH. Use the
@@ -439,6 +449,7 @@ function runManifestGenerator(): Promise<void> {
     const generator = spawn(process.execPath, generatorArgs, {
       cwd: process.cwd(),
       stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...(env ?? {}) },
     })
     let output = ''
     generator.stdout.on('data', (c: Buffer) => { output += c.toString() })
@@ -451,9 +462,9 @@ function runManifestGenerator(): Promise<void> {
   })
 }
 
-function enqueueRebuild(): Promise<void> {
+function enqueueRebuild(env?: Record<string, string>): Promise<void> {
   const next = rebuildChain.then(async () => {
-    await runManifestGenerator()
+    await runManifestGenerator(env)
     await notifyRebuildComplete()
   })
   // Keep the chain alive even when a run fails; the caller still sees the error.
@@ -461,11 +472,11 @@ function enqueueRebuild(): Promise<void> {
   return next
 }
 
-export function spawnRebuild() {
+export function spawnRebuild(env?: Record<string, string>) {
   if (rebuildTimeout) return // already scheduled
   rebuildTimeout = setTimeout(() => {
     rebuildTimeout = null
-    enqueueRebuild()
+    enqueueRebuild(env)
       .then(() => console.log('Release manifest regenerated'))
       .catch((err) => console.error('Release manifest generation failed:', err))
   }, 2000) // 2 second debounce

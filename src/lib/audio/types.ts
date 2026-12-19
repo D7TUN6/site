@@ -1,9 +1,11 @@
-export type ProfileFilter = {
+export type EqBand = {
   type: 'peaking' | 'lowshelf' | 'highshelf'
   frequency: number
   gain: number
   q: number
 }
+
+export const EQ_BAND_COUNT = 31
 
 export type EqPresetName =
   | 'techno'
@@ -40,6 +42,35 @@ export const EQ_PRESETS: Record<EqPresetName, number[]> = {
   'large-hall': [0, 0, 0, 0, 0, 0, 0, -2, -4, -6],
   'd7tun6-low-mid-scoop': [0, 5, 4, -0.5, 0, 2, 4.5, 4.5, 6, 0],
   manual: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+}
+
+export function defaultEqBands(gains: number[] = EQ_FREQUENCIES.map(() => 0)): EqBand[] {
+  return EQ_FREQUENCIES.map((frequency, i) => ({
+    type: EQ_TYPES[i] as EqBand['type'],
+    frequency,
+    gain: Number.isFinite(gains[i]) ? Math.max(-40, Math.min(40, gains[i])) : 0,
+    q: 0.707,
+  }))
+}
+
+export function sanitizeEqBands(input: unknown): EqBand[] | null {
+  if (!Array.isArray(input) || input.length === 0) return null
+  const bands: EqBand[] = []
+  for (const candidate of input.slice(0, EQ_BAND_COUNT)) {
+    if (!candidate || typeof candidate !== 'object') continue
+    const b = candidate as Partial<EqBand>
+    if (typeof b.frequency !== 'number' || !Number.isFinite(b.frequency)) continue
+    const type = b.type === 'lowshelf' || b.type === 'highshelf' || b.type === 'peaking' ? b.type : 'peaking'
+    bands.push({
+      type,
+      frequency: Math.max(20, Math.min(20000, b.frequency)),
+      gain: typeof b.gain === 'number' && Number.isFinite(b.gain) ? Math.max(-40, Math.min(40, b.gain)) : 0,
+      q: typeof b.q === 'number' && Number.isFinite(b.q) ? Math.max(0.05, Math.min(10, b.q)) : 0.707,
+    })
+  }
+  if (bands.length === 0) return null
+  bands.sort((a, b) => a.frequency - b.frequency)
+  return bands
 }
 
 export type Quality = 'extreme_lobit' | 'low' | 'medium' | 'high' | 'superb'
@@ -118,10 +149,9 @@ export const CASSETTE_PRESETS: Record<CassetteType, CassetteEqSpec> = {
 }
 
 export type AudioEngineState = {
-  eqGains: number[]
+  eqBands: EqBand[]
+  eqPreampDb: number
   eqPreset: EqPresetName
-  autoEqModel: string | null
-  autoEqFilters: ProfileFilter[]
   tapeEnabled: boolean
   tapeSaturation: number
   cassetteType: CassetteType
@@ -149,7 +179,7 @@ export type AudioEngineState = {
   delayTime: number
   delayFeedback: number
   delayMix: number
-  normalizationMode: 'standard' | 'loud' | 'off'
+  normalizationMode: 'standard' | 'off'
 
   // Patchable hardware rack routing
   patchRoutes: PatchRoute[]

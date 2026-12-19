@@ -14,26 +14,51 @@ const QUALITIES: Record<Quality, { codec: string; bitrate: string | null; channe
   superb:        { codec: 'flac', bitrate: null, channels: 2, sampleRate: null, format: 'flac', mime: 'audio/flac', ext: 'flac' },
 }
 
-export function createStreamRouter(manifestPath: string, publicDir: string) {
-  const router = Router()
-  let manifest: { releases: Array<{ slug: string; sourceDirName: string; tracks: Array<{ index: number; title: string; sourceUrl: string | null }> }> } | null = null
-  let manifestMtimeMs = -1
+export type StreamCollection = 'music' | 'analogue' | 'exethyl'
 
-  // Rebuilds rewrite the manifest in place. Cache it, but re-read whenever the
-  // file changes so a newly created/edited release is streamable without a
-  // process restart.
-  async function loadManifest(): Promise<typeof manifest> {
+export function parseStreamTrackId(
+  trackId: string,
+): { collection: StreamCollection; slug: string; index: number } | null {
+  let collection: StreamCollection = 'music'
+  let rest = trackId
+  for (const candidate of ['analogue', 'exethyl'] as const) {
+    if (trackId.startsWith(`${candidate}:`)) {
+      collection = candidate
+      rest = trackId.slice(candidate.length + 1)
+      break
+    }
+  }
+  const parts = rest.split('::')
+  if (parts.length !== 2) return null
+  const index = Number(parts[1])
+  if (!Number.isInteger(index) || index < 1) return null
+  return { collection, slug: parts[0], index }
+}
+
+type StreamManifest = {
+  releases: Array<{ slug: string; sourceDirName: string; tracks: Array<{ index: number; title: string; sourceUrl: string | null }> }>
+}
+
+export function createStreamRouter(manifests: Record<StreamCollection, string>, publicDir: string) {
+  const router = Router()
+  const cache = new Map<string, { manifest: StreamManifest | null; mtimeMs: number }>()
+
+  // Rebuilds rewrite the manifest in place. Cache per collection, but re-read
+  // whenever the file changes so a newly created/edited release is
+  // streamable without a process restart.
+  async function loadManifest(collection: StreamCollection): Promise<StreamManifest | null> {
+    const manifestPath = manifests[collection]
     try {
       const info = await stat(manifestPath)
-      if (!manifest || info.mtimeMs !== manifestMtimeMs) {
+      const hit = cache.get(manifestPath)
+      if (!hit || info.mtimeMs !== hit.mtimeMs) {
         const raw = await readFile(manifestPath, 'utf-8')
-        manifest = JSON.parse(raw)
-        manifestMtimeMs = info.mtimeMs
+        cache.set(manifestPath, { manifest: JSON.parse(raw) as StreamManifest, mtimeMs: info.mtimeMs })
       }
     } catch (err) {
       console.error('Failed to load release manifest for streaming:', err)
     }
-    return manifest
+    return cache.get(manifestPath)?.manifest ?? null
   }
 
   router.get('/stream/:trackId', async (req, res) => {
@@ -46,20 +71,14 @@ export function createStreamRouter(manifestPath: string, publicDir: string) {
         return
       }
 
-      const parts = trackId.split('::')
-      if (parts.length !== 2) {
+      const parsed = parseStreamTrackId(trackId)
+      if (!parsed) {
         res.status(400).json({ error: 'Invalid trackId format. Use {slug}::{index}' })
         return
       }
+      const { collection, slug, index } = parsed
 
-      const [slug, indexStr] = parts
-      const index = Number(indexStr)
-      if (!Number.isInteger(index) || index < 1) {
-        res.status(400).json({ error: 'Invalid track index' })
-        return
-      }
-
-      const m = await loadManifest()
+      const m = await loadManifest(collection)
       if (!m) { res.status(500).json({ error: 'Failed to load manifest' }); return }
       const release = m.releases.find(r => r.slug === slug)
       if (!release) {

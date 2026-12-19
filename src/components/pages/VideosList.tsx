@@ -21,10 +21,10 @@ export function VideoPage(props: { lang: Lang; navigate: (href: string, event?: 
 
   return (
     <>
-      <h1>{props.lang === 'ru' ? 'видео' : 'video'}</h1>
+      <h1>{'video'}</h1>
       <div class="shop-filters">
         <label class="form-field shop-filter">
-          <span class="form-label">{props.lang === 'ru' ? 'поиск' : 'search'}</span>
+          <span class="form-label">{'search'}</span>
           <input class="form-input" value={videoSearch()} onInput={(e) => setVideoSearch(e.currentTarget.value)} />
         </label>
         <ArtistFilterSwitcher lang={props.lang} selectedSlug={videoArtistSlug()} onChange={setVideoArtistSlug} />
@@ -46,7 +46,7 @@ export function VideoPage(props: { lang: Lang; navigate: (href: string, event?: 
               ))}
             </div>
           ) : entries()?.entries.length ? (
-            <EmptyState message={props.lang === 'ru' ? 'ничего не найдено' : 'nothing found'} />
+            <EmptyState message={'nothing found'} />
           ) : (
             <VideoEmptyState />
           )

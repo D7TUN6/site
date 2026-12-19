@@ -76,12 +76,21 @@ function queueSignature(queue: GlobalPlayerQueue): string {
 
 export function setQueue(state: PlayerStateManager, engine: PlayerEngine, nextQueue: GlobalPlayerQueue) {
   const prev = state.state.queue
+  const sameCollection = (prev?.collection ?? 'music') === (nextQueue.collection ?? 'music')
   // Identical queue content (same slug, same track list) → keep playback state.
-  if (prev && prev.queueKey === nextQueue.queueKey && queueSignature(prev) === queueSignature(nextQueue)) return
+  if (
+    prev &&
+    prev.queueKey === nextQueue.queueKey &&
+    sameCollection &&
+    queueSignature(prev) === queueSignature(nextQueue)
+  )
+    return
   // Same release but changed availability (e.g. pre-order flags flipped):
   // replace the stale queue and carry the current track over when still available.
   const prevTrackIndex =
-    prev && prev.queueKey === nextQueue.queueKey ? prev.tracks[state.state.currentIndex]?.index : undefined
+    prev && prev.queueKey === nextQueue.queueKey && sameCollection
+      ? prev.tracks[state.state.currentIndex]?.index
+      : undefined
   const preservedPos =
     typeof prevTrackIndex === 'number' ? nextQueue.tracks.findIndex((t) => t.index === prevTrackIndex) : -1
 
@@ -149,7 +158,7 @@ export function seekByRatio(state: PlayerStateManager, engine: PlayerEngine, rat
   const slug = state.state.queue?.queueKey
   const quality = getAudioEngine().state.quality
   if (slug && track && quality !== 'superb') {
-    engine.seekByQualityStream(slug, track, ratio, length, state.state.playing)
+    engine.seekByQualityStream(slug, track, ratio, length, state.state.playing, state.state.queue?.collection)
     state.setCurrentTime(engine.audioEngineManager.streamOffset)
     return
   }

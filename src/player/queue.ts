@@ -4,17 +4,22 @@ import type { GlobalPlayerTrack, GlobalPlayerQueue } from './types.js'
 
 export type { GlobalPlayerTrack, GlobalPlayerQueue }
 
-export function buildPlayerQueueFromRelease(release: ReleaseEntry, lang: Lang): GlobalPlayerQueue {
+export function buildPlayerQueueFromRelease(
+  release: ReleaseEntry,
+  _lang: Lang,
+  collection?: 'music' | 'analogue' | 'exethyl',
+): GlobalPlayerQueue {
   // During pre-order only previewable tracks are queued.
   const queueTracks = isPreOrder(release) ? release.tracks.filter((t) => !isTrackLocked(release, t)) : release.tracks
   return {
     queueKey: release.slug,
+    collection,
     artist: release.artist || '',
     albumTitle: release.albumName,
     coverUrl: release.coverPreviewUrl || release.coverUrl,
     releaseDate: release.releaseDate,
     genre:
-      release.genres?.main?.[0] || release.genres?.sub?.[0] || (lang === 'ru' ? release.genre.ru : release.genre.en),
+      release.genres?.main?.[0] || release.genres?.sub?.[0] || release.genre.en,
     tracks: queueTracks.map((track) => ({
       index: track.index,
       title: track.title,

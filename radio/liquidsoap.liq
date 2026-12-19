@@ -1,6 +1,10 @@
-#!/usr/bin/liquidsoap
+#!/usr/bin/env liquidsoap
 # d7tun6 24/7 radio
-# pulls playlist from local web server and streams to icecast
+#
+# One server-side airplay for every listener. The site owns programming and
+# publishes five separate playlists (heavy rotation, deep cuts, station idents,
+# the night block and the top-of-hour collage); liquidsoap only mixes and
+# streams them. Nothing is decided by the browser.
 
 # ── logging ──
 # stdout → journald (the systemd unit runs sandboxed with a read-only /var/log)
@@ -8,13 +12,15 @@ set("log.file", false)
 set("log.stdout", true)
 set("log.level", 3)
 
-# ── config (from environment; defaults match the NixOS unit + site server) ──
+# ── config ──
 playlist_host = environment.get(default = "127.0.0.1", "PLAYLIST_HOST")
 playlist_port = int_of_string(environment.get(default = "3001", "PLAYLIST_PORT"))
-playlist_url = "http://#{playlist_host}:#{playlist_port}/media/radio/playlist.m3u8"
+playlist_base = "http://#{playlist_host}:#{playlist_port}/api/radio/playlist"
+asset_base = "http://#{playlist_host}:#{playlist_port}/api/radio/asset"
 
-local_playlist = "/tmp/radio_playlist.m3u8"
-staging_playlist = "/tmp/radio_playlist.next.m3u8"
+state_dir = environment.get(default = "/var/lib/d7tun6-radio", "RADIO_STATE_DIR")
+collage_file = "#{state_dir}/hour-collage.wav"
+standby_file = "#{state_dir}/standby.wav"
 
 icecast_host = environment.get(default = "localhost", "ICECAST_HOST")
 icecast_port = int_of_string(environment.get(default = "8000", "ICECAST_PORT"))
@@ -25,56 +31,124 @@ icecast_desc = environment.get(default = "24/7 d7tun6 broadcast", "ICECAST_DESCR
 icecast_genre = environment.get(default = "Electronic", "ICECAST_GENRE")
 icecast_url = environment.get(default = "https://d7tun6.site", "ICECAST_URL")
 
-# ── fetch & mirror the server playlist locally ──
-# The site rewrites playlist.m3u8 (in the exact order of its currentTimeline)
-# only when the catalog is regenerated. We mirror it here, promoting the
-# download only when its content actually changed, so a redundant re-download
-# never resets the airplay order mid-round.
-def sync_playlist() =
-  if process.test("curl --retry 3 --retry-delay 2 -fsS -o #{staging_playlist} #{playlist_url}") then
+# ── playlist mirror ──
+# The site rewrites its playlists when the catalog, jingle set or like weights
+# change. Mirror only when the content actually changed so a redundant poll
+# never restarts a round mid-air.
+def sync_playlist(name) =
+  local = "#{state_dir}/#{name}.m3u8"
+  staging = "#{local}.next"
+  target_url = "#{playlist_base}/#{name}.m3u8"
+  if process.test("curl --retry 2 --retry-delay 1 --max-time 20 -fsS -o #{staging} #{target_url}") then
     changed =
-      file.exists(staging_playlist)
+      file.exists(staging)
       and (
-        not file.exists(local_playlist)
-        or file.contents(staging_playlist) != file.contents(local_playlist)
+        not file.exists(local)
+        or file.contents(staging) != file.contents(local)
       )
     if changed then
-      ignore(process.run("cp -f #{staging_playlist} #{local_playlist}"))
-      log("radio: playlist synced with the server")
+      ignore(process.run("mv -f #{staging} #{local}"))
+      log("radio: synced #{name} playlist")
     end
   end
 end
 
-ignore(sync_playlist())
-thread.run(delay = 60., every = 60., sync_playlist)
+def sync_collage() =
+  staging = "#{collage_file}.next"
+  ignore(process.run("rm -f #{staging}"))
+  # -z: only download when the server copy is newer than the local one.
+  if process.test("curl --retry 2 --retry-delay 1 --max-time 30 -fsS -z #{collage_file} -o #{staging} #{asset_base}/hour-collage.wav") then
+    if file.exists(staging) then
+      ignore(process.run("mv -f #{staging} #{collage_file}"))
+      log("radio: synced top-of-hour collage")
+    end
+  end
+end
 
-# ── source ──
-# Play the playlist strictly in file order — NOT the playlist() default
-# "randomize" mode, which shuffled the queue on load so every next track was a
-# random pick and never matched the site's "next up" / "upcoming" panel.
-# With mode="normal", airplay follows the same order the server derives the
-# announced queue from, keeping the two in sync. reload_mode="watch" restarts
-# a round only when the file genuinely changes (a catalog regen) — the same
-# moment the server rebuilds its timeline.
-radio_src = playlist(local_playlist, mode = "normal", reload_mode = "watch", reload = 0)
+def sync_standby() =
+  staging = "#{standby_file}.next"
+  ignore(process.run("rm -f #{staging}"))
+  if process.test("curl --retry 2 --retry-delay 1 --max-time 30 -fsS -z #{standby_file} -o #{staging} #{asset_base}/standby.wav") then
+    if file.exists(staging) then
+      ignore(process.run("mv -f #{staging} #{standby_file}"))
+      log("radio: synced standby announcement")
+    end
+  end
+end
 
-# playlist() is fallible (e.g. while promoting a new round) — fall back to
-# silence so output.icecast always has an infallible source feeding it.
-radio = amplify(1.0, fallback(track_sensitive = false, [radio_src, blank()]))
+def sync_all() =
+  sync_playlist("heavy_rotation")
+  sync_playlist("deep_cuts")
+  sync_playlist("jingles")
+  sync_playlist("field_recordings")
+  sync_playlist("hour_collage")
+  sync_collage()
+  sync_standby()
+end
 
-# ── loudness normalisation (EBU R128, -23 LUFS) ──
-# Dynamic gain control over the whole broadcast: quietly-mastered tracks get
-# pushed up (bounded by gain_max), loud ones are pulled down to the EBU
-# broadcast target every listener hears. lufs=true makes the intensity
-# measurement LUFS-based instead of RMS. track_sensitive keeps the gain
-# evaluation per-track, so a loud intro of the next track can't duck the
-# rest of the airplay.
-radio = normalize(lufs = true, target = -23., radio)
+ignore(sync_all())
+thread.run(delay = 60., every = 60., sync_all)
 
-# ── output to icecast ──
-# Ogg Vorbis mount: the site's <audio> player consumes a native ogg stream
-# (hls.js is out of the radio path), and the "Artist - Title" tags come from
-# the EXTINF entries of the playlist fetched below.
+# ── sources ──
+# randomize + reload every round: each full pass through a playlist is
+# reshuffled, so no two rounds air the same order. Reloading from disk each
+# round also picks up like-weight updates between rounds.
+def pl(name) =
+  playlist(
+    "#{state_dir}/#{name}.m3u8",
+    mode = "randomize",
+    reload_mode = "rounds",
+    reload = 1
+  )
+end
+
+# playlist() is fallible (e.g. while a new copy is promoted); every branch
+# falls back to the looping standby announcement instead of dead air.
+def safe(s) =
+  fallback(track_sensitive = false, [s, playlist(standby_file, mode = "loop")])
+end
+
+heavy = safe(pl("heavy_rotation"))
+deep = safe(pl("deep_cuts"))
+# Day and night are separate branches of the switch; a source cannot be
+# shared between two clocks, so each branch gets its own jingle source.
+jingles_day = safe(pl("jingles"))
+jingles_night = safe(pl("jingles"))
+field = safe(pl("field_recordings"))
+
+# Energetic material dominates (6:1), but pick per track instead of a fixed
+# round-robin so the sequence does not repeat.
+music = random(weights = [6, 1], [heavy, deep])
+music = safe(crossfade(duration = 4., music))
+
+# Station idents are placed randomly at ~1 per 4 music tracks rather than at
+# fixed indices every round.
+day = random(weights = [1, 4], [jingles_day, music])
+day = safe(day)
+
+# 00:00–06:00: slow catalog material and generated ambient beds, with an ident
+# at ~1 per 7 entries. Outside that window the normal rotation runs.
+night = random(weights = [1, 7], [jingles_night, field])
+night = safe(crossfade(duration = 5., night))
+night = safe(night)
+
+broadcast = switch([({0h-6h}, night), ({true}, day)])
+broadcast = safe(broadcast)
+
+# ── top of hour ──
+# A ~15 s collage of station idents plays once per hour at minute 0,
+# inserted ahead of the programme; the programme resumes right after it.
+collage_src = safe(fallback(track_sensitive = false, [playlist(collage_file, mode = "normal"), broadcast]))
+broadcast = switch([({0m}, collage_src), ({true}, broadcast)])
+
+mixed = broadcast
+
+# ── loudness ──
+# Dynamic gain over the whole broadcast: quietly-mastered tracks and loud
+# idents both land at the same EBU R128 target.
+mixed = normalize(lufs = true, target = -23., mixed)
+
+# ── output ──
 output.icecast(
   %vorbis(quality=0.5, samplerate=44100, channels=2),
   host = icecast_host,
@@ -86,5 +160,5 @@ output.icecast(
   genre = icecast_genre,
   url = icecast_url,
   public = true,
-  radio
+  mixed
 )

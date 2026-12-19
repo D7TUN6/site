@@ -12,9 +12,13 @@ import {
 
 function fmtTime(seconds: number | null): string {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return '0:00'
-  const m = Math.floor(seconds / 60)
   const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
+  if (seconds >= 3600) {
+    const h = Math.floor(seconds / 3600)
+    const m = Math.floor((seconds % 3600) / 60)
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  }
+  return `${Math.floor(seconds / 60)}:${String(s).padStart(2, '0')}`
 }
 
 function clamp01(value: number): number {
@@ -58,6 +62,7 @@ export function VideoControls(props: {
   setMuted: (v: boolean | ((prev: boolean) => boolean)) => boolean
   setVolume: (v: number | ((prev: number) => number)) => number
   setFullscreen: (v: boolean | ((prev: boolean) => boolean)) => boolean
+  chapters?: Array<{ time: number; title: string }>
 }) {
   const progress = createMemo(() => {
     const dur = props.duration()
@@ -69,6 +74,19 @@ export function VideoControls(props: {
   const displayTime = createMemo(() => {
     if (props.seekRatio() != null) return fmtTime(props.seekRatio()! * props.duration())
     return fmtTime(props.currentTime())
+  })
+
+  const currentChapter = createMemo(() => {
+    const chapters = props.chapters ?? []
+    const dur = props.duration()
+    if (!dur || chapters.length === 0) return null
+    const t = props.currentTime()
+    let current: { time: number; title: string } | null = null
+    for (const chapter of chapters) {
+      if (chapter.time <= t + 0.5) current = chapter
+      else break
+    }
+    return current
   })
 
   const bufferedPct = createMemo(() => {
@@ -237,6 +255,17 @@ export function VideoControls(props: {
         onKeyDown={onSeekKeyDown}
       >
         <div class="custom-video-buffer" style={{ '--progress': `${bufferedPct()}%` }} />
+        <For each={props.chapters ?? []}>
+          {(chapter) =>
+            chapter.time > 0 && props.duration() > 0 ? (
+              <div
+                class="custom-video-chaptertick"
+                style={{ left: `${(chapter.time / props.duration()) * 100}%` }}
+                title={chapter.title}
+              />
+            ) : null
+          }
+        </For>
         <div class="custom-video-fill" style={{ '--progress': `${progress()}%` }} />
         <div class="custom-video-knob" style={{ '--progress': `${progress()}%` }} />
       </div>
@@ -254,6 +283,13 @@ export function VideoControls(props: {
         <span class="custom-video-time">
           {displayTime()} / {fmtTime(props.duration())}
         </span>
+        <Show when={currentChapter()}>
+          {(chapter) => (
+            <span class="custom-video-chapter" title={chapter().title}>
+              {chapter().title}
+            </span>
+          )}
+        </Show>
         <div class="custom-video-spacer" />
         <Show when={props.hlsLevels().length > 0}>
           <div class="custom-video-quality-wrapper">

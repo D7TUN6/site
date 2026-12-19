@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createRoot, createSignal, onCleanup } from 'solid-js'
 import { createStore, reconcile } from 'solid-js/store'
 import { getAudioEngine } from '@/lib/audio/audio-engine.js'
-import { getReleaseBySlug } from '@/lib/releaseManifest.js'
+import { getCollectionManifest } from '@/lib/releaseManifest.js'
 import { buildPlayerQueueFromRelease } from '../queue.js'
 import { clamp, buildSequentialOrder, buildShuffledOrder } from '../order.js'
 import { PlayerStateManager } from '../core/PlayerState.js'
@@ -27,26 +27,21 @@ import { RadioHeardClock, type RadioServerTrack } from '@/features/player/radioH
 import type { GlobalPlayerQueue, RepeatMode, UpcomingTrack, PersistedPlayerState } from '../types.js'
 
 const LOUD_TARGET_LUFS = -14
-const LOUD_MODE_LUFS = -11
-const LOUD_MODE_MAX_BOOST_DB = 6
 
 function computeNormalizationGain(
   trackLoudness: number | null | undefined,
   albumLoudness: number | null | undefined,
   context: 'album' | 'shuffle',
-  mode: 'standard' | 'loud' | 'off',
+  mode: 'standard' | 'off',
 ): number {
   if (mode === 'off' || trackLoudness == null || !Number.isFinite(trackLoudness)) return 1
-  const targetLufs = mode === 'loud' ? LOUD_MODE_LUFS : LOUD_TARGET_LUFS
+  const targetLufs = LOUD_TARGET_LUFS
   const reference =
     context === 'album' && albumLoudness != null && Number.isFinite(albumLoudness)
       ? Math.max(trackLoudness, albumLoudness)
       : trackLoudness
   const gainDb = targetLufs - reference
-  if (mode === 'loud') {
-    return Math.pow(10, Math.max(-60, Math.min(LOUD_MODE_MAX_BOOST_DB, gainDb)) / 20)
-  }
-  // Standard: attenuate only
+  // Attenuate only.
   return Math.pow(10, Math.min(0, gainDb) / 20)
 }
 
@@ -99,10 +94,13 @@ function getCore() {
   return { state: globalState, engine: globalEngine }
 }
 
-async function buildQueueFromReleaseSlug(slug: string): Promise<GlobalPlayerQueue | null> {
-  const release = getReleaseBySlug(slug)
+async function buildQueueFromReleaseSlug(
+  slug: string,
+  collection?: 'music' | 'analogue' | 'exethyl',
+): Promise<GlobalPlayerQueue | null> {
+  const release = getCollectionManifest(collection ?? 'music').getBySlug(slug)
   if (!release) return null
-  return buildPlayerQueueFromRelease(release, 'en')
+  return buildPlayerQueueFromRelease(release, 'en', collection)
 }
 
 export function usePlayerSolid() {
@@ -123,6 +121,7 @@ export function usePlayerSolid() {
     if (!state.state.queue) return clearPersistedPlayerState()
     const payload: PersistedPlayerState = {
       queueKey: state.state.queue.queueKey,
+      collection: state.state.queue.collection,
       currentIndex: state.state.currentIndex,
       trackIndex: state.state.queue.tracks[state.state.currentIndex]?.index ?? null,
       currentTime: Number.isFinite(state.state.currentTime) ? state.state.currentTime : 0,
@@ -317,7 +316,7 @@ export function usePlayerSolid() {
         if (s.quality !== 'superb') {
           const dur = state.state.duration
           const ratio = dur > 0 ? state.state.currentTime / dur : 0
-          engine.seekByQualityStream(slug, track, ratio, dur, state.state.playing)
+          engine.seekByQualityStream(slug, track, ratio, dur, state.state.playing, queue.collection)
           return
         }
         // superb (lossless source) streams are seekable, so a plain reload can
@@ -346,7 +345,7 @@ export function usePlayerSolid() {
       const baseVolume = solidState.muted ? 0 : solidState.volume
       const mode = normMode()
       let normGain = 1
-      if (solidState.queue) {
+      if (solidState.queue && !solidState.radioActive) {
         const track = solidState.queue.tracks[solidState.currentIndex]
         if (track) {
           const isShuffle = solidState.shuffleEnabled
@@ -354,7 +353,9 @@ export function usePlayerSolid() {
           let tl = track.trackLoudness
           let al = track.albumLoudness
           if (tl == null || al == null) {
-            const release = getReleaseBySlug(solidState.queue!.queueKey)
+            const release = getCollectionManifest(solidState.queue!.collection ?? 'music').getBySlug(
+              solidState.queue!.queueKey,
+            )
             if (release) {
               const rt = release.tracks.find((t) => t.index === track.index)
               if (rt) {
@@ -379,7 +380,7 @@ export function usePlayerSolid() {
     const persisted = readPersistedPlayerState()
     if (!persisted?.queueKey) return
     const token = ++restoreLoadToken
-    void buildQueueFromReleaseSlug(persisted.queueKey)
+    void buildQueueFromReleaseSlug(persisted.queueKey, persisted.collection)
       .then((q) => {
         if (token !== restoreLoadToken || !q || q.tracks.length === 0 || state.state.queue) return
         state.setQueue(q)
@@ -547,10 +548,12 @@ export function usePlayerSolid() {
 
   function startRadioPolling() {
     stopRadioPolling()
+    let tick = 0
     radioPollTimer = window.setInterval(() => {
+      tick++
       refreshRadioTrack().catch(() => {})
-      reportListener(0).catch(() => {})
-    }, 1000)
+      if (tick % 5 === 0) reportListener(0).catch(() => {})
+    }, 3000)
   }
 
   function stopRadioPolling() {
