@@ -40,10 +40,12 @@ type Release = {
 }
 
 const ROOT = process.cwd()
-const MUSIC_ROOT = process.env.MUSIC_ROOT || path.join(ROOT, 'public', 'media', 'music')
-const OUT_PATH = process.env.RELEASE_MANIFEST_OUT
-  ? path.resolve(process.env.RELEASE_MANIFEST_OUT)
-  : path.join(ROOT, 'src', 'generated', 'release-manifest.json')
+const GENERATED_DIR = path.join(ROOT, 'src', 'generated')
+const COLLECTIONS = [
+  { label: 'music', root: path.join(ROOT, 'public', 'media', 'music'), out: path.join(GENERATED_DIR, 'release-manifest.json') },
+  { label: 'analogue', root: path.join(ROOT, 'public', 'media', 'analogue'), out: path.join(GENERATED_DIR, 'analogue-manifest.json') },
+  { label: 'exethyl', root: path.join(ROOT, 'public', 'media', 'exethyl'), out: path.join(GENERATED_DIR, 'exethyl-manifest.json') },
+] as const
 
 const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|m4a|aac)$/i
 const COVER_EXT_RE = /\.(jpg|jpeg|png|webp|avif)$/i
@@ -275,8 +277,8 @@ async function findTrackFiles(tracksDir: string): Promise<string[]> {
   return rootFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
 }
 
-async function buildRelease(dirName: string, _force: boolean): Promise<Release> {
-  const albumDir = path.join(MUSIC_ROOT, dirName)
+async function buildRelease(musicRoot: string, dirName: string, _force: boolean): Promise<Release> {
+  const albumDir = path.join(musicRoot, dirName)
   const albumName =
     (await readFile(path.join(albumDir, '.album-name'), 'utf8')
       .catch(() => '')
@@ -484,25 +486,39 @@ async function buildRelease(dirName: string, _force: boolean): Promise<Release> 
   }
 }
 
-async function main() {
-  const force = process.argv.includes('--force')
-  const entries = await readdir(MUSIC_ROOT, { withFileTypes: true }).catch(() => [])
+async function generateManifest(musicRoot: string, outPath: string, force: boolean, label: string): Promise<void> {
+  const entries = await readdir(musicRoot, { withFileTypes: true }).catch(() => [])
   const albumNames = entries
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
   const allReleases: Release[] = []
-  for (const name of albumNames) allReleases.push(await buildRelease(name, force))
+  for (const name of albumNames) allReleases.push(await buildRelease(musicRoot, name, force))
   // Filter out hidden releases from public manifest
   const releases = allReleases.filter((r) => !r.hidden)
   const payload = { generatedAt: new Date().toISOString(), releases }
   // Atomic write: write to temp file, then rename to prevent partial reads
-  await mkdir(path.dirname(OUT_PATH), { recursive: true })
-  const tmpPath = OUT_PATH + '.tmp'
+  await mkdir(path.dirname(outPath), { recursive: true })
+  const tmpPath = outPath + '.tmp'
   await writeFile(tmpPath, `${JSON.stringify(payload, null, 2)}\n`)
-  await rename(tmpPath, OUT_PATH)
-  console.log(`Generated ${releases.length} releases (${allReleases.length - releases.length} hidden)`)
+  await rename(tmpPath, outPath)
+  console.log(`Generated ${releases.length} ${label} releases (${allReleases.length - releases.length} hidden)`)
   for (const r of releases) console.log(`- ${r.albumName} -> ${r.slug} (${r.tracks.length} tracks)`)
+}
+
+async function main() {
+  const force = process.argv.includes('--force')
+  if (process.env.MUSIC_ROOT || process.env.RELEASE_MANIFEST_OUT) {
+    const musicRoot = process.env.MUSIC_ROOT || COLLECTIONS[0].root
+    const outPath = process.env.RELEASE_MANIFEST_OUT
+      ? path.resolve(process.env.RELEASE_MANIFEST_OUT)
+      : COLLECTIONS[0].out
+    await generateManifest(musicRoot, outPath, force, 'music')
+    return
+  }
+  for (const collection of COLLECTIONS) {
+    await generateManifest(collection.root, collection.out, force, collection.label)
+  }
 }
 
 main().catch((e) => {
