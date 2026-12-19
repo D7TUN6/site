@@ -35,7 +35,7 @@ export function ShopPage(props: {
   )
 
   const shopCategoryOptions = createMemo<UiSelectOption[]>(() => [
-    { value: 'all', label: props.lang === 'ru' ? 'все' : 'all' },
+    { value: 'all', label: 'all' },
     ...shopCategories().map((category) => ({ value: category, label: category })),
   ])
 
@@ -78,7 +78,7 @@ export function ShopPage(props: {
       <article class="markdown-content" innerHTML={shopIntroHtml()} />
       <div class="shop-filters">
         <label class="form-field shop-filter shop-filter-search">
-          <span class="form-label">{props.lang === 'ru' ? 'поиск' : 'search'}</span>
+          <span class="form-label">{'search'}</span>
           <input
             ref={searchRef}
             class="form-input"
@@ -114,12 +114,12 @@ export function ShopPage(props: {
           </Show>
         </label>
         <label class="form-field shop-filter">
-          <span class="form-label">{props.lang === 'ru' ? 'категория' : 'category'}</span>
+          <span class="form-label">{'category'}</span>
           <UiSelect
             modelValue={shopCategoryFilter()}
             options={shopCategoryOptions()}
             onChange={(v) => setShopCategoryFilter(v)}
-            ariaLabel={props.lang === 'ru' ? 'Категория' : 'Category'}
+            ariaLabel={'Category'}
           />
         </label>
         <ArtistFilterSwitcher lang={props.lang} selectedSlug={shopArtistSlug()} onChange={setShopArtistSlug} />
@@ -138,12 +138,8 @@ export function ShopPage(props: {
                   <Show when={product.status !== 'available'}>
                     <span class={`shop-status-badge shop-status-${product.status} shop-card-status`}>
                       {product.status === 'sold_out'
-                        ? props.lang === 'ru'
-                          ? 'распродано'
-                          : 'sold out'
-                        : props.lang === 'ru'
-                          ? 'скоро'
-                          : 'coming soon'}
+                        ? 'sold out'
+                        : 'coming soon'}
                     </span>
                   </Show>
                 </div>
@@ -168,12 +164,8 @@ export function ShopPage(props: {
                 {product.status === 'available'
                   ? props.copy.shopAddToCart
                   : product.status === 'sold_out'
-                    ? props.lang === 'ru'
-                      ? 'распродано'
-                      : 'sold out'
-                    : props.lang === 'ru'
-                      ? 'скоро'
-                      : 'coming soon'}
+                    ? 'sold out'
+                    : 'coming soon'}
               </button>
             </div>
           )}
@@ -210,8 +202,8 @@ export function ShopProductPage(props: {
   const shopProductStatusLabel = createMemo(() => {
     const product = shopProduct()
     if (!product || product.status === 'available') return ''
-    if (product.status === 'sold_out') return props.lang === 'ru' ? 'распродано' : 'sold out'
-    return props.lang === 'ru' ? 'скоро в продаже' : 'coming soon'
+    if (product.status === 'sold_out') return 'sold out'
+    return 'coming soon'
   })
 
   function setProductQuantity(value: number) {
@@ -251,8 +243,8 @@ export function ShopProductPage(props: {
           >
             {props.copy.shopBack}
           </a>
-          <section class="shop-product" aria-label={props.lang === 'ru' ? 'Товар' : 'Product'}>
-            <section class="shop-gallery" aria-label={props.lang === 'ru' ? 'Галерея' : 'Gallery'}>
+          <section class="shop-product" aria-label={'Product'}>
+            <section class="shop-gallery" aria-label={'Gallery'}>
               <div
                 class="shop-gallery-main"
                 role="button"
@@ -332,7 +324,7 @@ export function ShopProductPage(props: {
               <div class="shop-product-price">{formatShopMoney(item().price, props.lang)}</div>
               <Show when={item().status === 'available' && item().quantity > 0}>
                 <div class="shop-product-qty-hint">
-                  {props.lang === 'ru' ? `в наличии: ${item().quantity} шт.` : `in stock: ${item().quantity}`}
+                  {`in stock: ${item().quantity}`}
                 </div>
               </Show>
               <div class="shop-product-actions">
@@ -344,11 +336,11 @@ export function ShopProductPage(props: {
                     </button>
                   }
                 >
-                  <div class="qty-stepper" role="group" aria-label={props.lang === 'ru' ? 'количество' : 'quantity'}>
+                  <div class="qty-stepper" role="group" aria-label={'quantity'}>
                     <button
                       type="button"
                       class="qty-btn"
-                      aria-label={props.lang === 'ru' ? 'уменьшить' : 'decrease'}
+                      aria-label={'decrease'}
                       onClick={() => setProductQuantity(productQty() - 1)}
                       disabled={productQty() <= 1}
                     >
@@ -357,14 +349,14 @@ export function ShopProductPage(props: {
                     <input
                       class="qty-input"
                       inputMode="numeric"
-                      aria-label={props.lang === 'ru' ? 'количество' : 'quantity'}
+                      aria-label={'quantity'}
                       value={productQty()}
                       onInput={(e) => setProductQuantity(Number(e.currentTarget.value))}
                     />
                     <button
                       type="button"
                       class="qty-btn"
-                      aria-label={props.lang === 'ru' ? 'увеличить' : 'increase'}
+                      aria-label={'increase'}
                       onClick={() => setProductQuantity(productQty() + 1)}
                       disabled={item().quantity > 0 && productQty() >= item().quantity}
                     >
@@ -385,8 +377,8 @@ export function ShopProductPage(props: {
               </div>
             </section>
           </section>
-          <section class="shop-product-description" aria-label={props.lang === 'ru' ? 'Описание' : 'Description'}>
-            <h2 class="content-heading">{props.lang === 'ru' ? 'Описание' : 'Description'}</h2>
+          <section class="shop-product-description" aria-label={'Description'}>
+            <h2 class="content-heading">{'Description'}</h2>
             <div class="markdown-content" innerHTML={renderSimpleMarkdown(item().descriptionMarkdown)} />
           </section>
           <Show when={lightboxOpen() && shopProductImages().length > 0}>

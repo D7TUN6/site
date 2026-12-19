@@ -43,7 +43,7 @@ export function CartPage(props: {
               href={`/${props.lang}/shop`}
               onClick={(event) => props.navigate(`/${props.lang}/shop`, event)}
             >
-              {props.lang === 'ru' ? 'в магазин' : 'to shop'}
+              {props.lang === ('ru' as string) ? 'в магазин' : 'to shop'}
             </a>
           </p>
         }
@@ -99,12 +99,12 @@ export function CartPage(props: {
                       <div
                         class="cart-line-qty"
                         role="group"
-                        aria-label={props.lang === 'ru' ? 'количество' : 'quantity'}
+                        aria-label={props.lang === ('ru' as string) ? 'количество' : 'quantity'}
                       >
                         <Button
                           size="sm"
                           variant="secondary"
-                          aria-label={props.lang === 'ru' ? 'уменьшить' : 'decrease'}
+                          aria-label={props.lang === ('ru' as string) ? 'уменьшить' : 'decrease'}
                           onClick={() => checkout.setCartQuantity(line.slug, line.quantity - 1)}
                         >
                           -
@@ -113,7 +113,7 @@ export function CartPage(props: {
                         <Button
                           size="sm"
                           variant="secondary"
-                          aria-label={props.lang === 'ru' ? 'увеличить' : 'increase'}
+                          aria-label={props.lang === ('ru' as string) ? 'увеличить' : 'increase'}
                           onClick={() => checkout.setCartQuantity(line.slug, line.quantity + 1)}
                         >
                           +
@@ -123,7 +123,7 @@ export function CartPage(props: {
                           class="cart-remove"
                           onClick={() => checkout.setCartQuantity(line.slug, 0)}
                         >
-                          {props.lang === 'ru' ? 'удалить' : 'remove'}
+                          {props.lang === ('ru' as string) ? 'удалить' : 'remove'}
                         </button>
                       </div>
                     </div>
@@ -152,20 +152,20 @@ export function CartPage(props: {
             </Button>
           </div>
           <section class="checkout">
-            <h2 class="checkout-title">{props.lang === 'ru' ? 'оформление' : 'checkout'}</h2>
+            <h2 class="checkout-title">{props.lang === ('ru' as string) ? 'оформление' : 'checkout'}</h2>
             <div class="checkout-grid">
-              <Field label={props.lang === 'ru' ? 'доставка' : 'shipping'}>
+              <Field label={props.lang === ('ru' as string) ? 'доставка' : 'shipping'}>
                 <UiSelect
                   modelValue={checkout.provider()}
                   options={checkout.providerOptions()}
-                  ariaLabel={props.lang === 'ru' ? 'доставка' : 'shipping'}
+                  ariaLabel={props.lang === ('ru' as string) ? 'доставка' : 'shipping'}
                   onChange={(value: string) => checkout.setProvider(value as ReturnType<typeof checkout.provider>)}
                 />
               </Field>
-              <Field label={props.lang === 'ru' ? 'пункт выдачи / адрес' : 'pickup point / address'}>
+              <Field label={props.lang === ('ru' as string) ? 'пункт выдачи / адрес' : 'pickup point / address'}>
                 <Input value={checkout.pickup()} onInput={(event) => checkout.setPickup(event.currentTarget.value)} />
               </Field>
-              <Field label={props.lang === 'ru' ? 'комментарий' : 'comment'}>
+              <Field label={props.lang === ('ru' as string) ? 'комментарий' : 'comment'}>
                 <Input value={checkout.comment()} onInput={(event) => checkout.setComment(event.currentTarget.value)} />
               </Field>
             </div>
@@ -190,14 +190,14 @@ export function CartPage(props: {
                 disabled={!props.session().authenticated}
                 onClick={() => void checkout.placeOrder()}
               >
-                {props.lang === 'ru' ? 'оформить заказ' : 'place order'}
+                {props.lang === ('ru' as string) ? 'оформить заказ' : 'place order'}
               </Button>
             </div>
 
             <Show when={checkout.orderId()}>
               <div class="checkout-actions">
                 <Button onClick={() => void checkout.payWithYookassa()}>
-                  {props.lang === 'ru' ? 'оплатить ЮKassa' : 'pay with YooKassa'}
+                  {props.lang === ('ru' as string) ? 'оплатить ЮKassa' : 'pay with YooKassa'}
                 </Button>
               </div>
             </Show>

@@ -5,7 +5,6 @@ import type { UiCopy } from '@/lib/uiText'
 import type { SiteSettings } from '@/lib/site-settings'
 import type { DeviceTier } from '@/lib/perf/tier-detector'
 
-const LANGS: Lang[] = ['en', 'ru']
 const TIERS: DeviceTier[] = [0, 1, 2, 3, 4]
 const TRIGGER_SELECTOR = '[data-site-settings-trigger]'
 
@@ -14,7 +13,6 @@ export function SiteSettingsMenu(props: {
   lang: Lang
   copy: UiCopy
   onPatch: (patch: Partial<SiteSettings>) => void
-  onSelectLang: (lang: Lang) => void
   onClose: () => void
 }) {
   let rootRef: HTMLDivElement | undefined
@@ -49,23 +47,7 @@ export function SiteSettingsMenu(props: {
       </div>
 
       <div class="site-settings-body">
-        <section class="site-settings-section">
-          <span class="site-settings-label">{props.copy.settingsLanguage}</span>
-          <div class="site-settings-grid">
-            <For each={LANGS}>
-              {(lng) => (
-                <button
-                  type="button"
-                  class={props.lang === lng ? 'is-active' : ''}
-                  onClick={() => props.onSelectLang(lng)}
-                  aria-pressed={props.lang === lng}
-                >
-                  {lng.toUpperCase()}
-                </button>
-              )}
-            </For>
-          </div>
-        </section>
+
 
         <section class="site-settings-section">
           <span class="site-settings-label">{props.copy.settingsTheme}</span>

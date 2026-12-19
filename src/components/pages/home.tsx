@@ -6,17 +6,14 @@ import { getAllReleases } from '@/lib/releaseManifest.js'
 import { getAllNewsPosts, getAllBlogPosts } from '@/lib/blog'
 import {
   getHomeSystem,
-  getHomeGithub,
   getHomeProduction,
   type HomeSystem,
-  type HomeGithub,
   type ProductionStatus,
   type ProductionService,
 } from '@/lib/api/home'
-import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
-import { getPageMarkdown } from '@/lib/pages'
-import { LazyMedia } from '@/components/lazy-media'
 import type { Lang, ReleaseEntry } from '@/types/content'
+import { BioSections } from './bio'
+import { SpecialSections } from './special'
 
 const BAR_WIDTH = 16
 
@@ -105,7 +102,6 @@ function DvdMark() {
 // keeps the block at its healthy height while the placeholder bounces inside.
 function OfflineGhost(props: { kind: OfflineKind; lang: Lang }) {
   if (props.kind === 'system') return <SystemRows data={() => null} copy={systemCopy(props.lang)} />
-  if (props.kind === 'github') return <ActivityContent gh={() => null} lang={props.lang} />
   return <ProductionSkeleton />
 }
 
@@ -294,23 +290,8 @@ type SystemCopy = {
   unreachable: string
 }
 
-function systemCopy(lang: Lang): SystemCopy {
-  return lang === 'ru'
-    ? {
-        uptimeSite: 'аптайм сайта',
-        uptimeHost: 'аптайм хоста',
-        load: 'нагрузка 1/5/15',
-        cpu: 'процессор',
-        cores: 'ядра',
-        model: 'модель',
-        mem: 'память',
-        memUsed: 'память занято',
-        activeNodes: 'активные узлы',
-        nixos: 'nixos',
-        waiting: 'ожидание…',
-        unreachable: 'метрики системы недоступны',
-      }
-    : {
+function systemCopy(_lang: Lang): SystemCopy {
+  return {
         uptimeSite: 'uptime site',
         uptimeHost: 'uptime host',
         load: 'load 1/5/15',
@@ -437,161 +418,6 @@ function SystemBlock(props: { lang: Lang }) {
 
 // ── GitHub / activity ───────────────────────────────────────────
 
-type ActivityCopy = {
-  stars: string
-  repos: string
-  followers: string
-  commits: string
-  contributed: string
-  latest: string
-  stale: string
-  unreachable: string
-}
-
-function activityCopy(lang: Lang): ActivityCopy {
-  return lang === 'ru'
-    ? {
-        stars: 'звёзды',
-        repos: 'репозитории',
-        followers: 'подписчики',
-        commits: 'коммитов в году',
-        contributed: 'contrib',
-        latest: 'последние коммиты',
-        stale: 'кеш',
-        unreachable: 'github недоступен',
-      }
-    : {
-        stars: 'stars',
-        repos: 'repos',
-        followers: 'followers',
-        commits: 'commits/yr',
-        contributed: 'contrib',
-        latest: 'latest commits',
-        stale: 'cached',
-        unreachable: 'github unreachable',
-      }
-}
-
-// Same full-height structure from the first paint; values fill in without
-// moving the layout when the profile arrives.
-function ActivityContent(props: { gh: () => HomeGithub | null; lang: Lang }) {
-  const copy = createMemo(() => activityCopy(props.lang))
-  const stats = createMemo(() => props.gh()?.stats)
-  return (
-    <>
-      <div class="home-rows">
-        <div class="home-row">
-          <span class="home-row-label">{copy().stars}</span>
-          <span class="home-row-value">{stats() ? stats()!.stars : '--'}</span>
-        </div>
-        <div class="home-row">
-          <span class="home-row-label">{copy().repos}</span>
-          <span class="home-row-value">{stats() ? stats()!.publicRepos : '--'}</span>
-        </div>
-        <div class="home-row">
-          <span class="home-row-label">{copy().followers}</span>
-          <span class="home-row-value">{stats() ? stats()!.followers : '--'}</span>
-        </div>
-        <div class="home-row">
-          <span class="home-row-label">{copy().commits}</span>
-          <span class="home-row-value">{stats() ? stats()!.commitsThisYear : '--'}</span>
-        </div>
-        <div class="home-row">
-          <span class="home-row-label">{copy().contributed}</span>
-          <span class="home-row-value">
-            {stats()?.contributedProjects.length
-              ? stats()!
-                  .contributedProjects.map((p) => p.name)
-                  .join(', ')
-              : '--'}
-          </span>
-        </div>
-      </div>
-      <div class="home-commits">
-        <div class="home-commits-title">{copy().latest}</div>
-        <Show when={props.gh()?.latestCommits?.length} fallback={<CommitsSkeleton />}>
-          <For each={props.gh()!.latestCommits}>
-            {(commit) => (
-              <a class="home-commit" href={commit.url} target="_blank" rel="noreferrer noopener">
-                <span class="home-commit-sha">{commit.sha}</span>
-                <span class="home-commit-msg">{commit.message}</span>
-                <span class="home-commit-repo">{commit.repo}</span>
-                <span class="home-commit-date">{commit.date}</span>
-              </a>
-            )}
-          </For>
-        </Show>
-      </div>
-    </>
-  )
-}
-
-function CommitsSkeleton() {
-  return (
-    <div aria-hidden="true">
-      {Array.from({ length: 3 }, () => (
-        <div class="home-commit">
-          <span class="home-commit-sha">―――</span>
-          <span class="home-commit-msg home-feed-ph">―――――――――――――</span>
-          <span class="home-commit-repo">――</span>
-          <span class="home-commit-date">――――</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function ActivityBlock(props: { lang: Lang; navigate: HomeNavigate }) {
-  const [gh, setGh] = createSignal<HomeGithub | null>(null)
-  const [err, setErr] = createSignal(false)
-  let consecutiveFailures = 0
-
-  createEffect(() => {
-    let alive = true
-    let latestTimer = 0
-    const load = () => {
-      getHomeGithub()
-        .then((data) => {
-          if (!alive) return
-          // Stagger the github commit a frame after the system commit so the
-          // two independent fills never execute inside the same task.
-          latestTimer = window.setTimeout(() => {
-            if (alive) {
-              setGh(data)
-              setErr(false)
-            }
-          }, 40)
-          consecutiveFailures = 0
-        })
-        .catch(() => {
-          if (!alive) return
-          consecutiveFailures += 1
-          if (consecutiveFailures >= 3) setErr(true)
-        })
-    }
-    scheduleFirstLoad(load)
-    const iv = setInterval(load, 30_000)
-    onCleanup(() => {
-      alive = false
-      clearTimeout(latestTimer)
-      clearInterval(iv)
-    })
-  })
-
-  const copy = () => activityCopy(props.lang)
-
-  return (
-    <section class="home-block" aria-label="GitHub activity">
-      <HomeBlockTitle right={gh()?.stale ? copy().stale : undefined}>github // d7tun6</HomeBlockTitle>
-      <Show when={err() && !gh()} fallback={<ActivityContent gh={gh} lang={props.lang} />}>
-        <ModuleOffline kind="github" lang={props.lang} />
-      </Show>
-    </section>
-  )
-}
-
-// ── Now playing + oscilloscope ─────────────────────────────────
-
 function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
   const player = usePlayer()
   let canvasRef: HTMLCanvasElement | undefined
@@ -620,17 +446,27 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
     drawScope()
   }
 
-  let scopeBuf: Uint8Array<ArrayBuffer> | null = null
+  let freqBuf: Uint8Array<ArrayBuffer> | null = null
   let scopeW = 0
   let scopeH = 0
   let scopeDpr = 0
+  const SPECTRUM_BANDS = 48
+  const bandVals = new Float32Array(SPECTRUM_BANDS)
+  const bandPeaks = new Float32Array(SPECTRUM_BANDS)
+  const rawVals = new Float32Array(SPECTRUM_BANDS)
+  let lastTrackKey = ''
 
   const drawScope = () => {
     const canvas = canvasRef
     const node = scopeNode
     if (!canvas || !node) return
-    if (document.documentElement.classList.contains('effects-off')) {
-      raf = requestAnimationFrame(drawScope)
+    // Stop the loop (and release the analyser) while paused; acquireScope
+    // restarts it via the playing observer. The spectrum also runs with
+    // effects off (low-perf tiers) — it is cheap and expected alive.
+    if (!isPlaying()) {
+      node.disconnect()
+      scopeNode = null
+      raf = 0
       return
     }
     const dpr = window.devicePixelRatio || 1
@@ -649,29 +485,56 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
     }
     const ctx = canvas.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (scopeBuf === null || scopeBuf.length !== node.analyser.fftSize) {
-      scopeBuf = new Uint8Array(node.analyser.fftSize)
+    if (freqBuf === null || freqBuf.length !== node.analyser.frequencyBinCount) {
+      freqBuf = new Uint8Array(node.analyser.frequencyBinCount)
     }
-    node.analyser.getByteTimeDomainData(scopeBuf)
-    const data = scopeBuf
+    node.analyser.getByteFrequencyData(freqBuf)
+    const data = freqBuf
     ctx.fillStyle = 'rgba(7, 7, 12, 0.9)'
     ctx.fillRect(0, 0, w, h)
-    ctx.strokeStyle = 'rgba(183, 166, 255, 0.95)'
-    ctx.lineWidth = 2
-    ctx.shadowBlur = 0
-    ctx.beginPath()
-    const stride = Math.max(1, Math.floor(data.length / Math.max(1, w)))
-    for (let i = 0; i < data.length; i += stride) {
-      const x = (i / (data.length - 1)) * w
-      const y = h / 2 - ((data[i] - 128) / 128) * (h / 2 - 5)
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
+    const sr = node.analyser.context.sampleRate
+    const trackKey = isRadio()
+      ? `radio:${player.state.radioTrack?.trackKey ?? player.state.radioTrack?.title ?? ''}`
+      : `${player.state.queue?.queueKey ?? ''}:${player.state.currentIndex}`
+    if (trackKey !== lastTrackKey) {
+      lastTrackKey = trackKey
+      // Keep band values across the switch (they decay naturally / hold
+      // through the reload gap); only stale peak caps reset.
+      bandPeaks.fill(0)
     }
-    ctx.stroke()
-    ctx.globalAlpha = 0.55
-    ctx.fillStyle = 'rgba(183, 166, 255, 0.5)'
-    ctx.fillRect(0, h / 2 - 0.5, w, 1)
-    ctx.globalAlpha = 1
+    const fMin = 20
+    const fMax = Math.min(18000, sr / 2)
+    const bw = w / SPECTRUM_BANDS
+    let frameMax = 0
+    for (let b = 0; b < SPECTRUM_BANDS; b++) {
+      const f0 = fMin * Math.pow(fMax / fMin, b / SPECTRUM_BANDS)
+      const f1 = fMin * Math.pow(fMax / fMin, (b + 1) / SPECTRUM_BANDS)
+      const i0 = Math.max(1, Math.floor((f0 * node.analyser.fftSize) / sr))
+      const i1 = Math.min(data.length, Math.max(i0 + 1, Math.ceil((f1 * node.analyser.fftSize) / sr)))
+      let peak = 0
+      for (let i = i0; i < i1; i++) if (data[i] > peak) peak = data[i]
+      rawVals[b] = peak / 255
+      if (rawVals[b] > frameMax) frameMax = rawVals[b]
+    }
+    // During a track-switch reload gap the analyser reads silence; hold
+    // the last bars instead of decaying them into a compressed strip.
+    const hold = frameMax === 0 && bandVals.some((v) => v > 0.01)
+    for (let b = 0; b < SPECTRUM_BANDS; b++) {
+      let val = bandVals[b]
+      if (!hold) {
+        val = Math.max(rawVals[b], bandVals[b] * 0.82)
+        bandVals[b] = val
+        bandPeaks[b] = Math.max(val, bandPeaks[b] * 0.985)
+      }
+      // Amplitude color: violet at low volume through magenta to hot pink.
+      const hue = 268 + val * 52
+      ctx.fillStyle = `hsl(${hue.toFixed(1)} 92% ${(54 + val * 14).toFixed(1)}%)`
+      const bh = val * h
+      ctx.fillRect(b * bw + 0.5, h - bh, Math.max(1, bw - 1.5), bh)
+      ctx.globalAlpha = 0.9
+      ctx.fillRect(b * bw + 0.5, h - bandPeaks[b] * h - 2, Math.max(1, bw - 1.5), 2)
+      ctx.globalAlpha = 1
+    }
     raf = requestAnimationFrame(drawScope)
   }
 
@@ -703,10 +566,10 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
         fallback={
           <div class="home-now-idle">
             <div class="home-now-idle-signal">
-              {props.lang === 'ru' ? '[ standby // нет сигнала ]' : '[ standby // no signal ]'}
+              {'[ standby // no signal ]'}
             </div>
             <button class="home-now-nominal" type="button" onClick={() => props.navigate(`/${props.lang}/music`)}>
-              {props.lang === 'ru' ? '> включить музыку' : '> start some music'}
+              {'> start some music'}
             </button>
           </div>
         }
@@ -788,9 +651,13 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
 
 function fmtTrackTime(seconds: number | null): string {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return '--:--'
-  const m = Math.floor(seconds / 60)
   const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
+  if (seconds >= 3600) {
+    const h = Math.floor(seconds / 3600)
+    const m = Math.floor((seconds % 3600) / 60)
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  }
+  return `${Math.floor(seconds / 60)}:${String(s).padStart(2, '0')}`
 }
 
 // ── Feed (news + blog) ─────────────────────────────────────────
@@ -809,14 +676,14 @@ function BlogFeedSkeleton() {
 }
 
 function FeedBlock(props: { lang: Lang; navigate: HomeNavigate }) {
-  const news = () => getAllNewsPosts(props.lang).slice(0, 3)
-  const blog = () => getAllBlogPosts(props.lang).slice(0, 3)
+  const news = () => getAllNewsPosts(props.lang).slice(0, 8)
+  const blog = () => getAllBlogPosts(props.lang).slice(0, 8)
 
   return (
     <section class="home-block" aria-label="Feed">
       <HomeBlockTitle>feed</HomeBlockTitle>
       <Show when={news().length > 0}>
-        <div class="home-feed-group">{props.lang === 'ru' ? 'новости' : 'news'}</div>
+        <div class="home-feed-group">{'news'}</div>
         <ul class="home-feed-list">
           <For each={news()}>
             {(post) => (
@@ -833,7 +700,7 @@ function FeedBlock(props: { lang: Lang; navigate: HomeNavigate }) {
           </For>
         </ul>
       </Show>
-      <div class="home-feed-group">{props.lang === 'ru' ? 'журнал' : 'blog'}</div>
+      <div class="home-feed-group">{'blog'}</div>
       <Show when={blog().length > 0} fallback={<BlogFeedSkeleton />}>
         <ul class="home-feed-list">
           <For each={blog()}>
@@ -893,42 +760,6 @@ function DiscographyBlock(props: { lang: Lang; navigate: HomeNavigate }) {
 
 // ── Dotfiles / repos ─────────────────────────────────────────
 
-const DOTFILES_REPOS: Array<{ name: string; url: string }> = [
-  { name: 'NixOS-config', url: 'https://github.com/D7TUN6/NixOS-config' },
-  { name: 'site', url: 'https://github.com/D7TUN6/site' },
-  { name: 'BoxChat', url: 'https://github.com/D7TUN6/BoxChat' },
-  { name: 'Server1-NixOS', url: 'https://github.com/D7TUN6/Server1-NixOS' },
-  { name: 'bot-shakalizator', url: 'https://github.com/D7TUN6/bot-shakalizator' },
-  { name: 'blurt-bot', url: 'https://github.com/D7TUN6/blurt-bot' },
-  { name: 'bot-dvigunchik', url: 'https://github.com/D7TUN6/bot-dvigunchik' },
-  { name: 'blogbot', url: 'https://github.com/D7TUN6/blogbot' },
-  { name: 'pivometr', url: 'https://github.com/D7TUN6/pivometr' },
-  { name: 'oc_mon', url: 'https://github.com/D7TUN6/oc_mon' },
-  { name: 'Detuned', url: 'https://github.com/D7TUN6/Detuned' },
-]
-
-function DotfilesBlock() {
-  return (
-    <section class="home-block" aria-label="Dotfiles and repositories">
-      <HomeBlockTitle>dotfiles / nixos</HomeBlockTitle>
-      <pre class="home-ascii">{`nixos flake   ${DOTFILES_REPOS[0].url.replace('https://', '')}`}</pre>
-      <ul class="home-disk-list">
-        <For each={DOTFILES_REPOS}>
-          {(repo) => (
-            <li>
-              <span class="home-disk-type">git</span>
-              <a href={repo.url} target="_blank" rel="noreferrer noopener">
-                {repo.name}
-              </a>
-            </li>
-          )}
-        </For>
-      </ul>
-    </section>
-  )
-}
-
-// ── Production status ────────────────────────────────────────
 
 const PROD_GROUP_LABELS: Record<string, string> = {
   bots: 'telegram / bots',
@@ -948,14 +779,8 @@ const PROD_STATE_GLYPH: Record<ProductionService['state'], string> = {
 
 type ProdCopy = { waiting: string; cached: string; unreachable: string }
 
-function prodCopy(lang: Lang): ProdCopy {
-  return lang === 'ru'
-    ? {
-        waiting: 'ожидание…',
-        cached: 'кеш',
-        unreachable: 'статус продакшена недоступен',
-      }
-    : {
+function prodCopy(_lang: Lang): ProdCopy {
+  return {
         waiting: 'waiting…',
         cached: 'cached',
         unreachable: 'production status unreachable',
@@ -1099,161 +924,18 @@ function ProductionStatusBlock(props: { lang: Lang }) {
 // ── Page ───────────────────────────────────────────────────────
 
 export function HomePage(props: { lang: Lang; navigate: HomeNavigate }) {
-  const introHtml = () => renderSimpleMarkdown(getPageMarkdown(props.lang, 'main'))
-
   return (
     <div class="home-page">
-      <div class="home-intro markdown-content" innerHTML={introHtml()} />
-      <div class="home-grid">
+      <h1 class="sr-only">home</h1>
+      <div class="home-top-row">
         <SystemBlock lang={props.lang} />
         <NowPlayingBlock lang={props.lang} navigate={props.navigate} />
-        <ActivityBlock lang={props.lang} navigate={props.navigate} />
+      </div>
+      <BioSections lang={props.lang} afterMusic={<DiscographyBlock lang={props.lang} navigate={props.navigate} />} />
+      <SpecialSections lang={props.lang} showProfile={false} />
+      <div class="home-bottom-row">
         <FeedBlock lang={props.lang} navigate={props.navigate} />
-        <DiscographyBlock lang={props.lang} navigate={props.navigate} />
-        <DotfilesBlock />
         <ProductionStatusBlock lang={props.lang} />
-        <div class="home-rms-easter">
-          <LazyMedia
-            src="/media/image/memes/richard-stollman-unix-linux.gif"
-            alt="richard stallman // unix / linux"
-            width={320}
-            height={284}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/richard-stollman-unix-linux.mp4"
-            poster="/media/image/memes/richard-stollman-unix-linux-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/tole-tole-mei-mei.gif"
-            alt="tole tole mei mei"
-            width={320}
-            height={320}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/tole-tole-mei-mei.mp4"
-            poster="/media/image/memes/tole-tole-mei-mei-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/000185.gif"
-            alt="mem"
-            width={240}
-            height={240}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/000185.mp4"
-            poster="/media/image/memes/000185-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/15198198061100390250.gif"
-            alt="boom"
-            width={240}
-            height={302}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/15198198061100390250.mp4"
-            poster="/media/image/memes/15198198061100390250-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/animation.gif"
-            alt="animation"
-            width={240}
-            height={180}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/animation.mp4"
-            poster="/media/image/memes/animation-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/animation-other.gif"
-            alt="animation"
-            width={240}
-            height={196}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/animation-other.mp4"
-            poster="/media/image/memes/animation-other-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/bunny-fall.gif"
-            alt="bunny fall"
-            width={240}
-            height={240}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/bunny-fall.mp4"
-            poster="/media/image/memes/bunny-fall-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/crazy.gif"
-            alt="crazy"
-            width={240}
-            height={183}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/crazy.mp4"
-            poster="/media/image/memes/crazy-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/doc-2026-09-14.gif"
-            alt="doc"
-            width={240}
-            height={230}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/doc-2026-09-14.mp4"
-            poster="/media/image/memes/doc-2026-09-14-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/gballs.gif"
-            alt="g balls"
-            width={240}
-            height={240}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/gballs.mp4"
-            poster="/media/image/memes/gballs-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/gun-shot.gif"
-            alt="gun shot"
-            width={240}
-            height={237}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/gun-shot.mp4"
-            poster="/media/image/memes/gun-shot-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/iekaca-gif.gif"
-            alt="iekaca"
-            width={240}
-            height={120}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/iekaca-gif.mp4"
-            poster="/media/image/memes/iekaca-gif-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/spamton-plush.gif"
-            alt="spamton plush"
-            width={240}
-            height={156}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/spamton-plush.mp4"
-            poster="/media/image/memes/spamton-plush-poster.webp"
-          />
-          <LazyMedia
-            src="/media/image/memes/video.gif"
-            alt="video"
-            width={240}
-            height={135}
-            unloadDelay={10000}
-            margin={300}
-            videoSrc="/media/image/memes/video.mp4"
-            poster="/media/image/memes/video-poster.webp"
-          />
-        </div>
       </div>
     </div>
   )

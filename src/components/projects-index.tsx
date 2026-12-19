@@ -10,34 +10,101 @@ type Project = {
   iconPreview?: string
   color: string
   link: string
+  route?: string
+  external?: string
 }
 
 const projects: Project[] = [
   {
     id: 'oss-migrator',
-    title: { ru: 'Переход на свободное ПО', en: 'OSS Migration' },
+    title: { ru: 'Переход на свободное ПО', en: 'oss-migrator' },
     description: {
       ru: 'Интерактивный помощник для перехода с проприетарного ПО на свободное',
-      en: 'Interactive assistant for migrating from proprietary to open-source software',
+      en: "my old final school project's product, kinda cringy",
     },
     icon: '/media/image/projects/oss-migrator.webp',
     iconPreview: '/media/image/projects/oss-migrator-preview.webp',
     color: '#4caf50',
     link: '/oss-migrator',
   },
+  {
+    id: 'combox-platform',
+    title: { ru: 'combox platform', en: 'combox platform' },
+    description: {
+      ru: 'message platform built by emily and d7tun6. frontend is shitty, sorry :p',
+      en: 'message platform built by emily and d7tun6. frontend is shitty, sorry :p',
+    },
+    icon: '/media/image/projects/combox-platform.jpg',
+    color: '#4caf50',
+    link: '',
+    external: 'https://cb.neome.uk',
+  },
+  {
+    id: 'shakalizator',
+    title: { ru: 'shakalizator', en: 'shakalizator' },
+    description: {
+      ru: 'bot that gracefully reduces quality of any media for memes and fun',
+      en: 'bot that gracefully reduces quality of any media for memes and fun',
+    },
+    icon: '/media/image/projects/shakalizator.jpg',
+    color: '#f5d13d',
+    link: '',
+    external: 'https://t.me/SHAKALEBUCHIBOT',
+  },
+  {
+    id: 'blurt-bot',
+    title: { ru: 'blurt-bot', en: 'blurt-bot' },
+    description: {
+      ru: 'telegram bot chat manager & funs',
+      en: 'telegram bot chat manager & funs',
+    },
+    icon: '/media/image/projects/blurt.jpg',
+    color: '#35d461',
+    link: '',
+    external: 'https://t.me/blurt_d7tun6_bot',
+  },
+  {
+    id: 'dvigunchik',
+    title: { ru: 'dvigunchik', en: 'dvigunchik' },
+    description: {
+      ru: 'bot powered by second-order markov chains, python and sqlite brain for garbage text generation',
+      en: 'bot powered by second-order markov chains, python and sqlite brain for garbage text generation',
+    },
+    icon: '/media/image/projects/dvigunchik.jpg',
+    color: '#ff8a3d',
+    link: '',
+    external: 'https://t.me/dvigunchikbot',
+  },
+  {
+    id: 'alesis-midiverb-ii-web',
+    title: { ru: 'alesis midiverb ii web', en: 'alesis midiverb ii web' },
+    description: {
+      ru: 'standalone midiverb ii emulation. file player, microphone and virtual cable input, full hardware controls',
+      en: 'standalone midiverb ii emulation. file player, microphone and virtual cable input, full hardware controls',
+    },
+    icon: '/media/image/logos/head.png',
+    color: '#ff3a26',
+    link: '',
+    route: '/midiverb',
+  },
 ]
 
 export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void }) {
   return (
     <div class="projects-index">
-      <h1>{props.lang === 'ru' ? 'проекты' : 'projects'}</h1>
+      <h1>{'projects'}</h1>
       <div class="projects-grid">
         <For each={projects}>
           {(project) => (
             <a
-              href={`/${props.lang}/projects${project.link}`}
+              href={project.external ?? `/${props.lang}${project.route ?? `/projects${project.link}`}`}
               class="release-card"
-              onClick={(e) => props.navigate(`/${props.lang}/projects${project.link}`, e)}
+              target={project.external ? '_blank' : undefined}
+              rel={project.external ? 'noopener noreferrer' : undefined}
+              onClick={(e) => {
+                if (project.external) return
+                props.navigate(project.external ?? `/${props.lang}${project.route ?? `/projects${project.link}`}`, e)
+              }}
             >
               <div
                 class="progressive-cover release-cover"
@@ -45,15 +112,15 @@ export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, even
               >
                 <img
                   src={project.icon}
-                  alt={project.title[props.lang === 'ru' ? 'ru' : 'en']}
+                  alt={project.title['en']}
                   loading="lazy"
                   decoding="async"
                   onLoad={(e) => e.currentTarget.classList.add('loaded')}
                 />
               </div>
-              <span class="release-title">{project.title[props.lang === 'ru' ? 'ru' : 'en'].toLowerCase()}</span>
+              <span class="release-title">{project.title['en'].toLowerCase()}</span>
               <span class="project-card-desc">
-                {project.description[props.lang === 'ru' ? 'ru' : 'en'].toLowerCase()}
+                {project.description['en'].toLowerCase()}
               </span>
             </a>
           )}

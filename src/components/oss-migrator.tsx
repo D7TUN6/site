@@ -3,17 +3,14 @@ import type { Lang } from '@/types/content'
 import type { OssAlternative, OssQuestion, OssResult } from '@/types/projects'
 
 import enStrings from '../../content/projects/oss-migrator/i18n/en.json' with { type: 'json' }
-import ruStrings from '../../content/projects/oss-migrator/i18n/ru.json' with { type: 'json' }
 import questionsSource from '../../content/projects/oss-migrator/questions.json' with { type: 'json' }
 import alternativesSource from '../../content/projects/oss-migrator/alternatives.json' with { type: 'json' }
 
 type Strings = typeof enStrings
 
 const enStringsObj = enStrings as Strings
-const ruStringsObj = ruStrings as Strings
-
-function getStrings(lang: Lang): Strings {
-  return lang === 'ru' ? ruStringsObj : enStringsObj
+function getStrings(_lang: Lang): Strings {
+  return enStringsObj
 }
 
 function encodeAnswers(answers: Record<string, string>): string {
@@ -207,7 +204,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
         readinessScore: 0,
         profile: 'casual',
         recommendedDistro: {
-          name: props.lang === 'ru' ? 'Остаться на текущей ОС' : 'Stay on current OS',
+          name: 'Stay on current OS',
           url: 'https://ubuntu.com',
         },
         recommendedAudio: [],
@@ -251,7 +248,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
     let distro = { name: strings().profiles.casual, url: 'https://ubuntu.com' }
     if (!wantsLinux) {
       distro = {
-        name: props.lang === 'ru' ? 'Остаться на текущей ОС' : 'Stay on current OS',
+        name: 'Stay on current OS',
         url: 'https://ubuntu.com',
       }
     } else if (buildFromSource === 'build_yes' && stabilityVsNew === 'new_first') {
@@ -311,7 +308,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
       { name: 'LibreOffice Community', url: 'https://www.libreoffice.org/community', lang: props.lang },
       { name: 'Krita Community', url: 'https://krita.org/community', lang: props.lang },
       {
-        name: props.lang === 'ru' ? 'Linux.org.ru' : 'Linux.org.ru (RU)',
+        name: 'Linux.org.ru (RU)',
         url: 'https://www.linux.org.ru',
         lang: props.lang,
       },
@@ -435,7 +432,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
 
             <Show when={r().recommendedAudio.length}>
               <div class="oss-block">
-                <h2 class="oss-block-title">{props.lang === 'ru' ? 'Аудио стек' : 'Audio stack'}</h2>
+                <h2 class="oss-block-title">{'Audio stack'}</h2>
                 <div class="oss-communities">
                   <For each={r().recommendedAudio}>
                     {(item) => (

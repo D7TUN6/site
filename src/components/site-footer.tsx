@@ -109,7 +109,6 @@ export function SiteFooter() {
           )}
         </For>
       </div>
-      <div class="footer-copy">best viewed with any monitor, headphones on</div>
     </footer>
   )
 }

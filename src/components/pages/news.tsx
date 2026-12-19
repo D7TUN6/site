@@ -26,9 +26,7 @@ export function NewsIndex(props: {
     <>
       <h1>{props.navNews}</h1>
       <p class="blog-index-intro">
-        {props.lang === 'ru'
-          ? 'обновления, анонсы и всё что происходит.'
-          : "updates, announcements, and what's happening."}
+        {"updates, announcements, and what's happening."}
       </p>
       <Show when={newsPosts().length > 0} fallback={<p class="blog-empty">…</p>}>
         <div class="blog-grid heap-grid">
