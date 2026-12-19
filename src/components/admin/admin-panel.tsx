@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch, createSignal } from 'solid-js'
+import { For, Match, Show, Switch, createEffect, createSignal } from 'solid-js'
 import type { AdminPanelProps } from '../admin-panel.js'
 import { localized, localizedAdmin } from '@/lib/localize'
 import { ConfirmDialog } from '@/components/ui'
@@ -22,9 +22,12 @@ import { AdminArticleManager } from './admin-article-manager'
 import { AdminPageEditor } from './admin-page-editor'
 import { AdminSpecialEditor } from './admin-special-editor'
 import { AdminShopEditorFields } from './admin-shop-editor-fields'
+import { AdminPermissionsPanel } from './admin-permissions-panel'
 
 const TABS = [
   { key: 'releases', label: { en: 'releases', ru: 'релизы' } },
+  { key: 'analogue', label: { en: 'analogue', ru: 'analogue' }, section: 'analogue' } as const,
+  { key: 'exethyl', label: { en: 'exethyl', ru: 'exethyl' }, section: 'exethyl' } as const,
   { key: 'gallery', label: { en: 'gallery', ru: 'галерея' } },
   { key: 'video', label: { en: 'video', ru: 'видео' } },
   { key: 'radio', label: { en: 'radio', ru: 'радио' } },
@@ -47,15 +50,32 @@ const TABS = [
   { key: 'donate', label: { en: 'Donate', ru: 'Донат' } },
   { key: 'bio', label: { en: 'Bio', ru: 'Биография' } },
   { key: 'special', label: { en: 'special', ru: 'особое' } },
+  { key: 'permissions', label: { en: 'permissions', ru: 'доступы' }, adminOnly: true },
 ] as const
 
 export function AdminPanel(props: AdminPanelProps) {
   const [shopImgDrag, setShopImgDrag] = createSignal<{ slug: string; fromIdx: number; idx: number } | null>(null)
   const [confirmDelete, setConfirmDelete] = createSignal<{ product: AdminShopProduct } | null>(null)
+  const canAccess = () => props.isAdmin || props.sections().length > 0
+  const visibleTabs = () =>
+    TABS.filter((tab) => {
+      if ('section' in tab && tab.section) {
+        return props.isAdmin || props.sections().includes(tab.section)
+      }
+      if ('adminOnly' in tab && tab.adminOnly) return props.isAdmin
+      return props.isAdmin
+    })
+  createEffect(() => {
+    if (!canAccess()) return
+    const tabs = visibleTabs()
+    if (!tabs.some((tab) => tab.key === props.adminTab())) {
+      props.setAdminTab(tabs[0]?.key ?? 'analogue')
+    }
+  })
   return (
     <section class="admin">
       <Show
-        when={props.isAdmin}
+        when={canAccess()}
         fallback={
           <div class="auth">
             <form
@@ -103,7 +123,7 @@ export function AdminPanel(props: AdminPanelProps) {
           </button>
         </div>
         <div class="auth-tabs">
-          <For each={TABS}>
+          <For each={visibleTabs()}>
             {(tab) => {
               const label =
                 'dict' in tab
@@ -123,7 +143,7 @@ export function AdminPanel(props: AdminPanelProps) {
         </div>
 
         <Switch>
-          <Match when={props.adminTab() === 'releases'}>
+          <Match when={props.adminTab() === 'releases' || props.adminTab() === 'analogue' || props.adminTab() === 'exethyl'}>
             <AdminReleasesPanel
               lang={props.lang}
               releases={props.adminReleases}
@@ -138,6 +158,7 @@ export function AdminPanel(props: AdminPanelProps) {
               saveReleaseEditor={props.saveReleaseEditor}
               removeRelease={props.removeRelease}
               loadAdminData={props.loadAdminData}
+              basePath={props.releaseBasePath()}
             />
           </Match>
           <Match when={props.adminTab() === 'gallery'}>
@@ -506,6 +527,9 @@ export function AdminPanel(props: AdminPanelProps) {
           </Match>
           <Match when={props.adminTab() === 'special'}>
             <AdminSpecialEditor lang={props.lang} />
+          </Match>
+          <Match when={props.adminTab() === 'permissions' && props.isAdmin}>
+            <AdminPermissionsPanel lang={props.lang} />
           </Match>
         </Switch>
       </Show>

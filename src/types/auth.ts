@@ -2,6 +2,7 @@ type SessionUser = {
   id: number
   email: string
   role: 'admin' | 'user'
+  sections?: string[]
 }
 
 export type AuthState = {

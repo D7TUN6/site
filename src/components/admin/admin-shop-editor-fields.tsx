@@ -67,21 +67,12 @@ export function AdminShopEditorFields(props: {
         />
       </label>
       <label class="form-field form-field-full">
-        <span class="form-label">description en</span>
+        <span class="form-label">description</span>
         <textarea
           class="form-textarea"
           rows="4"
           value={props.shopEdit().descriptionEn}
           onInput={(e) => setField('descriptionEn', e.currentTarget.value)}
-        />
-      </label>
-      <label class="form-field form-field-full">
-        <span class="form-label">description ru</span>
-        <textarea
-          class="form-textarea"
-          rows="4"
-          value={props.shopEdit().descriptionRu}
-          onInput={(e) => setField('descriptionRu', e.currentTarget.value)}
         />
       </label>
     </>

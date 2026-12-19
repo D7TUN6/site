@@ -1,4 +1,4 @@
-import { createEffect, createSignal } from 'solid-js'
+import { createEffect, createMemo, createSignal } from 'solid-js'
 import { getAdminMe } from '@/lib/api/admin'
 import { getSession } from '@/lib/api/auth'
 import { getMyOrders, type OrderSummary } from '@/lib/api/orders'
@@ -8,6 +8,7 @@ export function useSession() {
   const [session, setSession] = createSignal<AuthState>({ authenticated: false, user: null })
   const [isAdmin, setIsAdmin] = createSignal(false)
   const [adminProfileEmail, setAdminProfileEmail] = createSignal('')
+  const [adminSections, setAdminSections] = createSignal<string[]>([])
   const [orders, setOrders] = createSignal<OrderSummary[]>([])
 
   createEffect(() => {
@@ -21,10 +22,12 @@ export function useSession() {
       .then((payload) => {
         setIsAdmin(Boolean(payload.isAdmin))
         setAdminProfileEmail(payload.email || '')
+        setAdminSections(Array.isArray(payload.sections) ? payload.sections : [])
       })
       .catch(() => {
         setIsAdmin(false)
         setAdminProfileEmail('')
+        setAdminSections([])
       })
   })
 
@@ -36,6 +39,14 @@ export function useSession() {
     void getMyOrders()
       .then((result) => setOrders(result.orders || []))
       .catch(() => setOrders([]))
+  })
+
+  // Section grants arrive on the user session; full admins hold every section.
+  const sections = createMemo<string[]>(() => {
+    if (isAdmin()) return ['analogue', 'exethyl']
+    const fromMe = adminSections()
+    if (fromMe.length > 0) return fromMe
+    return session().user?.sections ?? []
   })
 
   async function refreshOrders() {
@@ -58,8 +69,11 @@ export function useSession() {
     setIsAdmin,
     adminProfileEmail,
     setAdminProfileEmail,
+    adminSections,
+    setAdminSections,
     orders,
     setOrders,
     refreshOrders,
+    sections,
   }
 }

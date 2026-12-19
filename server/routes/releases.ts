@@ -21,7 +21,7 @@ function getartistid(db: DatabaseSync, slug?: string, id?: string): number | nul
   return row?.id ?? null
 }
 
-export function createReleaseRouter({ db }: { db: DatabaseSync }) {
+export function createReleaseRouter({ db, manifestPath = MANIFEST_PATH }: { db: DatabaseSync; manifestPath?: string }) {
   const router = express.Router()
 
   router.get('/manifest', async (req, res) => {
@@ -30,9 +30,14 @@ export function createReleaseRouter({ db }: { db: DatabaseSync }) {
       const artistIdParam = typeof req.query.artist_id === 'string' ? req.query.artist_id.trim() : ''
 
       if (!artistSlug && !artistIdParam) {
-        const raw = await readFile(MANIFEST_PATH, 'utf-8')
-        const manifest = JSON.parse(raw)
-        return res.json(manifest)
+        try {
+          const raw = await readFile(manifestPath, 'utf-8')
+          const manifest = JSON.parse(raw)
+          return res.json(manifest)
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException | null)?.code !== 'ENOENT') throw err
+          return res.json({ generatedAt: '', releases: [] })
+        }
       }
 
       const aid = getartistid(db, artistSlug, artistIdParam)

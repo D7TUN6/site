@@ -51,7 +51,7 @@ export function useCheckout(options: CheckoutOptions) {
   )
 
   const providerOptions = createMemo((): UiSelectOption[] => {
-    const ru = options.lang() === 'ru'
+    const ru = options.lang() === ('ru' as string)
     return [
       { value: 'custom', label: ru ? 'другое' : 'other' },
       { value: 'cdek', label: 'CDEK' },
@@ -83,11 +83,11 @@ export function useCheckout(options: CheckoutOptions) {
     }
     const pickupAddress = pickup().trim()
     if (!pickupAddress && provider() === 'custom') {
-      fail(lang === 'ru' ? 'Введите пункт выдачи' : 'Enter pickup point')
+      fail(lang === ('ru' as string) ? 'Введите пункт выдачи' : 'Enter pickup point')
       return
     }
     if (provider() !== 'custom' && !pickupPoint()) {
-      fail(lang === 'ru' ? 'Выберите пункт выдачи на карте' : 'Pick a pickup point on map')
+      fail(lang === ('ru' as string) ? 'Выберите пункт выдачи на карте' : 'Pick a pickup point on map')
       return
     }
     const items = cartLines()
@@ -99,7 +99,7 @@ export function useCheckout(options: CheckoutOptions) {
         quantity: line.quantity,
       }))
     if (items.length === 0) {
-      fail(lang === 'ru' ? 'Корзина пустая' : 'Cart is empty')
+      fail(lang === ('ru' as string) ? 'Корзина пустая' : 'Cart is empty')
       return
     }
 
@@ -116,7 +116,7 @@ export function useCheckout(options: CheckoutOptions) {
       setPaymentToken('')
       options.setCart([])
       setStatus('success')
-      setMessage(lang === 'ru' ? 'Заказ создан' : 'Order created')
+      setMessage(lang === ('ru' as string) ? 'Заказ создан' : 'Order created')
       const fresh = await getMyOrders().catch(() => null)
       if (fresh?.orders) options.setOrders(fresh.orders)
       options.navigate(`/${lang}/account`)
@@ -130,7 +130,7 @@ export function useCheckout(options: CheckoutOptions) {
     try {
       const payment = await createYookassaPayment(orderId())
       setPaymentToken(payment.confirmationToken)
-      setMessage(lang === 'ru' ? 'Форма оплаты загружена' : 'Payment form loaded')
+      setMessage(lang === ('ru' as string) ? 'Форма оплаты загружена' : 'Payment form loaded')
       setStatus('success')
     } catch (error) {
       fail(error instanceof Error ? error.message : 'Payment create failed')
@@ -138,11 +138,11 @@ export function useCheckout(options: CheckoutOptions) {
   }
 
   function handlePaymentSuccess() {
-    setMessage(options.lang() === 'ru' ? 'Оплата прошла успешно' : 'Payment successful')
+    setMessage(options.lang() === ('ru' as string) ? 'Оплата прошла успешно' : 'Payment successful')
   }
 
   function handlePaymentFail() {
-    setMessage(options.lang() === 'ru' ? 'Оплата не завершена' : 'Payment not completed')
+    setMessage(options.lang() === ('ru' as string) ? 'Оплата не завершена' : 'Payment not completed')
   }
 
   function handlePaymentError(nextMessage: string) {

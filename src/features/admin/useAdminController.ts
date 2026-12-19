@@ -54,10 +54,18 @@ type AdminControllerOptions = {
   publicConfig: Accessor<PublicConfig | null>
   isAdminRoute: Accessor<boolean>
   refreshPublicConfig: () => Promise<void>
+  sections: Accessor<string[]>
+  setAdminSections: Setter<string[]>
 }
 
 export function useAdminController(options: AdminControllerOptions) {
   const [adminReleases, setAdminReleases] = createSignal<AdminRelease[]>([])
+  const releaseBasePath = () => {
+    const tab = adminTab()
+    if (tab === 'analogue') return '/api/admin/analogue/releases'
+    if (tab === 'exethyl') return '/api/admin/exethyl/releases'
+    return '/api/admin/releases'
+  }
   const [adminShop, setAdminShop] = createSignal<AdminShopProduct[]>([])
   const [adminOrders, setAdminOrders] = createSignal<AdminOrder[]>([])
   const [adminTab, setAdminTab] = createSignal<string>('releases')
@@ -98,19 +106,31 @@ export function useAdminController(options: AdminControllerOptions) {
   })
 
   createEffect(() => {
-    if (options.isAdminRoute() && options.isAdmin()) {
-      void loadAdminData().catch(() => {
+    const allowed = options.isAdmin() || options.sections().length > 0
+    const basePath = releaseBasePath()
+    if (options.isAdminRoute() && allowed) {
+      void loadAdminData(basePath).catch(() => {
         setAdminReleases([])
-        setAdminShop([])
-        setAdminOrders([])
+        if (options.isAdmin()) {
+          setAdminShop([])
+          setAdminOrders([])
+        }
       })
     }
   })
 
-  async function loadAdminData() {
+  async function loadAdminData(basePath = releaseBasePath()) {
+    if (!options.isAdmin()) {
+      const releasesPayload = await getAdminReleases(basePath)
+      setAdminReleases(releasesPayload.releases ?? [])
+      try {
+        await reloadManifest()
+      } catch {}
+      return
+    }
     const [releasesPayload, shopPayload, ordersPayload, configPayload, bannersPayload, usersPayload] =
       await Promise.all([
-        getAdminReleases(),
+        getAdminReleases(basePath),
         getAdminShop(),
         getAdminOrders(200),
         getAdminSiteConfig(),
@@ -137,8 +157,10 @@ export function useAdminController(options: AdminControllerOptions) {
     setAdminStatus('loading')
     setAdminMessage('')
     try {
-      await adminLogin({ email: adminEmail().trim(), password: adminPassword() })
-      options.setIsAdmin(true)
+      const result = await adminLogin({ email: adminEmail().trim(), password: adminPassword() })
+      const fullAdmin = result.isAdmin !== false
+      options.setIsAdmin(fullAdmin)
+      options.setAdminSections(fullAdmin ? ['analogue', 'exethyl'] : (result.sections ?? []))
       options.setAdminProfileEmail(adminEmail().trim().toLowerCase())
       await loadAdminData()
       setAdminStatus('idle')
@@ -151,6 +173,7 @@ export function useAdminController(options: AdminControllerOptions) {
   async function submitAdminLogout() {
     await adminLogout()
     options.setIsAdmin(false)
+    options.setAdminSections([])
     options.setAdminProfileEmail('')
     setAdminReleases([])
     setAdminShop([])
@@ -183,7 +206,7 @@ export function useAdminController(options: AdminControllerOptions) {
   }
 
   async function saveReleaseEditor(release: AdminRelease): Promise<string> {
-    const result = await updateAdminRelease(release.slug, releaseEdit())
+    const result = await updateAdminRelease(release.slug, releaseEdit(), releaseBasePath())
     const newSlug = (result as { slug?: string })?.slug || release.slug
     setReleaseEditOpen(null)
     // The caller handles track reordering and reloading to avoid stale order.
@@ -191,7 +214,7 @@ export function useAdminController(options: AdminControllerOptions) {
   }
 
   async function removeRelease(release: AdminRelease) {
-    await deleteAdminRelease(release.slug)
+    await deleteAdminRelease(release.slug, releaseBasePath())
     await loadAdminData()
   }
 
@@ -285,9 +308,11 @@ export function useAdminController(options: AdminControllerOptions) {
     adminUsers,
     adminSiteConfig,
     publicConfig: options.publicConfig,
-    createAdminRelease,
-    uploadAdminReleaseCover,
-    deleteAdminReleaseCover,
+    createAdminRelease: (d: { albumName: string; releaseType: string; notes?: string }) =>
+      createAdminRelease(d, releaseBasePath()),
+    uploadAdminReleaseCover: (slug: string, file: File) =>
+      uploadAdminReleaseCover(slug, file, releaseBasePath()),
+    deleteAdminReleaseCover: (slug: string) => deleteAdminReleaseCover(slug, releaseBasePath()),
     reorderAdminGalleryImages,
     reorderAdminGalleryEntries,
     reorderAdminVideoEntries,
@@ -307,6 +332,8 @@ export function useAdminController(options: AdminControllerOptions) {
     verifyAdminArtist,
     getAdminSupportTickets,
     updateAdminSupportTicket,
+    sections: options.sections,
+    releaseBasePath,
   }
 
   return { props, setAdminReleases, setAdminShop, setAdminOrders, loadAdminData }

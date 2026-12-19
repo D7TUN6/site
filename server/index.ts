@@ -16,6 +16,7 @@ import { createAdminRouter } from './routes/admin/index.js'
 import { createOrdersRouter } from './routes/orders.js'
 import { createOrderHub } from './lib/order-hub.js'
 import { createConfigRouter, initConfigDb } from './routes/config.js'
+import { initGrantsDb } from './lib/grants.js'
 import { createShippingRouter } from './routes/shipping.js'
 import { createYooKassaRouter } from './routes/payments-yookassa.js'
 import { createGalleryRouter } from './routes/gallery.js'
@@ -25,7 +26,6 @@ import { createRadioRouter } from './routes/radio.js'
 import { initRadioStats } from './lib/radio-stats.js'
 import { ensureRadioAssets } from './lib/radio-programming.js'
 import { createStreamRouter } from './routes/stream.js'
-import { createEqRouter } from './routes/eq.js'
 import { createSocialRouter } from './routes/social.js'
 import { createHomeRouter } from './routes/home.js'
 import { trackActiveNode } from './lib/active-nodes.js'
@@ -50,8 +50,10 @@ const ROOT = process.cwd()
 const DIST_DIR = path.join(ROOT, 'dist')
 const PUBLIC_DIR = path.join(ROOT, 'public')
 const MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'release-manifest.json')
+const ANALOGUE_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'analogue-manifest.json')
+const EXETHYL_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'exethyl-manifest.json')
 const CONTENT_ROOT = path.join(ROOT, 'content', 'mdx')
-const APP_ORIGIN_URL = process.env.APP_ORIGIN || 'https://site.d7tun6.netcraze.link'
+const APP_ORIGIN_URL = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
 const SITE_HOST = new URL(APP_ORIGIN_URL).hostname
 
 const port = Number(process.env.WEB_PORT || process.env.PORT || 3001)
@@ -67,6 +69,7 @@ readdir(PUBLIC_DIR + '/media').then((entries) => {
 const { db } = openAppDb({ rootDir: ROOT })
 cleanupExpiredSessions(db)
 initConfigDb(db)
+initGrantsDb(db)
 initFeatureToggle(db)
 initRadioStats(db)
 const botAuthKey = process.env.BOT_AUTH_PRIVATE_KEY
@@ -112,12 +115,42 @@ await releaseService.bootstrap()
 // Keep the in-memory release map in sync with manifest rebuilds so newly
 // created/edited/deleted releases are immediately downloadable.
 onRebuildComplete(() => releaseService.reloadManifest())
+const analogueService = new ReleaseDownloadService({
+  root: ROOT,
+  manifestPath: ANALOGUE_MANIFEST_PATH,
+  mediaRelDir: 'analogue',
+})
+await analogueService.bootstrap()
+onRebuildComplete(() => analogueService.reloadManifest())
+const exethylService = new ReleaseDownloadService({
+  root: ROOT,
+  manifestPath: EXETHYL_MANIFEST_PATH,
+  mediaRelDir: 'exethyl',
+})
+await exethylService.bootstrap()
+onRebuildComplete(() => exethylService.reloadManifest())
 const orderHub = createOrderHub()
 
 app.use('/api/releases', createReleaseRouter({ db }))
 app.use('/api/releases', createDownloadRouter(releaseService))
+app.use('/api/analogue/releases', createReleaseRouter({ db, manifestPath: ANALOGUE_MANIFEST_PATH }))
+app.use('/api/analogue/releases', createDownloadRouter(analogueService))
+app.use('/api/exethyl/releases', createReleaseRouter({ db, manifestPath: EXETHYL_MANIFEST_PATH }))
+app.use('/api/exethyl/releases', createDownloadRouter(exethylService))
 app.use('/api/auth', createAuthRouter({ db }))
-app.use('/api/admin', createAdminRouter({ db, manifestPath: MANIFEST_PATH, releaseService, contentRoot: CONTENT_ROOT }))
+app.use(
+  '/api/admin',
+  createAdminRouter({
+    db,
+    manifestPath: MANIFEST_PATH,
+    releaseService,
+    analogueService,
+    exethylService,
+    analogueManifestPath: ANALOGUE_MANIFEST_PATH,
+    exethylManifestPath: EXETHYL_MANIFEST_PATH,
+    contentRoot: CONTENT_ROOT,
+  }),
+)
 app.use('/api/orders', requireFeature('orders'), createOrdersRouter({ db, hub: orderHub }))
 app.use('/api/config', createConfigRouter())
 app.use('/api/shipping', requireFeature('shop'), createShippingRouter())
@@ -127,8 +160,13 @@ app.use('/api/video', requireFeature('video'), createVideoRouter({ db }))
 app.use('/api/storage', createStorageRouter())
 app.use('/api/radio', requireFeature('radio'), createRadioRouter({ manifestPath: MANIFEST_PATH, db }))
 app.use('/api/home', createHomeRouter())
-app.use('/api', createStreamRouter(MANIFEST_PATH, PUBLIC_DIR))
-app.use('/api', createEqRouter(path.join(ROOT, 'tmp')))
+app.use(
+  '/api',
+  createStreamRouter(
+    { music: MANIFEST_PATH, analogue: ANALOGUE_MANIFEST_PATH, exethyl: EXETHYL_MANIFEST_PATH },
+    PUBLIC_DIR,
+  ),
+)
 app.use('/api/social', createSocialRouter({ db }))
 app.use('/api/content', createContentRouter({ contentRoot: CONTENT_ROOT }))
 app.use('/api/comments', createCommentsRouter({ db }))

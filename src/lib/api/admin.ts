@@ -2,8 +2,8 @@ import type { AdminRelease, AdminShopProduct } from '@/types/admin'
 import type { ShopProductStatus } from '@/types/shop'
 import { apiFetchJson } from '@/lib/api/http'
 
-export function getAdminReleases() {
-  return apiFetchJson<{ ok: boolean; releases: AdminRelease[] }>('/api/admin/releases')
+export function getAdminReleases(basePath = '/api/admin/releases') {
+  return apiFetchJson<{ ok: boolean; releases: AdminRelease[] }>(basePath)
 }
 
 export function getAdminShop() {
@@ -11,11 +11,11 @@ export function getAdminShop() {
 }
 
 export function getAdminMe() {
-  return apiFetchJson<{ ok: boolean; isAdmin: boolean; email: string | null }>('/api/admin/auth/me')
+  return apiFetchJson<{ ok: boolean; isAdmin: boolean; email: string | null; sections?: string[] }>('/api/admin/auth/me')
 }
 
 export function adminLogin(payload: { email: string; password: string }) {
-  return apiFetchJson<{ ok: boolean }>('/api/admin/auth/login', {
+  return apiFetchJson<{ ok: boolean; isAdmin?: boolean; sections?: string[] }>('/api/admin/auth/login', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
@@ -41,15 +41,16 @@ export function updateAdminRelease(
     trackMeta?: Record<string, { previewable?: boolean; isMain?: boolean }>
     genres?: { main: string[]; sub: string[] }
   },
+  basePath = '/api/admin/releases',
 ) {
-  return apiFetchJson<{ ok: boolean; slug?: string }>(`/api/admin/releases/${encodeURIComponent(slug)}`, {
+  return apiFetchJson<{ ok: boolean; slug?: string }>(`${basePath}/${encodeURIComponent(slug)}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
   })
 }
 
-export function deleteAdminRelease(slug: string) {
-  return apiFetchJson<{ ok: boolean }>(`/api/admin/releases/${encodeURIComponent(slug)}`, {
+export function deleteAdminRelease(slug: string, basePath = '/api/admin/releases') {
+  return apiFetchJson<{ ok: boolean }>(`${basePath}/${encodeURIComponent(slug)}`, {
     method: 'DELETE',
   })
 }
@@ -168,18 +169,21 @@ export function createAdminMockOrder() {
 }
 
 // ─── New: Create Release ───
-export function createAdminRelease(data: { albumName: string; releaseType: string; notes?: string }) {
-  return apiFetchJson<{ ok: boolean; slug: string }>('/api/admin/releases', {
+export function createAdminRelease(
+  data: { albumName: string; releaseType: string; notes?: string },
+  basePath = '/api/admin/releases',
+) {
+  return apiFetchJson<{ ok: boolean; slug: string }>(basePath, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 // ─── New: Release Cover ───
-export async function uploadAdminReleaseCover(slug: string, file: File) {
+export async function uploadAdminReleaseCover(slug: string, file: File, basePath = '/api/admin/releases') {
   const fd = new FormData()
   fd.append('file', file)
-  const response = await fetch(`/api/admin/releases/${encodeURIComponent(slug)}/cover`, {
+  const response = await fetch(`${basePath}/${encodeURIComponent(slug)}/cover`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'X-Requested-With': 'fetch' },
@@ -190,8 +194,8 @@ export async function uploadAdminReleaseCover(slug: string, file: File) {
   return payload as { ok: boolean; coverUrl: string; coverPreviewUrl: string }
 }
 
-export function deleteAdminReleaseCover(slug: string) {
-  return apiFetchJson<{ ok: boolean }>(`/api/admin/releases/${encodeURIComponent(slug)}/cover`, {
+export function deleteAdminReleaseCover(slug: string, basePath = '/api/admin/releases') {
+  return apiFetchJson<{ ok: boolean }>(`${basePath}/${encodeURIComponent(slug)}/cover`, {
     method: 'DELETE',
   })
 }
@@ -466,4 +470,41 @@ export function banAdminUser(id: number) {
   return apiFetchJson<{ ok: boolean; banned: boolean }>(`/api/admin/users/${id}/ban`, {
     method: 'POST',
   })
+}
+
+// ─── Section permissions (analogue / exethyl editors) ───
+export type SectionPermissionsUser = {
+  id: number
+  email: string
+  emailVerified: boolean
+  role: string
+  createdAt: number
+  grants: string[]
+}
+
+export function getSectionPermissions() {
+  return apiFetchJson<{ ok: boolean; sections: string[]; users: SectionPermissionsUser[] }>(
+    '/api/admin/permissions',
+  )
+}
+
+export function grantSectionAccess(userId: number, section: string) {
+  return apiFetchJson<{ ok: boolean }>('/api/admin/permissions/grant', {
+    method: 'POST',
+    body: JSON.stringify({ userId, section }),
+  })
+}
+
+export function revokeSectionAccess(userId: number, section: string) {
+  return apiFetchJson<{ ok: boolean }>('/api/admin/permissions/revoke', {
+    method: 'POST',
+    body: JSON.stringify({ userId, section }),
+  })
+}
+
+export function createManagedUser(payload: { email: string; password: string; grants: string[] }) {
+  return apiFetchJson<{ ok: boolean; user: { id: number; email: string; grants: string[] } }>(
+    '/api/admin/permissions/users',
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
 }

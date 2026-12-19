@@ -37,7 +37,7 @@ export function useAuthForm(options: AuthFormOptions) {
           options.setIsAdmin(true)
           setStatus('success')
           setMessage(
-            options.lang() === 'ru'
+            options.lang() === ('ru' as string)
               ? 'Вход выполнен как админ. Перенаправляю в /admin.'
               : 'Logged in as admin. Redirecting to /admin.',
           )

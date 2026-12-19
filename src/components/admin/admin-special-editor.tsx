@@ -119,21 +119,12 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
         <div class="admin-special-block">
           <h4>{l('bio', 'био')}</h4>
           <label class="form-field form-field-full">
-            <span class="form-label">EN</span>
+            <span class="form-label">bio</span>
             <textarea
               class="form-textarea"
               rows="4"
               value={data()!.bio.en}
               onInput={(e) => patch({ bio: { ...data()!.bio, en: e.currentTarget.value } })}
-            />
-          </label>
-          <label class="form-field form-field-full">
-            <span class="form-label">RU</span>
-            <textarea
-              class="form-textarea"
-              rows="4"
-              value={data()!.bio.ru}
-              onInput={(e) => patch({ bio: { ...data()!.bio, ru: e.currentTarget.value } })}
             />
           </label>
         </div>
@@ -176,38 +167,21 @@ export function AdminSpecialEditor(props: { lang: Lang }) {
                     />
                   </label>
                   <label class="form-field">
-                    <span class="form-label">{l('role EN', 'роль EN')}</span>
+                    <span class="form-label">{l('role', 'role')}</span>
                     <input
                       class="form-input"
                       value={card.role.en}
                       onInput={(e) => updateThanks(index(), { role: { ...card.role, en: e.currentTarget.value } })}
                     />
                   </label>
-                  <label class="form-field">
-                    <span class="form-label">{l('role RU', 'роль RU')}</span>
-                    <input
-                      class="form-input"
-                      value={card.role.ru}
-                      onInput={(e) => updateThanks(index(), { role: { ...card.role, ru: e.currentTarget.value } })}
-                    />
-                  </label>
                 </div>
                 <label class="form-field form-field-full">
-                  <span class="form-label">{l('text EN', 'текст EN')}</span>
+                  <span class="form-label">{l('text', 'text')}</span>
                   <textarea
                     class="form-textarea"
                     rows="2"
                     value={card.text.en}
                     onInput={(e) => updateThanks(index(), { text: { ...card.text, en: e.currentTarget.value } })}
-                  />
-                </label>
-                <label class="form-field form-field-full">
-                  <span class="form-label">{l('text RU', 'текст RU')}</span>
-                  <textarea
-                    class="form-textarea"
-                    rows="2"
-                    value={card.text.ru}
-                    onInput={(e) => updateThanks(index(), { text: { ...card.text, ru: e.currentTarget.value } })}
                   />
                 </label>
                 <div class="admin-special-row-actions">

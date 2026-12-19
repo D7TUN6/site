@@ -93,7 +93,9 @@ export function AdminReleasesPanel(props: {
   saveReleaseEditor: (r: AdminRelease) => Promise<string>
   removeRelease: (r: AdminRelease) => Promise<void>
   loadAdminData: () => Promise<void>
+  basePath?: string
 }) {
+  const basePath = () => props.basePath || '/api/admin/releases'
   const [newOpen, setNewOpen] = createSignal(false)
   const [newName, setNewName] = createSignal('')
   const [newType, setNewType] = createSignal('album')
@@ -162,7 +164,7 @@ export function AdminReleasesPanel(props: {
     setRegenerateError(null)
     setRegenerateItems(props.releases().map((r) => ({ slug: r.slug, status: 'pending' as const, message: '' })))
     try {
-      const res = await fetch('/api/admin/releases/regenerate-all', { method: 'POST', credentials: 'include' })
+      const res = await fetch(`${basePath()}/regenerate-all`, { method: 'POST', credentials: 'include' })
       if (!res.ok) {
         const e = await res.json().catch(() => null)
         throw new Error(e?.error || 'Failed to start regeneration')
@@ -216,7 +218,7 @@ export function AdminReleasesPanel(props: {
     setRegenerateStatus('')
     setRegenerateError(null)
     try {
-      const res = await fetch('/api/admin/releases/regenerate-manifest', { method: 'POST', credentials: 'include' })
+      const res = await fetch(`${basePath()}/regenerate-manifest`, { method: 'POST', credentials: 'include' })
       if (!res.ok) {
         const e = await res.json().catch(() => null)
         throw new Error(e?.error || 'Failed to start manifest regeneration')
@@ -288,7 +290,7 @@ export function AdminReleasesPanel(props: {
         fd.append('isMain', String(flags.isMain))
       }
       const xhr = new XMLHttpRequest()
-      xhr.open('POST', `/api/admin/releases/${encodeURIComponent(slug)}/tracks`, true)
+      xhr.open('POST', `${basePath()}/${encodeURIComponent(slug)}/tracks`, true)
       xhr.withCredentials = true
       xhr.setRequestHeader('X-Requested-With', 'fetch')
 
@@ -415,7 +417,7 @@ export function AdminReleasesPanel(props: {
     setNotice(null)
 
     try {
-      const createRes = await fetch('/api/admin/releases', {
+      const createRes = await fetch(basePath(), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -440,7 +442,7 @@ export function AdminReleasesPanel(props: {
       if (cover) {
         const coverFd = new FormData()
         coverFd.append('cover', cover)
-        const coverRes = await fetch(`/api/admin/releases/${encodeURIComponent(slug)}/cover`, {
+        const coverRes = await fetch(`${basePath()}/${encodeURIComponent(slug)}/cover`, {
           method: 'POST',
           credentials: 'include',
           body: coverFd,
@@ -1032,7 +1034,7 @@ export function AdminReleasesPanel(props: {
                       // Optimistic: flip the label immediately, then persist.
                       props.setReleaseEdit({ ...props.releaseEdit(), hidden: next })
                       try {
-                        const res = await fetch(`/api/admin/releases/${encodeURIComponent(release.slug)}`, {
+                        const res = await fetch(`${basePath()}/${encodeURIComponent(release.slug)}`, {
                           method: 'PATCH',
                           credentials: 'include',
                           headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
@@ -1199,7 +1201,7 @@ export function AdminReleasesPanel(props: {
                                       const fd = new FormData()
                                       fd.append('file', file, filename)
                                       try {
-                                        const res = await fetch(`/api/admin/releases/${release.slug}/tracks`, {
+                                        const res = await fetch(`${basePath()}/${encodeURIComponent(release.slug)}/tracks`, {
                                           method: 'POST',
                                           credentials: 'include',
                                           headers: { 'X-Requested-With': 'fetch' },
@@ -1231,7 +1233,7 @@ export function AdminReleasesPanel(props: {
                                     onConfirm: async () => {
                                       setConfirmDialog(null)
                                       try {
-                                        await fetch(`/api/admin/releases/${encodeURIComponent(release.slug)}`, {
+                                        await fetch(`${basePath()}/${encodeURIComponent(release.slug)}`, {
                                           method: 'PATCH',
                                           credentials: 'include',
                                           headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
@@ -1272,7 +1274,7 @@ export function AdminReleasesPanel(props: {
                             fd.append('tracks', f)
                           })
                           try {
-                            const res = await fetch(`/api/admin/releases/${release.slug}/tracks`, {
+                            const res = await fetch(`${basePath()}/${encodeURIComponent(release.slug)}/tracks`, {
                               method: 'POST',
                               credentials: 'include',
                               headers: { 'X-Requested-With': 'fetch' },
@@ -1345,7 +1347,7 @@ export function AdminReleasesPanel(props: {
                         const targetSlug = typeof newSlug === 'string' && newSlug ? newSlug : release.slug
                         const order = editTrackOrder()
                         if (order.length > 0) {
-                          await apiFetchJson(`/api/admin/releases/${encodeURIComponent(targetSlug)}/tracks/reorder`, {
+                          await apiFetchJson(`${basePath()}/${encodeURIComponent(targetSlug)}/tracks/reorder`, {
                             method: 'POST',
                             body: JSON.stringify({ order }),
                           })

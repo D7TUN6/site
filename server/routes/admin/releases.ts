@@ -3,6 +3,7 @@ import { createWriteStream } from 'node:fs'
 import path from 'node:path'
 import busboy from 'busboy'
 import express from 'express'
+import type { RequestHandler } from 'express'
 import { enforceSameOrigin } from '../../lib/request-origin.js'
 import { requireAdmin } from '../../middleware/require-auth.js'
 import { ROOT, slugify } from './shared.js'
@@ -98,16 +99,16 @@ async function readJsonObject(filePath: string): Promise<Record<string, unknown>
 
 // Remove a release from the public manifest immediately so a delete is visible
 // without waiting for the debounced rebuild to finish.
-async function removeReleaseFromManifest(slug: string) {
+async function removeReleaseFromManifest(manifestPath: string, slug: string) {
   try {
-    const raw = await readFile(MANIFEST_PATH, 'utf-8')
+    const raw = await readFile(manifestPath, 'utf-8')
     const manifest = JSON.parse(raw) as { releases?: Array<{ slug: string }> } & Record<string, unknown>
     if (!Array.isArray(manifest.releases)) return
     const next = manifest.releases.filter((entry) => entry.slug !== slug)
     if (next.length === manifest.releases.length) return
-    const tmpPath = `${MANIFEST_PATH}.tmp`
+    const tmpPath = `${manifestPath}.tmp`
     await writeFile(tmpPath, `${JSON.stringify({ ...manifest, releases: next }, null, 2)}\n`, 'utf-8')
-    await rename(tmpPath, MANIFEST_PATH)
+    await rename(tmpPath, manifestPath)
   } catch (err) {
     console.error('Failed to remove release from manifest', err)
   }
@@ -116,32 +117,37 @@ async function removeReleaseFromManifest(slug: string) {
 // Ensure tmp dir exists
 mkdir(TMP_DIR, { recursive: true }).catch(() => {})
 
-async function readManifest() {
+async function readManifest(manifestPath: string) {
   try {
-    const raw = await readFile(MANIFEST_PATH, 'utf-8')
+    const raw = await readFile(manifestPath, 'utf-8')
     const manifest = JSON.parse(raw) as { releases?: Array<{ slug: string; tracks?: Array<{ sourceUrl?: string; streamUrl?: string; title?: string }>; coverUrl?: string; coverPreviewUrl?: string; releaseDate?: string; releaseType?: string }> }
     return Array.isArray(manifest.releases) ? manifest.releases : []
   } catch { return [] }
 }
 
-async function getAlbumDir(slug: string): Promise<{ dir: string; name: string } | null> {
-  const dirents = await readdir(MUSIC_ROOT, { withFileTypes: true }).catch(() => [])
+async function getAlbumDir(root: string, slug: string): Promise<{ dir: string; name: string } | null> {
+  const dirents = await readdir(root, { withFileTypes: true }).catch(() => [])
   const existing = dirents.find((d) => d.isDirectory() && slugify(d.name) === slug)
-  return existing ? { dir: path.join(MUSIC_ROOT, existing.name), name: existing.name } : null
+  return existing ? { dir: path.join(root, existing.name), name: existing.name } : null
 }
 
-async function writeReleaseMdx(slug: string, albumDir: string) {
-  const manifestReleases = await readManifest()
+async function writeReleaseMdx(
+  slug: string,
+  albumDir: string,
+  opts: { manifestPath: string; mediaRelDir: string },
+) {
+  if (opts.mediaRelDir !== 'music') return
+  const manifestReleases = await readManifest(opts.manifestPath)
   const mRelease = manifestReleases.find(r => r.slug === slug)
   if (!mRelease) return
 
   const albumName = await readAlbumName(albumDir, path.basename(albumDir))
 
-  let coverUrl = `/media/music/${albumName}/cover/cover.jpg`
+  let coverUrl = `/media/${opts.mediaRelDir}/${albumName}/cover/cover.jpg`
   try {
     const files = await readdir(path.join(albumDir, 'cover'))
     const webp = files.find(f => f.endsWith('.webp') && !f.startsWith('cover-preview'))
-    if (webp) coverUrl = `/media/music/${albumName}/cover/${webp}`
+    if (webp) coverUrl = `/media/${opts.mediaRelDir}/${albumName}/cover/${webp}`
   } catch {}
 
   let notes = ''
@@ -160,7 +166,7 @@ async function writeReleaseMdx(slug: string, albumDir: string) {
   })), null, 2)
 
   function mdxContent(lang: string, genre: string, backText: string, notesTitle: string): string {
-    const back = lang === 'en' ? `/en/music` : `/ru/music`
+    const back = '/en/arts'
     const escapedNotes = notes.replace(/\\|`/g, (ch) => '\\' + ch)
     const date = mRelease?.releaseDate ?? ''
     return `import ReleasePlayer from "@/components/ReleasePlayer.vue";
@@ -184,20 +190,34 @@ ${escapedNotes}
   }
 
   const mdxEn = mdxContent('en', 'Electronic', 'Back to Discography', 'Notes')
-  const mdxRu = mdxContent('ru', 'Электроника', 'Назад к дискографии', 'Заметки')
-
   await mkdir(MDX_DIR('en'), { recursive: true })
-  await mkdir(MDX_DIR('ru'), { recursive: true })
   await writeFile(path.join(MDX_DIR('en'), `${path.basename(slug)}.mdx`), mdxEn, 'utf-8')
-  await writeFile(path.join(MDX_DIR('ru'), `${path.basename(slug)}.mdx`), mdxRu, 'utf-8')
 }
 
-export function createAdminReleasesRouter({ releaseService }: { releaseService: ReleaseDownloadService }) {
+export function createAdminReleasesRouter({
+  releaseService,
+  root,
+  manifestPath,
+  mediaRelDir = 'music',
+  guard = requireAdmin,
+  generateEnv,
+}: {
+  releaseService: ReleaseDownloadService
+  root: string
+  manifestPath: string
+  mediaRelDir?: string
+  guard?: RequestHandler
+  generateEnv?: Record<string, string>
+}) {
+  const MUSIC_ROOT = root
+  const MANIFEST_PATH = manifestPath
+  const spawnRebuildFor = () => spawnRebuild(generateEnv)
+  const mdxOpts = { manifestPath, mediaRelDir }
   const router = express.Router()
 
-  router.get('/', requireAdmin, async (_req, res) => {
+  router.get('/', guard, async (_req, res) => {
     try {
-      const manifestReleases = await readManifest()
+      const manifestReleases = await readManifest(manifestPath)
       const dirents = await readdir(MUSIC_ROOT, { withFileTypes: true }).catch(() => [])
       const releases = await Promise.all(dirents.filter((d) => d.isDirectory()).map(async (d) => {
         const slug = slugify(d.name)
@@ -247,9 +267,9 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
           const coverFiles = await readdir(coverDir)
           const main = coverFiles.find((f) => f.endsWith('.webp') && !f.startsWith('cover-preview'))
             ?? coverFiles.find((f) => /\.(jpe?g|png|avif)$/i.test(f) && !f.startsWith('cover-preview'))
-          if (main) coverUrl = `/media/music/${d.name}/cover/${main}`
+          if (main) coverUrl = `/media/${mediaRelDir}/${d.name}/cover/${main}`
           const preview = coverFiles.find((f) => f.startsWith('cover-preview'))
-          if (preview) coverPreviewUrl = `/media/music/${d.name}/cover/${preview}`
+          if (preview) coverPreviewUrl = `/media/${mediaRelDir}/${d.name}/cover/${preview}`
         } catch { /* no cover dir */ }
 
         // Release metadata files are authoritative; fall back to the manifest.
@@ -293,7 +313,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
     }
   })
 
-  router.post('/', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.post('/', enforceSameOrigin, guard, async (req, res) => {
     const contentType = req.headers['content-type'] || ''
     if (!contentType.includes('multipart/form-data')) {
       // Fallback to JSON for old clients
@@ -341,8 +361,8 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
           }
           await writeFile(path.join(newDir, '.genre'), JSON.stringify(normalized), 'utf-8')
         }
-        spawnRebuild()
-        writeReleaseMdx(slug, newDir).catch((e) => console.error('writeReleaseMdx failed', e))
+        spawnRebuildFor()
+        writeReleaseMdx(slug, newDir, mdxOpts).catch((e) => console.error('writeReleaseMdx failed', e))
         return res.status(200).json({ ok: true, slug })
       } catch (err) {
         console.error('admin release create failed', err)
@@ -440,7 +460,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
         const trackStreamDir = path.join(streamDir, path.basename(finalName, ext))
         await mkdir(trackStreamDir, { recursive: true })
         convertAudioToHls(dest, trackStreamDir, finalName)
-          .then(() => spawnRebuild())
+          .then(() => spawnRebuildFor())
           .catch((e) => console.error('HLS gen failed for', finalName, e))
       }
 
@@ -454,8 +474,8 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
         await processCoverImage(coverDest, coverDir).catch((e) => console.error('Cover processing failed', e))
       }
 
-      spawnRebuild()
-      writeReleaseMdx(slug, newDir).catch((e) => console.error('writeReleaseMdx failed', e))
+      spawnRebuildFor()
+      writeReleaseMdx(slug, newDir, mdxOpts).catch((e) => console.error('writeReleaseMdx failed', e))
       return res.status(200).json({ ok: true, slug })
     } catch (err) {
       console.error('admin release create failed', err)
@@ -471,9 +491,9 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
     }
   })
 
-  router.post('/:slug/cover', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.post('/:slug/cover', enforceSameOrigin, guard, async (req, res) => {
     const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
-    const album = await getAlbumDir(slug)
+    const album = await getAlbumDir(root, slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
     const contentType = req.headers['content-type'] || ''
@@ -515,18 +535,18 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
       }
 
       releaseService.invalidateCache(slug)
-      spawnRebuild()
-      writeReleaseMdx(slug, album.dir).catch((e) => console.error('writeReleaseMdx failed', e))
-      return res.json({ ok: true, coverUrl: `/media/music/${album.name}/cover/${webp}`, coverPreviewUrl: `/media/music/${album.name}/cover/${preview}` })
+      spawnRebuildFor()
+      writeReleaseMdx(slug, album.dir, mdxOpts).catch((e) => console.error('writeReleaseMdx failed', e))
+      return res.json({ ok: true, coverUrl: `/media/${mediaRelDir}/${album.name}/cover/${webp}`, coverPreviewUrl: `/media/${mediaRelDir}/${album.name}/cover/${preview}` })
     } catch (err) {
       console.error('admin release cover upload failed', err)
       return res.status(500).json({ error: 'Unable to upload cover' })
     }
   })
 
-  router.delete('/:slug/cover', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.delete('/:slug/cover', enforceSameOrigin, guard, async (req, res) => {
     const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
-    const album = await getAlbumDir(slug)
+    const album = await getAlbumDir(root, slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
     const coverDir = path.join(album.dir, 'cover')
@@ -536,8 +556,8 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
         await rm(path.join(coverDir, f), { force: true }).catch(() => {})
       }
       releaseService.invalidateCache(slug)
-      spawnRebuild()
-      writeReleaseMdx(slug, album.dir).catch((e) => console.error('writeReleaseMdx failed', e))
+      spawnRebuildFor()
+      writeReleaseMdx(slug, album.dir, mdxOpts).catch((e) => console.error('writeReleaseMdx failed', e))
       return res.json({ ok: true })
     } catch (err) {
       console.error('admin release cover delete failed', err)
@@ -545,9 +565,9 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
     }
   })
 
-  router.post('/:slug/tracks', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.post('/:slug/tracks', enforceSameOrigin, guard, async (req, res) => {
     const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
-    const album = await getAlbumDir(slug)
+    const album = await getAlbumDir(root, slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
     const contentType = req.headers['content-type'] || ''
@@ -597,13 +617,13 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
         const trackStreamDir = path.join(streamDir, path.basename(filename, path.extname(filename)))
         await mkdir(trackStreamDir, { recursive: true })
         convertAudioToHls(srcPath, trackStreamDir, filename)
-          .then(() => spawnRebuild())
+          .then(() => spawnRebuildFor())
           .catch((e) => console.error('HLS gen failed for', filename, e))
       }
 
       releaseService.invalidateCache(slug)
-      spawnRebuild()
-      writeReleaseMdx(slug, album.dir).catch((e) => console.error('writeReleaseMdx failed', e))
+      spawnRebuildFor()
+      writeReleaseMdx(slug, album.dir, mdxOpts).catch((e) => console.error('writeReleaseMdx failed', e))
       return res.json({ ok: true, files: saved })
     } catch (err) {
       console.error('admin release tracks upload failed', err)
@@ -611,9 +631,9 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
     }
   })
 
-  router.post('/:slug/tracks/reorder', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.post('/:slug/tracks/reorder', enforceSameOrigin, guard, async (req, res) => {
     const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
-    const album = await getAlbumDir(slug)
+    const album = await getAlbumDir(root, slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
     const order = Array.isArray(req.body?.order) ? req.body.order as string[] : []
@@ -727,7 +747,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
       }
 
       releaseService.invalidateCache(slug)
-      spawnRebuild()
+      spawnRebuildFor()
       return res.json({ ok: true, message: 'Track order saved' })
     } catch (err) {
       console.error('admin release tracks reorder failed', err)
@@ -735,11 +755,11 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
     }
   })
 
-  router.patch('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.patch('/:slug', enforceSameOrigin, guard, async (req, res) => {
     const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
 
-    const album = await getAlbumDir(slug)
+    const album = await getAlbumDir(root, slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
 
     const albumDir = album.dir
@@ -864,7 +884,6 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
           const newSlug = slugify(nextDirName)
           if (newSlug !== slug) {
             await rm(path.join(MDX_DIR('en'), `${path.basename(slug)}.mdx`), { force: true }).catch(() => {})
-            await rm(path.join(MDX_DIR('ru'), `${path.basename(slug)}.mdx`), { force: true }).catch(() => {})
           }
         }
         await writeFile(path.join(finalDir, ALBUM_NAME_FILE), newAlbumName, 'utf-8')
@@ -872,8 +891,8 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
 
       releaseService.invalidateCache(slug)
       if (newAlbumName && slugify(newAlbumName) !== slug) releaseService.invalidateCache(slugify(newAlbumName))
-      spawnRebuild()
-      writeReleaseMdx(slugify(path.basename(finalDir)), finalDir).catch((e) => console.error('writeReleaseMdx failed', e))
+      spawnRebuildFor()
+      writeReleaseMdx(slugify(path.basename(finalDir)), finalDir, mdxOpts).catch((e) => console.error('writeReleaseMdx failed', e))
       return res.status(200).json({ ok: true, slug: slugify(path.basename(finalDir)) })
     } catch (err) {
       console.error('admin release patch failed', err)
@@ -882,7 +901,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   // ── Regenerate all caches ──
-  router.post('/regenerate-all', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.post('/regenerate-all', enforceSameOrigin, guard, async (req, res) => {
     try {
       const jobId = await releaseService.startRegenerateAllJob()
       return res.status(200).json({ ok: true, jobId })
@@ -893,7 +912,7 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
   })
 
   // ── Regenerate manifest ──
-  router.post('/regenerate-manifest', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.post('/regenerate-manifest', enforceSameOrigin, guard, async (req, res) => {
     try {
       const jobId = await releaseService.startRegenerateManifestJob()
       return res.status(200).json({ ok: true, jobId })
@@ -903,20 +922,19 @@ export function createAdminReleasesRouter({ releaseService }: { releaseService: 
     }
   })
 
-  router.delete('/:slug', enforceSameOrigin, requireAdmin, async (req, res) => {
+  router.delete('/:slug', enforceSameOrigin, guard, async (req, res) => {
     const slug = typeof req.params.slug === 'string' ? path.basename(req.params.slug.trim()) : ''
     if (!slug) return res.status(400).json({ error: 'Invalid slug' })
-    const album = await getAlbumDir(slug)
+    const album = await getAlbumDir(root, slug)
     if (!album) return res.status(404).json({ error: 'Release not found' })
     try {
       releaseService.removeRelease(slug)
       await rm(album.dir, { recursive: true, force: true })
       await rm(path.join(MDX_DIR('en'), `${path.basename(slug)}.mdx`), { force: true })
-      await rm(path.join(MDX_DIR('ru'), `${path.basename(slug)}.mdx`), { force: true })
       // Drop it from the live manifest right away instead of waiting for the
       // debounced rebuild; a stale entry made deletes look like no-ops.
-      await removeReleaseFromManifest(slug)
-      spawnRebuild()
+      await removeReleaseFromManifest(manifestPath, slug)
+      spawnRebuildFor()
       return res.status(200).json({ ok: true })
     } catch (err) {
       console.error('admin release delete failed', err)
