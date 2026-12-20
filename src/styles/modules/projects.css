@@ -38,6 +38,11 @@
   padding: var(--space-10);
 }
 
+/* Project art fills the square frame by stretching, never by cropping. */
+.projects-grid .progressive-cover img {
+  object-fit: fill;
+}
+
 .oss-container {
   
   

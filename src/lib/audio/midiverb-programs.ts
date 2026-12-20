@@ -48,7 +48,7 @@ function midiverbBank(number: number): string {
   if (number >= 60 && number <= 69) return 'Chorus'
   if (number >= 70 && number <= 89) return 'Delay'
   if (number >= 90 && number <= 99) return 'EFX'
-  return '—'
+  return ''
 }
 
 const MIDIVERB_PROGRAMS: MidiverbProgram[] = NAMES.map((name, number) => ({
