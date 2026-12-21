@@ -1,8 +1,8 @@
-import { For, Show, createMemo, createSignal } from 'solid-js'
+import { For, Show, createMemo, createSignal, onMount } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { getPageMarkdown } from '@/lib/pages'
 import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
-import { getAllShopProducts, getShopProductDetails } from '@/lib/shop'
+import { getAllShopProducts, getShopProductDetails, refreshShopManifest } from '@/lib/shop'
 import { cssUrl } from '@/lib/media'
 import { formatShopMoney } from '@/lib/ruble'
 import { UiSelect, type UiSelectOption } from '@/components/ui-select'
@@ -23,7 +23,10 @@ export function ShopPage(props: {
   incrementCart: (slug: string, delta?: number) => void
   cartTotalItems: () => number
 }) {
-  const shopProducts = getAllShopProducts()
+  const shopProducts = createMemo(() => getAllShopProducts())
+  onMount(() => {
+    void refreshShopManifest()
+  })
   const [shopSearch, setShopSearch] = createSignal('')
   const [shopCategoryFilter, setShopCategoryFilter] = createSignal('all')
   const [shopArtistSlug, setShopArtistSlug] = createSignal('')
@@ -31,7 +34,7 @@ export function ShopPage(props: {
   let searchRef: HTMLInputElement | undefined
 
   const shopCategories = createMemo(() =>
-    Array.from(new Set(shopProducts.map((p) => p.category).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    Array.from(new Set(shopProducts().map((p) => p.category).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
   )
 
   const shopCategoryOptions = createMemo<UiSelectOption[]>(() => [
@@ -43,7 +46,7 @@ export function ShopPage(props: {
     const q = shopSearch().trim().toLowerCase()
     const category = shopCategoryFilter()
     const artist = shopArtistSlug()
-    return shopProducts.filter((p) => {
+    return shopProducts().filter((p) => {
       if (category !== 'all' && p.category !== category) return false
       // Older manifests had no artistSlug; treat those products as D7TUN6 so an
       // artist filter can never blank the shop.
@@ -56,7 +59,7 @@ export function ShopPage(props: {
   const searchSuggestions = createMemo(() => {
     const q = shopSearch().trim().toLowerCase()
     if (!q || q.length < 2) return []
-    return shopProducts.filter((p) => `${p.title} ${p.category}`.toLowerCase().includes(q)).slice(0, 8)
+    return shopProducts().filter((p) => `${p.title} ${p.category}`.toLowerCase().includes(q)).slice(0, 8)
   })
 
   const showSuggestions = createMemo(() => searchFocused() && searchSuggestions().length > 0)

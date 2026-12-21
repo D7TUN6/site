@@ -64,10 +64,18 @@ export function createIcepeakRouter(opts: { root: string }) {
     return run('git', args, { cwd: srcDir, timeoutMs: 300_000 })
   }
 
+  const prebuiltIso = path.join(dataDir, 'prebuilt.iso')
+
   async function prepare() {
-    setState('running', 'fetching repository')
     await mkdir(bootDir, { recursive: true })
     await mkdir(qemuDir, { recursive: true })
+    // The production image has neither git nor Nix: serve a prebuilt ISO when
+    // one has been staged instead of trying to build the OS online.
+    if (existsSync(prebuiltIso)) {
+      setState('ready', 'using prebuilt boot image')
+      return
+    }
+    setState('running', 'fetching repository')
 
     if (!existsSync(path.join(srcDir, '.git'))) {
       await mkdir(srcDir, { recursive: true })
@@ -229,7 +237,8 @@ export function createIcepeakRouter(opts: { root: string }) {
       return
     }
     if (!['boot.data', 'efi.img', 'OVMF.fd', 'sn0wflake.iso'].includes(name)) return res.status(404).end()
-    const file = path.join(bootDir, name)
+    let file = path.join(bootDir, name)
+    if (name === 'sn0wflake.iso' && !existsSync(file) && existsSync(prebuiltIso)) file = prebuiltIso
     if (!existsSync(file)) return res.status(404).end()
     res.set('Cache-Control', 'no-store')
     res.type('application/octet-stream')
