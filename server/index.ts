@@ -158,6 +158,14 @@ app.use(
 )
 app.use('/api/orders', requireFeature('orders'), createOrdersRouter({ db, hub: orderHub }))
 app.use('/api/config', createConfigRouter())
+app.get('/api/shop/manifest', (_req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store').type('application/json')
+    res.send(readFileSync(path.join(ROOT, 'src', 'generated', 'shop-manifest.json'), 'utf-8'))
+  } catch {
+    res.status(404).json({ error: 'shop manifest unavailable' })
+  }
+})
 app.use('/api/shipping', requireFeature('shop'), createShippingRouter())
 app.use('/api/payments/yookassa', requireFeature('shop'), createYooKassaRouter({ db, hub: orderHub }))
 app.use('/api/gallery', requireFeature('gallery'), createGalleryRouter({ db }))
