@@ -1,5 +1,4 @@
-import { For, Show, createResource, createSignal } from 'solid-js'
-import { EmptyCube } from '@/components/empty-cube'
+import { For, Show, createResource } from 'solid-js'
 
 type Track = { file: string; size: number }
 type Unrelease = { slug: string; title: string; artist: string; date: string; tracks: Track[] }
@@ -18,53 +17,16 @@ function formatSize(bytes: number): string {
   return bytes + ' B'
 }
 
-export function UnreleasesPage(props: { isAdmin: () => boolean }) {
-  const [releases, { refetch }] = createResource(fetchReleases)
-  const [busy, setBusy] = createSignal(false)
-  const [message, setMessage] = createSignal('')
-  let form: HTMLFormElement | undefined
-
-  const upload = async (event: SubmitEvent) => {
-    event.preventDefault()
-    if (!form) return
-    setBusy(true)
-    setMessage('')
-    try {
-      const response = await fetch('/api/unreleases/upload', { method: 'POST', body: new FormData(form) })
-      const body = await response.json()
-      if (!response.ok) throw new Error(body.error || 'upload failed')
-      form.reset()
-      setMessage('uploaded ' + body.slug)
-      await refetch()
-    } catch (error) {
-      setMessage(String(error))
-    } finally {
-      setBusy(false)
-    }
-  }
+export function UnreleasesPage() {
+  const [releases] = createResource(fetchReleases)
 
   return (
     <div class="unreleases-page">
       <h1>unreleases</h1>
       <p class="unreleases-note">raw tracks exactly as uploaded. no conversion, no bitrate games.</p>
 
-      <Show when={props.isAdmin()}>
-        <form ref={form} class="unreleases-upload" onSubmit={upload}>
-          <input class="form-input" name="title" placeholder="title" required />
-          <input class="form-input" name="artist" placeholder="artist" value="d7tun6" />
-          <input class="form-input" name="date" type="date" />
-          <input class="form-input" name="files" type="file" multiple required />
-          <button class="shop-btn" type="submit" disabled={busy()}>
-            {busy() ? 'uploading...' : 'upload'}
-          </button>
-        </form>
-        <Show when={message()}>
-          <p class="unreleases-message">{message()}</p>
-        </Show>
-      </Show>
-
       <Show when={releases()} fallback={<p class="unreleases-note">loading...</p>}>
-        <Show when={releases()!.length > 0} fallback={<EmptyCube />}>
+        <Show when={releases()!.length > 0} fallback={<p class="unreleases-note">nothing here yet.</p>}>
           <For each={releases()}>
             {(release) => (
               <section class="unreleases-release">

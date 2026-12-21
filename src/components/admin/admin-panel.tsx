@@ -22,12 +22,14 @@ import { AdminArticleManager } from './admin-article-manager'
 import { AdminPageEditor } from './admin-page-editor'
 import { AdminSpecialEditor } from './admin-special-editor'
 import { AdminShopEditorFields } from './admin-shop-editor-fields'
+import { AdminUnreleasesPanel } from './admin-unreleases-panel'
 import { AdminPermissionsPanel } from './admin-permissions-panel'
 
 const TABS = [
   { key: 'releases', label: { en: 'releases', ru: 'релизы' } },
   { key: 'analogue', label: { en: 'analogue', ru: 'analogue' }, section: 'analogue' } as const,
   { key: 'exethyl', label: { en: 'exethyl', ru: 'exethyl' }, section: 'exethyl' } as const,
+  { key: 'unreleases', label: { en: 'unreleases', ru: 'unreleases' } },
   { key: 'gallery', label: { en: 'gallery', ru: 'галерея' } },
   { key: 'video', label: { en: 'video', ru: 'видео' } },
   { key: 'radio', label: { en: 'radio', ru: 'радио' } },
@@ -160,6 +162,9 @@ export function AdminPanel(props: AdminPanelProps) {
               loadAdminData={props.loadAdminData}
               basePath={props.releaseBasePath()}
             />
+          </Match>
+          <Match when={props.adminTab() === 'unreleases'}>
+            <AdminUnreleasesPanel lang={props.lang} />
           </Match>
           <Match when={props.adminTab() === 'gallery'}>
             <AdminGalleryPanel lang={props.lang} reorderImages={props.reorderAdminGalleryImages} />

@@ -79,6 +79,15 @@ export function createUnreleasesRouter(opts: { root: string }) {
     res.json({ ok: true, releases: await listReleases() })
   })
 
+  router.delete('/:slug', requireAdmin, enforceSameOrigin, async (req, res) => {
+    const slug = String(req.params.slug)
+    if (!SLUG_RE.test(slug)) return res.status(404).json({ error: 'not found' })
+    const dir = path.join(releasesRoot, slug)
+    if (!existsSync(dir)) return res.status(404).json({ error: 'not found' })
+    await rm(dir, { recursive: true, force: true })
+    res.json({ ok: true })
+  })
+
   router.get('/:slug/zip', async (req, res) => {
     const release = await readRelease(String(req.params.slug))
     if (!release || release.tracks.length === 0) return res.status(404).json({ error: 'not found' })
