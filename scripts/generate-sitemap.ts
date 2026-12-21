@@ -85,7 +85,7 @@ async function main() {
 
   const staticPages: Array<{ route: string; priority: number }> = [
     { route: '', priority: 1.0 },
-    { route: 'whoami', priority: 0.9 },
+    { route: 'whois', priority: 0.9 },
     { route: 'arts', priority: 0.9 },
     { route: 'media-space/news', priority: 0.8 },
     { route: 'media-space/blog', priority: 0.8 },

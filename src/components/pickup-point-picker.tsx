@@ -172,6 +172,7 @@ export function PickupPointPicker(props: {
       <Show when={message()}>
         <Alert tone="error">{message()}</Alert>
       </Show>
+      <Show when={points().length > 0} fallback={<p class="pickup-empty">no pickup points yet. search above.</p>}>
       <div class="pickup-grid">
         <div class="pickup-list">
           <For each={points()}>
@@ -192,6 +193,7 @@ export function PickupPointPicker(props: {
           <div ref={mapEl} class="pickup-map-inner" />
         </div>
       </div>
+      </Show>
     </div>
   )
 }

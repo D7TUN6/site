@@ -40,6 +40,8 @@ import { requireFeature, initFeatureToggle } from './middleware/feature-toggle.j
 import { markdownAgentMiddleware } from './middleware/markdown-agent.js'
 import { initBotAuth } from './lib/bot-auth.js'
 import { createWellKnownRouter } from './routes/well-known.js'
+import { createIcepeakRouter } from './routes/icepeak.js'
+import { createUnreleasesRouter } from './routes/unreleases.js'
 import { createPaymentMiddleware } from './lib/payment-x402.js'
 import { generateOpenApi } from './lib/openapi.js'
 import { readdir, rm } from 'node:fs/promises'
@@ -90,6 +92,10 @@ app.use(helmet({
     },
   },
 }))
+app.use(['/icepeak', '/api/projects/icepeak'], (_req, res, next) => {
+  res.set('Cross-Origin-Embedder-Policy', 'require-corp')
+  next()
+})
 app.use(cookieParser())
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: false, limit: '50mb' }))
@@ -173,6 +179,8 @@ app.use('/api/special', createSpecialRouter({ db }))
 app.use('/api/artists', createartistrouter({ db }))
 app.use('/api/submissions', createsubmissionsrouter({ db }))
 app.use('/api/support', createsupportrouter({ db }))
+app.use('/api/projects/icepeak', createIcepeakRouter({ root: ROOT }))
+app.use('/api/unreleases', createUnreleasesRouter({ root: ROOT }))
 
 // ── web bot auth ──
 app.use('/.well-known', createWellKnownRouter())

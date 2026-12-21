@@ -1,4 +1,5 @@
 import { For, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import { Portal } from 'solid-js/web'
 import type { Lang } from '@/types/content'
 
 // DVD-standby screensaver logos on the music page: two supplied marks
@@ -28,27 +29,42 @@ import type { Lang } from '@/types/content'
 // triangular hill curve that depixelizes back to crisp.
 
 type FlyItem = {
-  kind: 'analogue' | 'exethyl'
+  kind: 'analogue' | 'exethyl' | 'unreleases'
   img: string
   alt: string
   w: number
   h: number
   vx: number
   vy: number
+  noDegrade?: boolean
 }
 
 const ITEMS: FlyItem[] = [
   { kind: 'analogue', img: '/media/image/logos/head.png', alt: 'analogue', w: 48, h: 32, vx: 170, vy: 105 },
-  { kind: 'exethyl', img: '/media/image/logos/exethyl.png', alt: 'exethyl', w: 32, h: 32, vx: -190, vy: 130 },
+  { kind: 'exethyl', img: '/media/image/logos/exethyl.png', alt: 'exethyl', w: 32, h: 32, vx: -190, vy: 130, noDegrade: true },
+  {
+    kind: 'unreleases',
+    img: '/media/image/logos/head.png',
+    alt: 'unreleases',
+    w: 48,
+    h: 32,
+    vx: -120,
+    vy: -170,
+    noDegrade: true,
+  },
 ]
 
 const SOLID_SELECTOR =
-  'a, button, input, select, textarea, label, h1, h2, h3, h4, h5, h6, p, li, .release-card'
+  'a, button, input, select, textarea, label, img, h1, h2, h3, h4, h5, h6, p, li, .release-card'
 // Collision hitbox: 65% of the sprite, centered (48px cassette -> 31.2px,
 // fits the 32px channel right of the filter row).
 const HITBOX_SCALE = 0.65
+// Content collisions are off until the fixed layer is confirmed stable in
+// every browser: scrolling content must never be able to steer the flight.
+const CONTENT_COLLISIONS = true
 // Acid pink accent recolor for the cassette (applied over its purple source).
 const ACID_STYLE = 'sepia(1) saturate(3.2) hue-rotate(285deg) brightness(1.08) contrast(1.05)'
+const BLACK_STYLE = 'grayscale(1) brightness(0.82) contrast(1.1)'
 const PIXEL_HILL = 8
 const HIT_MIN_IMPACT = 40
 
@@ -113,14 +129,6 @@ export function FlyingLogos(props: {
     return { x: x + (item.w - w) / 2, y: y + (item.h - h) / 2, w, h }
   }
 
-  // Wide text blocks (h1-h6/p spanning most of the viewport) are mostly
-  // invisible box: their bounding rect is an air wall with text only at one
-  // edge, and logos oscillate in the slits between them and the controls
-  // below. Real controls and narrow text elements remain solid.
-  function isWideTextBlock(el: Element, width: number): boolean {
-    return /^(H[1-6]|P)$/.test(el.tagName) && width > (containerEl?.clientWidth ?? window.innerWidth) * 0.6
-  }
-
   function querySolids() {
     solidEls = [...document.querySelectorAll(SOLID_SELECTOR)].filter(
       (el) => !el.closest('.flying-logos') && !el.closest('.ui-empty'),
@@ -138,12 +146,28 @@ export function FlyingLogos(props: {
     const ox = cr?.left ?? 0
     const oy = cr?.top ?? 0
     for (const el of solidEls) {
-      const r = el.getBoundingClientRect()
-      if (r.width === 0 || r.height === 0) continue
-      if (isWideTextBlock(el, r.width)) continue
-      if (r.right - ox < p.x - reach || r.left - ox > p.x + item.w + reach) continue
-      if (r.bottom - oy < p.y - reach || r.top - oy > p.y + item.h + reach) continue
-      out.push({ l: r.left - ox, t: r.top - oy, r: r.right - ox, b: r.bottom - oy })
+      // Text blocks are solid along their actual text lines, not across the
+      // whole paragraph box: a wide <p> is mostly empty air and would act as
+      // an invisible wall otherwise.
+      const rects = /^(H[1-6]|P|LI)$/.test(el.tagName)
+        ? (() => {
+            const lines = []
+            for (const node of el.childNodes) {
+              if (node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? '').trim()) continue
+              const range = document.createRange()
+              range.selectNodeContents(node)
+              lines.push(...range.getClientRects())
+              range.detach?.()
+            }
+            return lines.length > 0 ? lines : [el.getBoundingClientRect()]
+          })()
+        : [el.getBoundingClientRect()]
+      for (const r of rects) {
+        if (r.width === 0 || r.height === 0) continue
+        if (r.right - ox < p.x - reach || r.left - ox > p.x + item.w + reach) continue
+        if (r.bottom - oy < p.y - reach || r.top - oy > p.y + item.h + reach) continue
+        out.push({ l: r.left - ox, t: r.top - oy, r: r.right - ox, b: r.bottom - oy })
+      }
     }
     return out
   }
@@ -210,7 +234,6 @@ export function FlyingLogos(props: {
     for (const el of solidEls) {
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
-      if (isWideTextBlock(el, r.width)) continue
       rects.push({ l: r.left - ox0, t: r.top - oy0, r: r.right - ox0, b: r.bottom - oy0 })
     }
     ITEMS.forEach((item, i) => {
@@ -287,7 +310,7 @@ export function FlyingLogos(props: {
     const img = sources[i]
     const small = smalls[i]
     if (!img || !small || !img.complete || img.naturalWidth === 0) return
-    const level = pixelLevel(pos[i].hits)
+    const level = item.noDegrade ? 0 : pixelLevel(pos[i].hits)
     const factor = Math.min(3, Math.max(1, Math.round(1 + level * 2)))
     if (factor === pos[i].pixFactor) return
     pos[i].pixFactor = factor
@@ -359,6 +382,11 @@ export function FlyingLogos(props: {
     for (let pass = 0; pass < 3; pass++) {
       let hit = false
       for (const r of rects) {
+        // Content that scrolled over the logo must not steer it: only edges
+        // the logo itself flies into count.
+        const centerX = hb.x + hb.w / 2
+        const centerY = hb.y + hb.h / 2
+        if (centerX > r.l && centerX < r.r && centerY > r.t && centerY < r.b) continue
         const overlapX = Math.min(hb.x + hb.w, r.r) - Math.max(hb.x, r.l)
         if (overlapX <= 0) continue
         const overlapY = Math.min(hb.y + hb.h, r.b) - Math.max(hb.y, r.t)
@@ -393,8 +421,6 @@ export function FlyingLogos(props: {
               onHit(i, 0, outward, impact)
             }
           } else {
-            if (p.vy > 0) hb.y = r.t - hb.h
-            else if (p.vy < 0) hb.y = r.b
             p.vy = -p.vy
             jitterVelocity(p)
             onHit(i, 0, ny, impact)
@@ -489,7 +515,7 @@ export function FlyingLogos(props: {
         jitterVelocity(p)
         onHit(i, 0, 1, impact)
       }
-      const rects = nearRects(p, item)
+      const rects = CONTENT_COLLISIONS ? nearRects(p, item) : []
       collide(p, i, item, rects)
       // Springy body: squash/bulge settle back to 1 with damped overshoot;
       // shear springs settle back to rectangular the same way.
@@ -515,21 +541,19 @@ export function FlyingLogos(props: {
   }
 
   function startOrStop() {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const effectsOff = document.documentElement.classList.contains('effects-off')
-    const canFly = !reduced && !effectsOff
-    if (canFly && !flying()) {
-      setFlying(true)
-      // First start spawns at free spots; later restarts (effects toggled
-      // back on) resume in place instead of teleporting to a spawn spot.
-      if (!hasPlaced) placeAtFreeSpots()
-      else clampPositions()
-      lastTs = 0
-      raf = requestAnimationFrame(frame)
-    } else if (!canFly && flying()) {
-      setFlying(false)
-      cancelAnimationFrame(raf)
-    }
+    if (flying()) return
+    setFlying(true)
+    // First start spawns at free spots; later restarts resume in place
+    // instead of teleporting to a spawn spot.
+    if (!hasPlaced) placeAtFreeSpots()
+    else clampPositions()
+    lastTs = 0
+    raf = requestAnimationFrame(frame)
+  }
+
+  const sizeLayer = () => {
+    if (!containerEl) return
+    containerEl.style.height = Math.max(document.documentElement.scrollHeight, window.innerHeight) + 'px'
   }
 
   onMount(() => {
@@ -544,6 +568,7 @@ export function FlyingLogos(props: {
         blitWave(i, performance.now())
       }
     })
+    sizeLayer()
     startOrStop()
     const classObserver = new MutationObserver(() => startOrStop())
     classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
@@ -561,6 +586,7 @@ export function FlyingLogos(props: {
     })
     const refreshTimer = setInterval(() => {
       solidsDirty = true
+      sizeLayer()
     }, 1500)
     onCleanup(() => {
       classObserver.disconnect()
@@ -690,7 +716,7 @@ export function FlyingLogos(props: {
                   width={item.w}
                   height={item.h}
                   decoding="async"
-                  style={item.kind === 'analogue' ? { filter: ACID_STYLE } : undefined}
+                  style={item.kind === 'analogue' ? { filter: ACID_STYLE } : item.kind === 'unreleases' ? { filter: BLACK_STYLE } : undefined}
                 />
               </a>
             )}
@@ -698,6 +724,7 @@ export function FlyingLogos(props: {
         </div>
       }
     >
+      <Portal>
       <div ref={(el) => { containerEl = el }} class="flying-logos" aria-hidden="false">
         <For each={ITEMS}>
           {(item, i) => (
@@ -717,12 +744,13 @@ export function FlyingLogos(props: {
                 width={item.w}
                 height={item.h}
                 aria-hidden="true"
-                style={item.kind === 'analogue' ? { filter: ACID_STYLE } : undefined}
+                style={item.kind === 'analogue' ? { filter: ACID_STYLE } : item.kind === 'unreleases' ? { filter: BLACK_STYLE } : undefined}
               />
             </a>
           )}
         </For>
       </div>
+      </Portal>
     </Show>
   )
 }

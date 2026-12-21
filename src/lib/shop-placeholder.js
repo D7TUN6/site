@@ -450,16 +450,14 @@ export function mountShopPlaceholder(root) {
 
     for (let i = 0; i < faces.length; i++) {
       const indices = faces[i].v
-      depths[i] =
-        (projected[indices[0]].z +
-          projected[indices[1]].z +
-          projected[indices[2]].z +
-          projected[indices[3]].z) /
-        4
+      let depth =
+        (projected[indices[0]].z + projected[indices[1]].z + projected[indices[2]].z + projected[indices[3]].z) / 4
+      // Lift the neon edge bars a hair above their faces: they are coplanar,
+      // and without the bias the painter's sort flickers them in and out.
+      if (faces[i].color === CUBE_EDGE) depth -= 0.04
+      depths[i] = depth
     }
-    order.sort(function (a, b) {
-      return depths[a] - depths[b]
-    })
+    order.sort((a, b) => depths[a] - depths[b])
 
     for (let k = 0; k < order.length; k++) {
       const face = faces[order[k]]
@@ -468,7 +466,6 @@ export function mountShopPlaceholder(root) {
       const p2 = projected[face.v[2]]
       const p3 = projected[face.v[3]]
       if (!p0 || !p1 || !p2 || !p3) continue
-
       const ax = p1.wx - p0.wx
       const ay = p1.wy - p0.wy
       const az = p1.wz - p0.wz
@@ -482,14 +479,12 @@ export function mountShopPlaceholder(root) {
       nx /= nl
       ny /= nl
       nz /= nl
-
       const dot = Math.abs(nx * light[0] + ny * light[1] + nz * light[2])
       const shade = 0.28 + 0.72 * dot
       const color = face.color
       const r = Math.min(255, (color[0] * shade + color[0] * 0.12) | 0)
       const g = Math.min(255, (color[1] * shade + color[1] * 0.12) | 0)
       const b = Math.min(255, (color[2] * shade + color[2] * 0.12) | 0)
-
       ctx.beginPath()
       ctx.moveTo(p0.x, p0.y)
       ctx.lineTo(p1.x, p1.y)
@@ -578,5 +573,212 @@ export function mountShopPlaceholder(root) {
     if (ro) ro.disconnect()
     if (io) io.disconnect()
     if (mo) mo.disconnect()
+  }
+}
+
+/* Standalone Garry's Mod style error cube for empty states: the same
+ * purple/black checker cube with neon edges, without the cart and wheels,
+ * filling its container. Falls back to a static checker square if the canvas
+ * context is unavailable.
+ */
+export function mountErrorCube(root) {
+  const canvas = root.querySelector('canvas')
+  if (!canvas) return function () {}
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return function () {}
+
+  const geometry = buildCart()
+  const verts = geometry.verts
+  const faces = geometry.faces.filter((face) => face.g === 'cube')
+  const projected = new Array(verts.length)
+  const light = normalize(-0.38, 0.78, 0.5)
+  const reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+  let cubeYaw = 0.2
+  let yaw = 0.55
+  let running = false
+  let visible = true
+  let raf = 0
+  let last = 0
+  let lastDraw = 0
+  let lastW = 0
+  let lastH = 0
+
+  function normalize(x, y, z) {
+    const length = Math.hypot(x, y, z) || 1
+    return [x / length, y / length, z / length]
+  }
+
+  function resize() {
+    const rect = root.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const width = Math.round(rect.width * dpr)
+    const height = Math.round(rect.height * dpr)
+    if (width === lastW && height === lastH) return
+    lastW = width
+    lastH = height
+    canvas.width = width
+    canvas.height = height
+  }
+
+  function render() {
+    resize()
+    if (!canvas.width || !canvas.height) return
+    const unit = Math.min(canvas.width, canvas.height) / 200
+    ctx.setTransform(unit, 0, 0, unit, (canvas.width - 200 * unit) / 2, (canvas.height - 200 * unit) / 2)
+    ctx.clearRect(0, 0, 200, 200)
+
+    const glow = ctx.createRadialGradient(100, 100, 10, 100, 100, 100)
+    glow.addColorStop(0, 'rgba(96, 52, 190, 0.30)')
+    glow.addColorStop(0.6, 'rgba(52, 26, 104, 0.12)')
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, 200, 200)
+
+    const cy = Math.cos(yaw)
+    const sy = Math.sin(yaw)
+    const cc = Math.cos(cubeYaw)
+    const cs = Math.sin(cubeYaw)
+    const cp = Math.cos(0.32)
+    const sp = Math.sin(0.32)
+
+    for (let i = 0; i < verts.length; i++) {
+      const v = verts[i]
+      let x = v.x
+      let y = v.y - 0.42
+      let z = v.z
+      const rx0 = x * cc - z * cs
+      const rz0 = x * cs + z * cc
+      x = rx0
+      z = rz0
+      const rx = x * cy - z * sy
+      const rz = x * sy + z * cy
+      const ry = y * cp - rz * sp
+      const rz2 = y * sp + rz * cp
+      const perspective = 1 / Math.max(0.55, 1 - rz2 * 0.12)
+      projected[i] = {
+        x: 100 + rx * 190 * perspective,
+        y: 100 - ry * 190 * perspective,
+        z: rz2,
+        wx: rx,
+        wy: ry,
+        wz: rz2,
+      }
+    }
+
+    const meta = faces.map((face) => {
+      const p0 = projected[face.v[0]]
+      const p1 = projected[face.v[1]]
+      const p2 = projected[face.v[2]]
+      const p3 = projected[face.v[3]]
+      const ax = p1.wx - p0.wx
+      const ay = p1.wy - p0.wy
+      const az = p1.wz - p0.wz
+      const bx = p2.wx - p0.wx
+      const by = p2.wy - p0.wy
+      const bz = p2.wz - p0.wz
+      let nx = ay * bz - az * by
+      let ny = az * bx - ax * bz
+      let nz = ax * by - ay * bx
+      const nl = Math.hypot(nx, ny, nz) || 1
+      nx /= nl
+      ny /= nl
+      nz /= nl
+      // The cube is centred on the origin, so the face centroid tells us
+      // which way is outward no matter how the vertices were wound.
+      const cx = (p0.wx + p1.wx + p2.wx + p3.wx) / 4
+      const cy = (p0.wy + p1.wy + p2.wy + p3.wy) / 4
+      const cz = (p0.wz + p1.wz + p2.wz + p3.wz) / 4
+      const outward = nx * cx + ny * cy + nz * cz >= 0 ? 1 : -1
+      return {
+        face,
+        nx: nx * outward,
+        ny: ny * outward,
+        nz: nz * outward,
+        depth: (p0.z + p1.z + p2.z + p3.z) / 4,
+      }
+    })
+    // +z points at the viewer, so an outward normal with positive z is front.
+    const visible = meta.filter((entry) => entry.nz > 0)
+    const solids = visible.filter((entry) => entry.face.color !== CUBE_EDGE).sort((a, b) => a.depth - b.depth)
+
+    const drawFace = (entry) => {
+      const face = entry.face
+      const p0 = projected[face.v[0]]
+      const p1 = projected[face.v[1]]
+      const p2 = projected[face.v[2]]
+      const p3 = projected[face.v[3]]
+      const dot = Math.abs(entry.nx * light[0] + entry.ny * light[1] + entry.nz * light[2])
+      const shade = 0.28 + 0.72 * dot
+      const color = face.color
+      const r = Math.min(255, (color[0] * shade + color[0] * 0.12) | 0)
+      const g = Math.min(255, (color[1] * shade + color[1] * 0.12) | 0)
+      const b = Math.min(255, (color[2] * shade + color[2] * 0.12) | 0)
+      ctx.beginPath()
+      ctx.moveTo(p0.x, p0.y)
+      ctx.lineTo(p1.x, p1.y)
+      ctx.lineTo(p2.x, p2.y)
+      ctx.lineTo(p3.x, p3.y)
+      ctx.closePath()
+      ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')'
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(8, 4, 16, 0.26)'
+      ctx.lineWidth = 0.5
+      ctx.stroke()
+    }
+
+    solids.forEach(drawFace)
+  }
+
+  function tick(now) {
+    if (!running) return
+    if (!root.isConnected) {
+      running = false
+      return
+    }
+    raf = requestAnimationFrame(tick)
+    if (!visible || document.hidden) {
+      last = now
+      return
+    }
+    if (now - lastDraw < 33) return
+    const dt = last ? Math.min(0.06, (now - last) / 1000) : 0.016
+    last = now
+    lastDraw = now
+    yaw += dt * 0.8
+    cubeYaw += dt * 1.5
+    render()
+  }
+
+  function start() {
+    if (running || reduced) return
+    running = true
+    last = 0
+    raf = requestAnimationFrame(tick)
+  }
+
+  function stop() {
+    running = false
+    cancelAnimationFrame(raf)
+  }
+
+  resize()
+  render()
+  if (reduced) return function () {}
+  start()
+
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { resize(); if (!running) render() })
+  if (ro) ro.observe(root)
+  const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((entries) => {
+    visible = Boolean(entries[0] && entries[0].isIntersecting)
+    if (visible) start()
+    else stop()
+  })
+  if (io) io.observe(root)
+  return function () {
+    stop()
+    if (ro) ro.disconnect()
+    if (io) io.disconnect()
   }
 }

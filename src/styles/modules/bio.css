@@ -233,8 +233,8 @@
 
 .bio-music-block .bio-figure {
   margin: 0;
-  max-width: none;
-  width: 100%;
+  max-width: 96px;
+  width: 96px;
 }
 
 .bio-platforms {
@@ -246,16 +246,14 @@
 }
 
 .bio-platform {
-  flex: 1;
-  justify-content: center;
-}
-
-.bio-platform {
   align-items: center;
   border: 1px solid var(--ui-border-strong);
   display: inline-flex;
-  gap: var(--space-6);
-  padding: var(--space-6) var(--space-10);
+  flex: 0 0 auto;
+  height: 44px;
+  justify-content: center;
+  padding: 0;
+  width: 44px;
 }
 
 .bio-platform img {
@@ -390,4 +388,147 @@
   font-size: var(--font-size-078);
   max-width: 280px;
   padding: var(--space-5) var(--space-8);
+}
+
+/* ── where i run those systems ─────────────────────────────────── */
+
+.bio-use-grid {
+  display: grid;
+  gap: var(--space-10);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 240px));
+  margin-top: var(--space-10);
+}
+
+.bio-use-grid .bio-figure {
+  margin: 0;
+  max-width: 240px;
+}
+
+.bio-use-grid .bio-figure figcaption {
+  font-size: var(--font-size-074);
+  line-height: 1.35;
+}
+
+.bio-figure[role="button"] {
+  cursor: var(--cursor-link-select);
+}
+
+/* ── screaming markup-language warning ────────────────────────── */
+
+.bio-graph-warn {
+  animation: bio-warn-shake 0.16s steps(2, end) infinite;
+  fill: var(--danger-color);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+@keyframes bio-warn-shake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(0.6px, -0.6px); }
+  50% { transform: translate(-0.6px, 0.6px); }
+  75% { transform: translate(0.6px, 0.6px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ── genre neuron tree ────────────────────────────────────────── */
+
+.bio-genre-note {
+  color: var(--muted-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-085);
+  line-height: 1.55;
+  max-width: 62ch;
+}
+
+.bio-genre-tree {
+  font-family: var(--font-ui);
+  margin-top: var(--space-10);
+}
+
+.bio-genre-tree li {
+  border-left-style: dashed;
+}
+
+.bio-genre-root {
+  color: var(--accent-hot);
+  font-weight: 700;
+}
+
+.bio-genre-name {
+  color: var(--text-color);
+}
+
+.bio-genre-kind {
+  color: var(--text-fog-1);
+  font-size: var(--font-size-06);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  margin-left: var(--space-6);
+  text-transform: uppercase;
+}
+
+.bio-genre-dying {
+  color: var(--danger-color);
+}
+
+.bio-genre-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-left: var(--space-8);
+}
+
+.bio-genre-link {
+  border: 1px dashed var(--ui-border);
+  color: var(--accent-color);
+  font-size: var(--font-size-06);
+  padding: 0 var(--space-4);
+}
+
+.bio-genre-tree li.is-dying {
+  animation: bio-genre-fade 5.2s ease-in-out infinite;
+  filter: grayscale(0.55);
+  opacity: 0.55;
+}
+
+.bio-genre-tree li.is-dying:nth-child(2) {
+  animation-delay: 1.7s;
+}
+
+.bio-genre-tree li.is-dying:nth-child(3) {
+  animation-delay: 3.3s;
+}
+
+.bio-genre-decay-root > ul {
+  border-left-color: var(--danger-color);
+}
+
+@keyframes bio-genre-fade {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.16; }
+}
+
+.bio-genre-tags {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+
+.bio-genre-tags-label {
+  color: var(--muted-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-06);
+  letter-spacing: 0.08em;
+  margin-right: var(--space-6);
+  text-transform: uppercase;
+}
+
+.bio-genre-tag {
+  border: 1px solid var(--ui-border);
+  color: var(--accent-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-06);
+  padding: var(--space-2) var(--space-6);
 }

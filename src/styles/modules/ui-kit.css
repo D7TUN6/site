@@ -445,3 +445,16 @@
   text-transform: uppercase;
   vertical-align: middle;
 }
+
+.ui-empty-art {
+  margin: var(--space-14) 0;
+  max-width: 420px;
+  width: 100%;
+}
+
+.ui-empty-art img {
+  border: 1px solid var(--ui-border);
+  display: block;
+  height: auto;
+  width: 100%;
+}

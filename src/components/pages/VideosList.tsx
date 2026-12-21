@@ -4,6 +4,8 @@ import { ArtistFilterSwitcher } from '@/components/artist-filter-switcher.js'
 import { SkeletonBlock } from '@/components/skeleton'
 import { VideoEmptyState } from '@/components/video-empty'
 import type { Lang } from '@/types/content.js'
+import { formatDuration } from '@/lib/duration'
+import { ProgressiveImage } from '@/components/progressive-image'
 
 import { EmptyState } from '@/components/ui'
 export function VideoPage(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void }) {
@@ -61,16 +63,14 @@ export function VideoPage(props: { lang: Lang; navigate: (href: string, event?: 
                 onClick={(e) => props.navigate(`/${props.lang}/video/${entry.slug}`, e)}
               >
                 <div class="video-thumb-wrap">
-                  <img
-                    class="video-thumb"
+                  <ProgressiveImage
+                    imgClass="video-thumb"
                     src={entry.thumbnail || '/media/video/placeholder.jpg'}
                     alt={entry.title}
-                    loading="lazy"
-                    decoding="async"
                   />
                   <Show when={entry.duration}>
                     <span class="video-duration">
-                      {Math.floor(entry.duration! / 60)}:{String(entry.duration! % 60).padStart(2, '0')}
+                      {formatDuration(entry.duration)}
                     </span>
                   </Show>
                 </div>

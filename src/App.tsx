@@ -1,4 +1,5 @@
-import { Match, Show, Suspense, Switch, createMemo, lazy } from 'solid-js'
+import { Match, Show, Suspense, Switch, createMemo, createSignal, lazy, onCleanup, onMount } from 'solid-js'
+import { ArrowUp } from 'lucide-solid'
 import { getPageMarkdown } from './lib/pages'
 import { renderSimpleMarkdown } from './lib/simpleMarkdown'
 import { formatCount, safeDecodeTag } from './lib/router'
@@ -32,6 +33,7 @@ const OssMigrationWizard = lazy(() =>
 const MidiverbPage = lazy(() => import('./components/pages/midiverb').then((m) => ({ default: m.MidiverbPage })))
 const MyArtsPage = lazy(() => import('./components/pages/my-arts').then((m) => ({ default: m.MyArtsPage })))
 const GiveMoneyPage = lazy(() => import('./components/pages/give-money').then((m) => ({ default: m.GiveMoneyPage })))
+const UnreleasesPage = lazy(() => import('./components/pages/unreleases').then((m) => ({ default: m.UnreleasesPage })))
 const MediaSpacePage = lazy(() => import('./components/pages/media-space').then((m) => ({ default: m.MediaSpacePage })))
 const NotFoundPage = lazy(() => import('./components/pages/not-found').then((m) => ({ default: m.NotFoundPage })))
 // Routes below ship in the prerendered cache. Home stays eager (it is the
@@ -40,9 +42,37 @@ const NotFoundPage = lazy(() => import('./components/pages/not-found').then((m) 
 // shared with lazy siblings and hydration of shared-chunk SSR markup silently
 // drops the main content). Dedicated chunks hydrate cleanly, so they stay
 // lazy with per-route modulepreload.
-const ProjectsIndex = lazy(() => import('./components/projects-index').then((m) => ({ default: m.ProjectsIndex })))
 import { HomePage } from './components/pages/home'
 import { MusicPage } from './components/pages/music'
+
+function BackToTop() {
+  const [visible, setVisible] = createSignal(false)
+  onMount(() => {
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setVisible(window.scrollY > 240 && max > 480)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    onCleanup(() => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    })
+  })
+  return (
+    <Show when={visible()}>
+      <button
+        type="button"
+        class="control-btn back-to-top-btn"
+        aria-label="back to top"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      >
+        <ArrowUp size={16} aria-hidden="true" />
+      </button>
+    </Show>
+  )
+}
 
 function App() {
   const router = useRouter()
@@ -155,11 +185,11 @@ function App() {
               <ul>
                 <li>
                   <a
-                    class={route() === 'whoami' ? 'nav-active' : ''}
-                    href={`/${lang()}/whoami`}
-                    onClick={(e) => navigate(`/${lang()}/whoami`, e)}
+                    class={route() === 'whois' ? 'nav-active' : ''}
+                    href={`/${lang()}/whois`}
+                    onClick={(e) => navigate(`/${lang()}/whois`, e)}
                   >
-                    {'whoami'}
+                    {'whois'}
                   </a>
                 </li>
                 <li>
@@ -168,7 +198,7 @@ function App() {
                     href={`/${lang()}/arts`}
                     onClick={(e) => navigate(`/${lang()}/arts`, e)}
                   >
-                    {'my arts'}
+                    {'my stuff'}
                   </a>
                 </li>
                 <li>
@@ -180,17 +210,6 @@ function App() {
                     {'media space'}
                   </a>
                 </li>
-                <Show when={publicConfig()?.features?.projects !== false}>
-                  <li>
-                    <a
-                      class={route() === 'projects' || route().startsWith('projects/') ? 'nav-active' : ''}
-                      href={`/${lang()}/projects`}
-                      onClick={(e) => navigate(`/${lang()}/projects`, e)}
-                    >
-                      {d().nav.projects}
-                    </a>
-                  </li>
-                </Show>
                 <li>
                   <a
                     class={route() === 'give-money' ? 'nav-active' : ''}
@@ -206,7 +225,7 @@ function App() {
             <main id="main-content" class="content" tabindex="-1">
               <Suspense fallback={<PageSkeleton route={route()} />}>
                 <Switch>
-                  <Match when={route() === 'whoami'}>
+                  <Match when={route() === 'whois'}>
                     <HomePage lang={lang()} navigate={navigate} />
                   </Match>
 
@@ -216,6 +235,10 @@ function App() {
 
                   <Match when={route() === 'arts'}>
                     <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} />
+                  </Match>
+
+                  <Match when={route() === 'unreleases'}>
+                    <UnreleasesPage isAdmin={session.isAdmin} />
                   </Match>
 
                   <Match when={route() === 'give-money'}>
@@ -235,7 +258,7 @@ function App() {
                       navigate={navigate}
                       navNews={d().nav.news}
                       navBlog={d().nav.blog}
-                      initialTab={route().endsWith('/blog') ? 'blog' : 'news'}
+                      initialTab={route().endsWith('/blog') ? 'blog' : route().endsWith('/news') ? 'news' : undefined}
                     />
                   </Match>
 
@@ -253,7 +276,12 @@ function App() {
 
 
                   <Match when={route() === 'projects'}>
-                    <ProjectsIndex lang={lang()} navigate={navigate} />
+                    <MyArtsPage
+                      lang={lang()}
+                      navigate={navigate}
+                      publicConfig={publicConfig()}
+                      initialTab="projects"
+                    />
                   </Match>
 
                   <Match when={route() === 'projects/oss-migrator'}>
@@ -463,7 +491,8 @@ function App() {
             </main>
             <SiteFooter />
             <NowPlayingBar isMusicRoute={isMusicRoute()} />
-            <PipPlayer />
+            <PipPlayer navigate={navigate} />
+            <BackToTop />
           </div>
         </Show>
       )}

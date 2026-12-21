@@ -930,16 +930,21 @@ export function HomePage(props: { lang: Lang; navigate: HomeNavigate }) {
   return (
     <div class="home-page">
       <h1 class="sr-only">home</h1>
-      <div class="home-top-row">
-        <SystemBlock lang={props.lang} />
-        <NowPlayingBlock lang={props.lang} navigate={props.navigate} />
-      </div>
-      <BioSections lang={props.lang} afterMusic={<DiscographyBlock lang={props.lang} navigate={props.navigate} />} />
-      <SpecialSections lang={props.lang} showProfile={false} />
+      <BioSections
+        lang={props.lang}
+        afterIntro={
+          <div class="home-top-row">
+            <SystemBlock lang={props.lang} />
+            <NowPlayingBlock lang={props.lang} navigate={props.navigate} />
+          </div>
+        }
+        afterMusic={<DiscographyBlock lang={props.lang} navigate={props.navigate} />}
+      />
       <div class="home-bottom-row">
         <FeedBlock lang={props.lang} navigate={props.navigate} />
         <ProductionStatusBlock lang={props.lang} />
       </div>
+      <SpecialSections lang={props.lang} showProfile={false} />
     </div>
   )
 }
