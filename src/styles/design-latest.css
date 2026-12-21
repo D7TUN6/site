@@ -1623,13 +1623,15 @@ body,body :not(input):not(textarea):not(pre):not(code):not(kbd):not(samp),body :
 .bio-use-grid{display:block;overflow:visible;padding:0}
 .bio-use-grid .bio-figure{flex:none;margin:var(--space-10) 0;max-width:420px;width:auto}
 .bio-use-grid .bio-figure img{height:auto;max-height:none;max-width:100%;width:100%}
-.whois-top-btn{bottom:16px;position:fixed;right:11px;z-index:1000}
-.back-to-top-btn{bottom:16px;position:fixed;right:11px;z-index:1000}
+.whois-top-btn{bottom:calc(16px + var(--now-playing-offset,0px));position:fixed;right:11px;z-index:2100}
+.back-to-top-btn{bottom:calc(16px + var(--now-playing-offset,0px));position:fixed;right:11px;z-index:2100}
+body.has-now-playing-bar{--now-playing-offset:56px}
+@media (max-width:768px){body.has-now-playing-bar{--now-playing-offset:calc(104px + env(safe-area-inset-bottom,0px))}}
 .projects-grid .release-title{text-align:center}
 .projects-grid .project-card-desc{text-align:center}
 .flying-logos{position:fixed}
-.icepeak-overlay{align-items:center;background:rgba(var(--color-black-rgb),.96);display:flex;inset:0;justify-content:center;position:fixed;z-index:9000}
-.icepeak-frame{background:#080511;border:0;height:calc(100vh - 40px);width:calc(100vw - 40px)}
+.icepeak-overlay{align-items:center;background:rgba(var(--color-black-rgb),.96);display:flex;inset:0;justify-content:center;overflow:auto;position:fixed;z-index:9000}
+.icepeak-frame{background:#080511;border:0;flex:0 0 auto;height:600px;margin:auto;width:800px}
 .icepeak-status{background:var(--ui-surface);border:1px solid var(--ui-border-strong);font-family:var(--font-ui);max-width:min(560px,86vw);padding:var(--space-18) var(--space-20);text-align:center}
 .icepeak-status-title{color:var(--accent-hot);font-size:var(--font-size-11);font-weight:700;margin:0 0 var(--space-8)}
 .icepeak-status-msg{color:var(--text-color);font-size:var(--font-size-09);margin:0 0 var(--space-8);overflow-wrap:anywhere}

@@ -6,6 +6,7 @@ import { getAllShopProducts, getShopProductDetails, refreshShopManifest } from '
 import { cssUrl } from '@/lib/media'
 import { formatShopMoney } from '@/lib/ruble'
 import { UiSelect, type UiSelectOption } from '@/components/ui-select'
+import { useLightboxScroll } from '@/hooks/useLightboxScroll'
 import { ArtistFilterSwitcher } from '@/components/artist-filter-switcher'
 import { ShopCover, ShopGalleryImage, ShopPlaceholder } from '@/components/shop-placeholder'
 import type { Lang } from '@/types/content'
@@ -31,6 +32,10 @@ export function ShopPage(props: {
   const [shopCategoryFilter, setShopCategoryFilter] = createSignal('all')
   const [shopArtistSlug, setShopArtistSlug] = createSignal('')
   const [searchFocused, setSearchFocused] = createSignal(false)
+  const [previewOpen, setPreviewOpen] = createSignal(false)
+  const [previewImages, setPreviewImages] = createSignal<string[]>([])
+  const [previewIndex, setPreviewIndex] = createSignal(0)
+  const [previewTitle, setPreviewTitle] = createSignal('')
   let searchRef: HTMLInputElement | undefined
 
   const shopCategories = createMemo(() =>
@@ -74,6 +79,26 @@ export function ShopPage(props: {
     setSearchFocused(false)
     props.navigate(`/${props.lang}/shop/${slug}`)
   }
+
+  function openPreview(images: string[], title: string) {
+    if (images.length === 0) return
+    setPreviewImages(images)
+    setPreviewIndex(0)
+    setPreviewTitle(title)
+    setPreviewOpen(true)
+  }
+
+  function movePreview(delta: number) {
+    const count = previewImages().length
+    if (count <= 0) return
+    setPreviewIndex((current) => (current + delta + count) % count)
+  }
+
+  useLightboxScroll(
+    () => previewOpen(),
+    () => previewImages().length,
+    (delta) => movePreview(delta),
+  )
 
   return (
     <>
@@ -134,7 +159,23 @@ export function ShopPage(props: {
               <a
                 class="shop-card-link"
                 href={`/${props.lang}/shop/${product.slug}`}
-                onClick={(e) => props.navigate(`/${props.lang}/shop/${product.slug}`, e)}
+                onClick={(event) => {
+                  const target = event.target as HTMLElement | null
+                  if (target?.closest('.shop-cover-wrap')) {
+                    const images =
+                      product.images.length > 0
+                        ? product.images
+                        : product.coverUrl
+                          ? [product.coverUrl]
+                          : []
+                    if (images.length > 0) {
+                      event.preventDefault()
+                      openPreview(images, product.title)
+                      return
+                    }
+                  }
+                  props.navigate(`/${props.lang}/shop/${product.slug}`, event)
+                }}
               >
                 <div class="shop-cover-wrap">
                   <ShopCover product={product} alt={product.title} />
@@ -176,6 +217,36 @@ export function ShopPage(props: {
       </div>
       <Show when={filteredShopProducts().length === 0}>
         <EmptyCube />
+      </Show>
+      <Show when={previewOpen()}>
+        <Portal>
+          <div
+            ref={(el) => el?.focus()}
+            class="shop-lightbox"
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
+            aria-label={previewTitle()}
+            onClick={(e) => {
+              if (e.currentTarget === e.target) setPreviewOpen(false)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setPreviewOpen(false)
+              if (e.key === 'ArrowLeft') movePreview(-1)
+              if (e.key === 'ArrowRight') movePreview(1)
+            }}
+          >
+            <button type="button" class="overlay-close" aria-label="close" onClick={() => setPreviewOpen(false)}>
+              ×
+            </button>
+            <img class="shop-lightbox-img" src={previewImages()[previewIndex()]} alt={previewTitle()} />
+            <Show when={previewImages().length > 1}>
+              <div class="shop-lightbox-counter">
+                {previewIndex() + 1} / {previewImages().length}
+              </div>
+            </Show>
+          </div>
+        </Portal>
       </Show>
     </>
   )
@@ -234,6 +305,12 @@ export function ShopProductPage(props: {
     setCoverLoaded(false)
     setLightboxIndex((current) => (current + delta + count) % count)
   }
+
+  useLightboxScroll(
+    () => lightboxOpen(),
+    () => shopProductImages().length,
+    (delta) => moveLightbox(delta),
+  )
 
   return (
     <Show when={shopProduct()}>

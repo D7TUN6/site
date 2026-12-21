@@ -1,5 +1,6 @@
 import { For, Show, createMemo, createResource, createSignal } from 'solid-js'
 import { getGalleryEntries, getGalleryEntry } from '@/lib/api/gallery'
+import { useLightboxScroll } from '@/hooks/useLightboxScroll'
 import { UiSelect, type UiSelectOption } from '@/components/ui-select'
 import { SkeletonBlock } from '@/components/skeleton'
 import type { Lang } from '@/types/content'
@@ -110,6 +111,16 @@ export function GalleryEntryPage(props: {
     (slug) => getGalleryEntry(slug),
   )
   const [lightbox, setLightbox] = createSignal<number | null>(null)
+  const images = () => data()?.entry.images ?? []
+  useLightboxScroll(
+    () => lightbox() !== null,
+    () => images().length,
+    (delta) =>
+      setLightbox((current) => {
+        if (current === null || images().length === 0) return current
+        return (current + delta + images().length) % images().length
+      }),
+  )
 
   return (
     <Show
@@ -128,7 +139,6 @@ export function GalleryEntryPage(props: {
     >
       {(d) => {
         const entry = () => d().entry
-        const images = () => entry().images
         return (
           <>
             <a

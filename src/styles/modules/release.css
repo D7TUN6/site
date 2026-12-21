@@ -603,7 +603,7 @@
   cursor: var(--cursor-link-select);
   display: grid;
   font-family: var(--font-ui);
-  gap: var(--space-6);
+  gap: var(--space-8);
   grid-template-columns: 22px 1fr;
   min-height: 44px;
   box-sizing: border-box;
@@ -918,7 +918,10 @@
 }
 
 .release-download-panel .ui-select {
+  box-sizing: border-box;
   margin-bottom: var(--space-8);
+  max-width: 100%;
+  min-width: 0;
   position: relative;
 }
 
@@ -926,11 +929,14 @@
   align-items: center;
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border-strong);
+  box-sizing: border-box;
   color: var(--text-color);
   cursor: var(--cursor-link-select);
   display: flex;
   justify-content: space-between;
+  max-width: 100%;
   min-height: 44px;
+  min-width: 0;
   padding: var(--space-5) var(--space-8);
   text-align: left;
   width: 100%;
