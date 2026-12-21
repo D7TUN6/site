@@ -10,17 +10,21 @@
         cursor: default;
         height: 100%;
         margin: 0;
-        overflow: hidden;
       }
       body {
-        align-items: center;
         display: flex;
-        justify-content: center;
+        min-height: 100%;
+        overflow: auto;
       }
       #screen_container {
         background: #000;
+        flex: 0 0 auto;
+        height: 600px;
         line-height: 0;
-        transform-origin: top left;
+        margin: auto;
+        overflow: hidden;
+        position: relative;
+        width: 800px;
       }
       #screen_container > div {
         color: #e6e6e6;
@@ -28,7 +32,13 @@
         white-space: pre;
       }
       #screen_container > canvas {
+        display: block;
+        height: 600px !important;
         image-rendering: pixelated;
+        left: 0;
+        position: absolute;
+        top: 0;
+        width: 800px !important;
       }
       #serial {
         display: none;
@@ -180,21 +190,6 @@
         true,
       )
 
-      // The emulator window is a fixed 800x600 frame. The guest framebuffer is
-      // scaled uniformly to fit it, so a mode change or a fullscreen toggle can
-      // never crop or smear the screen.
-      const fitScreen = () => {
-        const el = document.getElementById('screen_container')
-        if (!el) return
-        el.style.zoom = '1'
-        const width = el.offsetWidth
-        const height = el.offsetHeight
-        if (!width || !height) return
-        const scale = Math.min(800 / width, 600 / height)
-        el.style.zoom = String(Math.max(0.05, scale))
-      }
-      setInterval(fitScreen, 500)
-
       const boot = () => {
         statusEl.classList.add('hidden')
         emulator = new V86({
@@ -211,9 +206,7 @@
         })
         emulator.add_listener('emulator-ready', () => {
           statusEl.classList.add('hidden')
-          fitScreen()
         })
-        emulator.add_listener('screen-set-mode', () => setTimeout(fitScreen, 0))
         emulator.add_listener('emulator-stopped', () => leave())
       }
 

@@ -2785,7 +2785,7 @@ main.content > h1 {
   cursor: var(--cursor-link-select);
   display: grid;
   font-family: var(--font-ui);
-  gap: var(--space-6);
+  gap: var(--space-8);
   grid-template-columns: 22px 1fr;
   min-height: 44px;
   box-sizing: border-box;
@@ -3100,7 +3100,10 @@ main.content > h1 {
 }
 
 .release-download-panel .ui-select {
+  box-sizing: border-box;
   margin-bottom: var(--space-8);
+  max-width: 100%;
+  min-width: 0;
   position: relative;
 }
 
@@ -3108,11 +3111,14 @@ main.content > h1 {
   align-items: center;
   background: var(--ui-surface-2);
   border: 1px solid var(--ui-border-strong);
+  box-sizing: border-box;
   color: var(--text-color);
   cursor: var(--cursor-link-select);
   display: flex;
   justify-content: space-between;
+  max-width: 100%;
   min-height: 44px;
+  min-width: 0;
   padding: var(--space-5) var(--space-8);
   text-align: left;
   width: 100%;
@@ -12714,11 +12720,11 @@ html.tier-1 *:focus-visible {
 }
 
 .ui-slider.audio-settings-eq-slider .ui-slider-fill {
-  background: #ffe45e;
+  background: var(--accent-hot);
 }
 
 .ui-slider.audio-settings-eq-slider .ui-slider-thumb {
-  background: linear-gradient(180deg, #ffe45e 0 42%, #141414 42% 58%, #ffe45e 58% 100%);
+  background: linear-gradient(180deg, var(--accent-hot) 0 42%, #141414 42% 58%, var(--accent-hot) 58% 100%);
   border: 1px solid #000;
   height: 10px;
   left: 50%;

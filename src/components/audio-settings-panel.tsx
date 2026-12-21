@@ -1,4 +1,4 @@
-import { createSignal, For, Show, onMount, onCleanup } from 'solid-js'
+import { createSignal, For, Index, Show, onMount, onCleanup } from 'solid-js'
 import { X, SlidersHorizontal, Radio, Sparkles, type Settings2, RotateCcw, SkipForward } from 'lucide-solid'
 import { DimensionCPedal } from './dimension-c-pedal'
 import { BiscuitGear } from './biscuit-gear'
@@ -965,24 +965,24 @@ export function AudioSettingsPanel(props: { onClose: () => void; lang?: Lang }) 
               <span class="audio-settings-eq-value">{formatGainLabel(eqPreampDb())}</span>
             </div>
             <div class="audio-settings-eq-bands">
-            <For each={eqBands()}>
+            <Index each={eqBands()}>
               {(band, idx) => (
                 <div class="audio-settings-eq-band">
-                  <span class="audio-settings-eq-value">{formatGainLabel(band.gain)}</span>
+                  <span class="audio-settings-eq-value">{formatGainLabel(band().gain)}</span>
                   <Slider
                     vertical
                     class="audio-settings-eq-slider"
                     min={-24}
                     max={24}
                     step={0.5}
-                    value={band.gain}
-                    onChange={(v) => handleEqSlider(idx(), v)}
-                    ariaLabel={`${formatFreq(band.frequency)}Hz`}
+                    value={band().gain}
+                    onChange={(v) => handleEqSlider(idx, v)}
+                    ariaLabel={`${formatFreq(band().frequency)}Hz`}
                   />
-                  <span class="audio-settings-eq-freq">{formatFreq(band.frequency)}</span>
+                  <span class="audio-settings-eq-freq">{formatFreq(band().frequency)}</span>
                 </div>
               )}
-            </For>
+            </Index>
             </div>
           </div>
         </Show>

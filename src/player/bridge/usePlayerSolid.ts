@@ -51,6 +51,7 @@ let globalEngine: PlayerEngine | null = null
 // engine is: only the radio page triggers start/stop, but the always-mounted
 // NowPlayingBar must keep observing the stream after the page unmounts.
 let radioPollTimer: number | null = null
+let radioTickRaf: number | null = null
 let radioPagehideAttached = false
 // The radio UI must follow the *heard* audio, not the air metadata (the
 // browser's decoded buffer runs ~1-4s ahead of the ear). The heard clock maps
@@ -546,6 +547,34 @@ export function usePlayerSolid() {
     })
   }
 
+  // The metadata poll lands every few seconds, but the ear moves every frame.
+  // Interpolate the heard position from the element clock so the progress bar
+  // advances continuously between polls.
+  function tickRadioClock() {
+    radioTickRaf = window.requestAnimationFrame(tickRadioClock)
+    if (!radioHeardClock) return
+    const el = engine.audio
+    const track = state.state.radioTrack
+    if (!el || !track || el.paused) return
+    const ct = el.currentTime
+    if (!Number.isFinite(ct) || ct <= 0) return
+    const reading = radioHeardClock.read(ct)
+    if (!reading.track.title || reading.track.title !== track.title) return
+    const elapsed = track.duration > 0 ? Math.min(reading.elapsed, track.duration) : reading.elapsed
+    if (Math.abs(elapsed - track.elapsed) < 0.05) return
+    state.updateField('radioTrack', { ...track, elapsed })
+  }
+
+  function startRadioClock() {
+    if (radioTickRaf !== null) return
+    radioTickRaf = window.requestAnimationFrame(tickRadioClock)
+  }
+
+  function stopRadioClock() {
+    if (radioTickRaf !== null) window.cancelAnimationFrame(radioTickRaf)
+    radioTickRaf = null
+  }
+
   function startRadioPolling() {
     stopRadioPolling()
     let tick = 0
@@ -554,11 +583,13 @@ export function usePlayerSolid() {
       refreshRadioTrack().catch(() => {})
       if (tick % 5 === 0) reportListener(0).catch(() => {})
     }, 3000)
+    startRadioClock()
   }
 
   function stopRadioPolling() {
     if (radioPollTimer !== null) clearInterval(radioPollTimer)
     radioPollTimer = null
+    stopRadioClock()
   }
 
   function teardownRadio() {

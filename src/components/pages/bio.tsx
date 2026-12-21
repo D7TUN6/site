@@ -1,6 +1,7 @@
 import { For, Show, createMemo, createSignal, type JSX } from 'solid-js'
 import { Minus, Plus, RotateCcw } from 'lucide-solid'
 import { Portal } from 'solid-js/web'
+import { useLightboxScroll } from '@/hooks/useLightboxScroll'
 import type { Lang } from '@/types/content'
 
 type GraphItem = { label: string; href?: string; logo?: string; warn?: string }
@@ -761,6 +762,12 @@ function BioFigure(props: { src: string; alt: string; caption?: string; wide?: b
     setOpen(false)
     target?.closest('.bio-figure')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
+
+  useLightboxScroll(
+    () => open(),
+    () => photos().length,
+    (delta) => step(delta),
+  )
 
   return (
     <>
