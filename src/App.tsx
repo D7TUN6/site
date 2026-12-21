@@ -238,7 +238,7 @@ function App() {
                   </Match>
 
                   <Match when={route() === 'unreleases'}>
-                    <UnreleasesPage isAdmin={session.isAdmin} />
+                    <UnreleasesPage />
                   </Match>
 
                   <Match when={route() === 'give-money'}>
