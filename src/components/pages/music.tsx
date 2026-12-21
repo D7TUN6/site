@@ -9,15 +9,16 @@ import {
   releaseHasTagExact,
 } from '@/lib/music'
 import { getAllReleases, getCollectionManifest, reloadCollectionManifest, type MusicCollection } from '@/lib/releaseManifest'
-import { FlyingLogos } from '@/components/flying-logos'
 import { cssUrl } from '@/lib/media'
 import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
 import { ReleasePlayer } from '@/components/player'
+import { FlyingLogos } from '@/components/flying-logos'
 import { UiSelect, type UiSelectOption } from '@/components/ui-select'
 import { TagInput } from '@/components/tag-input'
 import type { Lang, ReleaseEntry } from '@/types/content'
 import type { PublicConfig } from '@/lib/api/config'
 
+import { EmptyCube } from '@/components/empty-cube'
 import { EmptyState } from '@/components/ui'
 
 function ReleaseCover(props: { src?: string | null; alt: string }) {
@@ -212,13 +213,7 @@ export function MusicPage(props: {
       <Show
         when={filteredReleaseGroups().length > 0}
         fallback={
-          <EmptyState
-            message={
-              collection() === 'exethyl'
-                ? 'exethyl is empty for now'
-                : 'nothing found'
-            }
-          />
+          <EmptyCube />
         }
       >
         <div class="music-sections">

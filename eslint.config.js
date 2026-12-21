@@ -17,6 +17,7 @@ export default tseslint.config(
       'packages/admin/',
       'scripts/radio/samjs.esm.min.js',
       '.backups/',
+      '.icepeak/',
       'public/',
       'content/',
       'tmp/',

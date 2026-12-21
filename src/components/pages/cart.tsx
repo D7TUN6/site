@@ -2,7 +2,6 @@ import { For, Show } from 'solid-js'
 import { formatShopMoney } from '@/lib/ruble'
 import { cssUrl } from '@/lib/media'
 import { PickupPointPicker } from '@/components/pickup-point-picker'
-import { YooKassaWidget } from '@/components/yookassa-widget'
 import { UiSelect } from '@/components/ui-select'
 import { Alert, Button, Field, Input } from '@/components/ui'
 import { useCheckout } from '@/features/shop/useCheckout'
@@ -159,9 +158,11 @@ export function CartPage(props: {
               <Field label="pickup point / address">
                 <Input value={checkout.pickup()} onInput={(event) => checkout.setPickup(event.currentTarget.value)} />
               </Field>
-              <Field label="comment">
-                <Input value={checkout.comment()} onInput={(event) => checkout.setComment(event.currentTarget.value)} />
-              </Field>
+              <div class="checkout-span">
+                <Field label="comment">
+                  <Input value={checkout.comment()} onInput={(event) => checkout.setComment(event.currentTarget.value)} />
+                </Field>
+              </div>
             </div>
             <Show when={checkout.status() === 'error'}>
               <Alert tone="error">{checkout.message()}</Alert>
@@ -186,20 +187,15 @@ export function CartPage(props: {
               >place order</Button>
             </div>
 
-            <Show when={checkout.orderId()}>
-              <div class="checkout-actions">
-                <Button onClick={() => void checkout.payWithYookassa()}>pay with YooKassa</Button>
-              </div>
-            </Show>
-            <Show when={checkout.paymentToken()}>
-              <YooKassaWidget
-                confirmationToken={checkout.paymentToken()}
-                returnUrl={checkout.returnUrl() || window.location.href}
-                onSuccess={checkout.handlePaymentSuccess}
-                onFail={checkout.handlePaymentFail}
-                onError={checkout.handlePaymentError}
-              />
-            </Show>
+            <div class="checkout-contact">
+              <span>
+                {'orders and questions: '}
+                <a href="mailto:d7tun6@gmail.com">d7tun6@gmail.com</a>
+              </span>
+              <a href="https://t.me/d7tun6" target="_blank" rel="noopener noreferrer">
+                t.me/d7tun6
+              </a>
+            </div>
           </section>
         </section>
       </Show>

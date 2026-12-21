@@ -11,7 +11,7 @@ import { ShopCover, ShopGalleryImage, ShopPlaceholder } from '@/components/shop-
 import type { Lang } from '@/types/content'
 import type { UiCopy } from '@/lib/uiText'
 
-import { EmptyState } from '@/components/ui'
+import { EmptyCube } from '@/components/empty-cube'
 function formatCount(count: number): string {
   return String(Math.max(0, Math.floor(count)))
 }
@@ -172,7 +172,7 @@ export function ShopPage(props: {
         </For>
       </div>
       <Show when={filteredShopProducts().length === 0}>
-        <EmptyState message={props.copy.shopEmpty} />
+        <EmptyCube />
       </Show>
     </>
   )

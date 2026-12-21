@@ -4,7 +4,8 @@ import { UiSelect, type UiSelectOption } from '@/components/ui-select'
 import { SkeletonBlock } from '@/components/skeleton'
 import type { Lang } from '@/types/content'
 
-import { EmptyState } from '@/components/ui'
+import { EmptyCube } from '@/components/empty-cube'
+import { ProgressiveImage } from '@/components/progressive-image'
 export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void }) {
   const [entries] = createResource(() => getGalleryEntries())
   const [tagFilter, setTagFilter] = createSignal('all')
@@ -71,7 +72,7 @@ export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?
 
         <Show
           when={filtered().length > 0}
-          fallback={<EmptyState message={'nothing found'} />}
+          fallback={<EmptyCube />}
         >
           <div class="gallery-grid">
             <For each={filtered()}>
@@ -81,12 +82,10 @@ export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?
                     href={`/${props.lang}/gallery/${entry.slug}`}
                     onClick={(e) => props.navigate(`/${props.lang}/gallery/${entry.slug}`, e)}
                   >
-                    <img
-                      class="gallery-card-cover"
+                    <ProgressiveImage
+                      imgClass="gallery-card-cover"
                       src={entry.cover || (entry.images[0] ? `/media/gallery/${entry.slug}/${entry.images[0]}` : '')}
                       alt={entry.title}
-                      loading="lazy"
-                      decoding="async"
                     />
                     <span class="gallery-card-title">{entry.title}</span>
                   </a>
@@ -148,14 +147,13 @@ export function GalleryEntryPage(props: {
             <div class="gallery-detail-grid">
               <For each={images()}>
                 {(img, i) => (
-                  <img
-                    class="gallery-detail-img"
-                    src={`/media/gallery/${entry().slug}/${img}`}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    onClick={() => setLightbox(i())}
-                  />
+                  <span onClick={() => setLightbox(i())}>
+                    <ProgressiveImage
+                      imgClass="gallery-detail-img"
+                      src={`/media/gallery/${entry().slug}/${img}`}
+                      alt=""
+                    />
+                  </span>
                 )}
               </For>
             </div>

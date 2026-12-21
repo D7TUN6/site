@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>icepeak</title>
+    <style>
+      html,
+      body {
+        background: #000;
+        cursor: default;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+      body {
+        align-items: center;
+        display: flex;
+        justify-content: center;
+      }
+      #screen_container {
+        background: #000;
+        line-height: 0;
+        transform-origin: top left;
+      }
+      #screen_container > div {
+        color: #e6e6e6;
+        font: 14px/14px ui-monospace, monospace;
+        white-space: pre;
+      }
+      #screen_container > canvas {
+        image-rendering: pixelated;
+      }
+      #serial {
+        display: none;
+      }
+      #status {
+        align-items: center;
+        background: #000;
+        color: #aaaaaa;
+        display: flex;
+        flex-direction: column;
+        font-family: monospace;
+        font-size: 13px;
+        gap: 6px;
+        inset: 0;
+        justify-content: center;
+        padding: 24px;
+        position: fixed;
+        text-align: center;
+        z-index: 20;
+      }
+      #status.hidden {
+        display: none;
+      }
+      #status .status-msg {
+        color: #ffffff;
+        max-width: 60ch;
+        overflow-wrap: anywhere;
+      }
+      #status .status-hint {
+        color: #555555;
+        max-width: 60ch;
+      }
+      #tools {
+        bottom: 8px;
+        display: flex;
+        gap: 6px;
+        left: 50%;
+        position: fixed;
+        transform: translateX(-50%);
+        z-index: 30;
+      }
+      #tools button,
+      .overlay-close {
+        background: #000;
+        border: 1px solid #555;
+        color: #aaa;
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+        padding: 5px 10px;
+      }
+      #tools button:hover,
+      .overlay-close:hover {
+        background: #aaa;
+        color: #000;
+      }
+      .overlay-close {
+        align-items: center;
+        display: inline-flex;
+        height: 40px;
+        justify-content: center;
+        line-height: 1;
+        padding: 0;
+        position: fixed;
+        right: 10px;
+        top: 10px;
+        width: 40px;
+        z-index: 30;
+      }
+      .overlay-close svg {
+        height: 14px;
+        width: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <button type="button" class="overlay-close" id="close" aria-label="close">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </svg>
+    </button>
+    <div id="screen_container">
+      <div></div>
+      <canvas></canvas>
+    </div>
+    <div id="serial"></div>
+    <div id="tools">
+      <button type="button" id="lock">unlock keyboard (esc)</button>
+    </div>
+    <div id="status">
+      <span class="status-msg" id="status-msg">preparing icepeak...</span>
+      <span class="status-hint">the build runs at the lowest cpu and io priority. the first run can take a few minutes.</span>
+    </div>
+
+    <script src="/icepeak/v86/libv86.js"></script>
+    <script>
+      const statusEl = document.getElementById('status')
+      const statusMsg = document.getElementById('status-msg')
+      let emulator = null
+      let leaving = false
+      const leave = () => {
+        if (leaving) return
+        leaving = true
+        if (window.history.length > 1) window.history.back()
+        else window.location.href = '/en'
+      }
+
+      const lockBtn = document.getElementById('lock')
+      let lockedToGuest = true
+      const setLocked = (next) => {
+        lockedToGuest = next
+        lockBtn.textContent = next ? 'unlock keyboard (esc)' : 'lock keyboard'
+        if (emulator) emulator.keyboard_set_enabled(next)
+      }
+
+      const shutdown = async () => {
+        try {
+          if (emulator) {
+            await emulator.stop()
+            emulator.destroy()
+            emulator = null
+          }
+        } catch {
+          /* already gone */
+        }
+        leave()
+      }
+
+      document.getElementById('close').addEventListener('click', () => void shutdown())
+      lockBtn.addEventListener('click', () => setLocked(!lockedToGuest))
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (lockedToGuest && event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            setLocked(false)
+          }
+        },
+        true,
+      )
+
+      // The emulator window is a fixed 800x600 frame. The guest framebuffer is
+      // scaled uniformly to fit it, so a mode change or a fullscreen toggle can
+      // never crop or smear the screen.
+      const fitScreen = () => {
+        const el = document.getElementById('screen_container')
+        if (!el) return
+        el.style.zoom = '1'
+        const width = el.offsetWidth
+        const height = el.offsetHeight
+        if (!width || !height) return
+        const scale = Math.min(800 / width, 600 / height)
+        el.style.zoom = String(Math.max(0.05, scale))
+      }
+      setInterval(fitScreen, 500)
+
+      const boot = () => {
+        statusEl.classList.add('hidden')
+        emulator = new V86({
+          wasm_path: '/icepeak/v86/v86.wasm',
+          memory_size: 128 * 1024 * 1024,
+          vga_memory_size: 8 * 1024 * 1024,
+          screen_container: document.getElementById('screen_container'),
+          serial_container: document.getElementById('serial'),
+          bios: { url: '/icepeak/v86/seabios.bin' },
+          vga_bios: { url: '/icepeak/v86/vgabios.bin' },
+          cdrom: { url: '/api/projects/icepeak/boot/sn0wflake.iso' },
+          autostart: true,
+          disable_speaker: true,
+        })
+        emulator.add_listener('emulator-ready', () => {
+          statusEl.classList.add('hidden')
+          fitScreen()
+        })
+        emulator.add_listener('screen-set-mode', () => setTimeout(fitScreen, 0))
+        emulator.add_listener('emulator-stopped', () => leave())
+      }
+
+      const poll = async () => {
+        try {
+          const state = await (await fetch('/api/projects/icepeak/status', { cache: 'no-store' })).json()
+          statusMsg.textContent = state.message || state.phase
+          if (state.phase === 'ready') {
+            boot()
+            return
+          }
+          if (state.phase === 'error') {
+            statusMsg.textContent = 'icepeak failed to start: ' + state.message
+            return
+          }
+        } catch (error) {
+          statusMsg.textContent = 'icepeak status unavailable: ' + String(error)
+        }
+        setTimeout(poll, 2000)
+      }
+
+      fetch('/api/projects/icepeak/prepare', { cache: 'no-store' })
+        .then(() => poll())
+        .catch((error) => {
+          statusMsg.textContent = 'icepeak failed to start: ' + String(error)
+        })
+    </script>
+  </body>
+</html>

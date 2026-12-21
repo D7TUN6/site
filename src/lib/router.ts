@@ -9,13 +9,14 @@ const SITE_TITLE = import.meta.env.VITE_SITE_TITLE || 'D7TUN6'
 
 const SECTION_TITLES: Record<string, string> = {
   main: '',
-  whoami: 'Whoami',
+  whois: 'Whois',
   video: 'Video',
   gallery: 'Gallery',
   midiverb: 'Midiverb II Web',
-  arts: 'My Arts',
+  arts: 'My Stuff',
   'media-space': 'Media Space',
   'give-money': 'Give Money',
+  unreleases: 'Unreleases',
   music: 'Music',
   analogue: 'Analogue',
   exethyl: 'Exethyl',
@@ -34,17 +35,17 @@ const SECTION_TITLES: Record<string, string> = {
 export function parsePathname(pathname: string): RouteState {
   const parts = pathname.split('/').filter(Boolean)
   const lang: Lang = 'en'
-  if (parts.length === 0) return { lang, route: 'whoami' }
+  if (parts.length === 0) return { lang, route: 'whois' }
   // Only `/en` is a valid locale prefix (legacy `/ru` links render the en
   // page). Anything else (e.g. `/donate`, `/garbage/en`) is not a routed
   // node and must fall through to the 404 view.
   if (parts[0] !== 'en' && parts[0] !== 'ru') {
     return { lang, route: parts.join('/') }
   }
-  const rawRoute = parts.length <= 1 ? 'whoami' : parts.slice(1).join('/')
+  const rawRoute = parts.length <= 1 ? 'whois' : parts.slice(1).join('/')
   const route =
-    rawRoute === 'bio' || rawRoute === 'home' || rawRoute === ''
-      ? 'whoami'
+    rawRoute === 'bio' || rawRoute === 'home' || rawRoute === '' || rawRoute === 'whoami'
+      ? 'whois'
       : rawRoute === 'music' || rawRoute === 'radio' || rawRoute === 'video' || rawRoute === 'gallery'
         ? 'arts'
         : rawRoute === 'shop' || rawRoute === 'donate'
@@ -53,9 +54,7 @@ export function parsePathname(pathname: string): RouteState {
             ? 'media-space/news'
             : rawRoute === 'blog'
               ? 'media-space/blog'
-              : rawRoute === 'media-space'
-                ? 'media-space/news'
-                : rawRoute
+              : rawRoute
   return { lang, route }
 }
 

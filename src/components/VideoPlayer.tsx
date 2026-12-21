@@ -16,6 +16,7 @@ export function CustomVideoPlayer(props: {
   poster?: string
   chapters?: Array<{ time: number; title: string }>
   seekTo?: { time: number; nonce: number } | null
+  autoPlay?: boolean
   onTimeUpdate?: (current: number, duration: number) => void
   onPlaybackState?: (playing: boolean, currentTime: number) => void
 }) {
@@ -181,11 +182,16 @@ export function CustomVideoPlayer(props: {
 
   createEffect(() => {
     const target = props.seekTo
-    if (target && videoRef) {
+    const video = videoRef
+    if (!target || !video) return
+    const apply = () => {
       try {
-        videoRef.currentTime = target.time
+        video.currentTime = Math.min(target.time, Number.isFinite(video.duration) ? video.duration : target.time)
       } catch {}
+      if (props.autoPlay) video.play().catch(() => {})
     }
+    if (video.readyState >= 1) apply()
+    else video.addEventListener('loadedmetadata', apply, { once: true })
   })
 
   onCleanup(() => {
@@ -400,7 +406,7 @@ export function CustomVideoPlayer(props: {
         x5-playsinline
         x-webkit-airplay="allow"
         // @ts-expect-error non-standard SolidJS video prop
-        disablePictureInPicture={false}
+        disablePictureInPicture
         muted={muted()}
         controls={false}
         crossOrigin="anonymous"

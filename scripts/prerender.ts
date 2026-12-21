@@ -180,11 +180,11 @@ async function buildDicts(): Promise<Record<'en', Record<string, unknown>>> {
 }
 
 // ── route plan ──────────────────────────────────────────────────────────────
-// English-only site. `whoami` is the home page at `/` and `/en`; detail routes
+// English-only site. `whois` is the home page at `/` and `/en`; detail routes
 // and API-driven pages are left to the SPA boot. Only routes whose markup can
 // render without a live API request are eligible for prerendering.
 const STATIC_ROUTES: Array<{ route: string; path: string; priority?: number }> = [
-  { route: 'whoami', path: '' },
+  { route: 'whois', path: '' },
   { route: 'legal', path: '/legal' },
   { route: 'contact', path: '/contact' },
   { route: 'git', path: '/git' },
@@ -198,9 +198,9 @@ function buildPlan(): Array<{ pathname: string; id: string; route: string }> {
   const plan: Array<{ pathname: string; id: string; route: string }> = []
   const idFor = (route: string) => `en-${route.replace(/[^a-z0-9]+/gi, '-')}`
   const push = (pathname: string, id: string, route: string) => plan.push({ pathname, id, route })
-  push('/', 'en-main', 'whoami')
-  push('/index.html', 'en-main', 'whoami')
-  push('/en', 'en-whoami', 'whoami')
+  push('/', 'en-main', 'whois')
+  push('/index.html', 'en-main', 'whois')
+  push('/en', 'en-whois', 'whois')
   for (const { route, path } of STATIC_ROUTES) {
     push(`/en${path}`, idFor(route), route)
   }
@@ -211,11 +211,11 @@ const seen = new Set<string>()
 const plan = buildPlan().filter((p) => (seen.has(p.pathname) ? false : (seen.add(p.pathname), true)))
 
 // Per-route lazy-page modules (see src/App.tsx): prerendered routes other than
-// whoami/legal/contact/git are code-split, so each route's html must
+// whois/legal/contact/git are code-split, so each route's html must
 // modulepreload its chunk or hydration would run before the module is in
 // memory and swap the SSR markup for an empty flash.
 const ROUTE_CHUNKS: Record<string, { module: string; name: string }> = {
-  whoami: { module: 'src/components/pages/home.tsx', name: 'home' },
+  whois: { module: 'src/components/pages/home.tsx', name: 'home' },
   projects: { module: 'src/components/projects-index.tsx', name: 'projects-index' },
   'give-money': { module: 'src/components/pages/give-money.tsx', name: 'give-money' },
   'media-space/news': { module: 'src/components/pages/media-space.tsx', name: 'media-space' },

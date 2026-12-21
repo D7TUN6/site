@@ -1,10 +1,13 @@
-import { Show } from 'solid-js'
+import { Show, createEffect, createSignal } from 'solid-js'
 import { ShopPage } from './shop'
 import { getPageMarkdown } from '@/lib/pages'
 import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
 import type { UiCopy } from '@/lib/uiText'
+import { readTab, writeTab } from '@/lib/tabMemory'
 import type { Lang } from '@/types/content'
 import type { PublicConfig } from '@/lib/api/config'
+
+type MoneyTab = 'merch' | 'nothing'
 
 export function GiveMoneyPage(props: {
   lang: Lang
@@ -14,10 +17,41 @@ export function GiveMoneyPage(props: {
   cartTotalItems: () => number
   publicConfig?: PublicConfig | null
 }) {
+  const shopEnabled = () => props.publicConfig?.features?.shop !== false
+  const [tab, setTab] = createSignal<MoneyTab>(readTab('give-money', 'merch'))
+  const choose = (next: MoneyTab) => {
+    setTab(next)
+    writeTab('give-money', next)
+  }
+  createEffect(() => {
+    if (!shopEnabled()) setTab('nothing')
+  })
   return (
     <div class="give-money-page">
       <h1>give money to dtun</h1>
-      <Show when={props.publicConfig?.features?.shop !== false}>
+      <div class="media-space-switch" role="tablist" aria-label="give money to dtun">
+        <Show when={shopEnabled()}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab() === 'merch'}
+            class={`shop-btn${tab() === 'merch' ? ' is-active' : ''}`}
+            onClick={() => choose('merch')}
+          >
+            give for merch
+          </button>
+        </Show>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab() === 'nothing'}
+          class={`shop-btn${tab() === 'nothing' ? ' is-active' : ''}`}
+          onClick={() => choose('nothing')}
+        >
+          give for nothing
+        </button>
+      </div>
+      <Show when={tab() === 'merch' && shopEnabled()}>
         <section aria-label="shop">
           <ShopPage
             lang={props.lang}
@@ -28,13 +62,14 @@ export function GiveMoneyPage(props: {
           />
         </section>
       </Show>
-      <section class="give-money-donate" aria-label="donate">
-        <h2>donate</h2>
-        <article
-          class="markdown-content"
-          innerHTML={renderSimpleMarkdown(getPageMarkdown(props.lang, 'donate'))}
-        />
-      </section>
+      <Show when={tab() === 'nothing'}>
+        <section class="give-money-donate" aria-label="donate">
+          <article
+            class="markdown-content"
+            innerHTML={renderSimpleMarkdown(getPageMarkdown(props.lang, 'donate'))}
+          />
+        </section>
+      </Show>
     </div>
   )
 }

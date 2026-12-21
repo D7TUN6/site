@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="100%" height="100%" style="background:#1f1f29;">
+  
+  <rect x="0" y="0" width="640" height="360" fill="#1f1f29" />
+  <line x1="0" y1="274" x2="640" y2="274" stroke="#474763" stroke-width="2" />
+
+  
+  <line x1="275" y1="16" x2="275" y2="72" stroke="#474763" stroke-width="2" />
+  <line x1="365" y1="16" x2="365" y2="72" stroke="#474763" stroke-width="2" />
+
+  
+  <rect x="218" y="72" width="204" height="148" fill="#262633" stroke="#8585b8" stroke-width="2" />
+  <rect x="228" y="82" width="184" height="128" fill="#17171f" />
+
+  
+  <path d="M 272,210 L 272,138 A 48,48 0 0 1 368,138 L 368,210" fill="#21212b" stroke="#474763" stroke-width="2" />
+  <polygon points="228,210 302,164 358,186 412,170 412,210" fill="#1c1c24" />
+  <circle cx="320" cy="144" r="14" fill="#2b2b38" />
+  <path d="M 298,210 L 310,162 L 330,162 L 342,210 Z" fill="#2b2b38" />
+
+  
+  <g fill="#ff2a9d">
+    <polygon points="244,108 394,108 386,136 254,142" />
+    <polygon points="266,138 274,138 272,196 268,196" />
+    <polygon points="304,138 314,138 312,226 306,226" />
+    <polygon points="348,134 356,134 354,208 350,208" />
+    <polygon points="374,132 380,132 379,176 375,176" />
+    <rect x="236" y="158" width="10" height="8" />
+    <rect x="396" y="118" width="8" height="12" />
+    <rect x="310" y="274" width="4" height="6" />
+  </g>
+
+  
+  <path d="M 228,82 H 412 V 210 H 228 Z M 230,84 V 208 H 410 V 84 Z" fill="#5b5b7a" fill-rule="evenodd" />
+
+  
+  <rect x="442" y="196" width="24" height="14" fill="#1f1f29" stroke="#8585b8" stroke-width="2" />
+  <line x1="446" y1="201" x2="462" y2="201" stroke="#8585b8" stroke-width="1" />
+  <line x1="446" y1="206" x2="457" y2="206" stroke="#5b5b7a" stroke-width="1" />
+
+  
+  <path d="M 16,16 H 624 V 344 H 16 Z M 18,18 V 342 H 622 V 18 Z" fill="#36364b" fill-rule="evenodd" />
+  <text x="28" y="330" font-family="monospace" font-size="11" fill="#8585b8">gallery // 0 posts</text>
+  <text x="612" y="330" font-family="monospace" font-size="11" fill="#5b5b7a" text-anchor="end">defaced</text>
+</svg>

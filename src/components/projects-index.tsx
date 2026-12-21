@@ -1,4 +1,4 @@
-import { For } from 'solid-js'
+import { For, Show } from 'solid-js'
 import type { Lang } from '@/types/content'
 import { cssUrl } from '@/lib/media'
 
@@ -12,6 +12,7 @@ type Project = {
   link: string
   route?: string
   external?: string
+  action?: 'icepeak'
 }
 
 const projects: Project[] = [
@@ -76,6 +77,30 @@ const projects: Project[] = [
     external: 'https://t.me/dvigunchikbot',
   },
   {
+    id: 'sn0wflakeos-icepeak',
+    title: { ru: 'sn0wflakeOS/icepeak', en: 'sn0wflakeOS/icepeak' },
+    description: {
+      ru: 'моя hobby операционная система, запускается эфемерно в браузере',
+      en: 'my hobby operating system, booted ephemerally in your browser',
+    },
+    icon: '/media/image/projects/icepeak.png',
+    color: '#8ecae6',
+    link: '',
+    action: 'icepeak',
+  },
+  {
+    id: 'thecombox',
+    title: { ru: 'thecombox', en: 'thecombox' },
+    description: {
+      ru: "my community that grow up from the zhora's discussion collapse and survived",
+      en: "my community that grow up from the zhora's discussion collapse and survived",
+    },
+    icon: '/media/image/projects/thecombox.jpg',
+    color: '#7c5cff',
+    link: '',
+    external: 'https://d7tun6.neome.uk/thecombox/',
+  },
+  {
     id: 'alesis-midiverb-ii-web',
     title: { ru: 'alesis midiverb ii web', en: 'alesis midiverb ii web' },
     description: {
@@ -89,10 +114,12 @@ const projects: Project[] = [
   },
 ]
 
-export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void }) {
+export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void; showTitle?: boolean }) {
   return (
     <div class="projects-index">
-      <h1>{'projects'}</h1>
+      <Show when={props.showTitle !== false}>
+        <h1>{'projects'}</h1>
+      </Show>
       <div class="projects-grid">
         <For each={projects}>
           {(project) => (
@@ -102,6 +129,11 @@ export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, even
               target={project.external ? '_blank' : undefined}
               rel={project.external ? 'noopener noreferrer' : undefined}
               onClick={(e) => {
+                if (project.action === 'icepeak') {
+                  e.preventDefault()
+                  window.location.href = '/api/projects/icepeak/runner'
+                  return
+                }
                 if (project.external) return
                 props.navigate(project.external ?? `/${props.lang}${project.route ?? `/projects${project.link}`}`, e)
               }}

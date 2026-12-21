@@ -205,7 +205,6 @@ export function SpecialSections(props: { lang: Lang; showProfile?: boolean }) {
                 {c().next} →
               </button>
             </div>
-            <p class="special-webring-hint">{c().webringHint}</p>
             <div class="special-webring-list">
               <For each={webring()}>
                 {(site, index) => (

@@ -1,7 +1,9 @@
 import { For, Show, createMemo, createSignal, type JSX } from 'solid-js'
+import { Minus, Plus, RotateCcw } from 'lucide-solid'
+import { Portal } from 'solid-js/web'
 import type { Lang } from '@/types/content'
 
-type GraphItem = { label: string; href?: string; logo?: string }
+type GraphItem = { label: string; href?: string; logo?: string; warn?: string }
 type GraphGroup = { title: string; items: GraphItem[] }
 
 const BIO_IMG = '/media/image/bio'
@@ -13,16 +15,26 @@ const OS_LIST: GraphItem[] = [
   { label: 'debian', href: 'https://www.debian.org/', logo: 'debian' },
   { label: 'alpine', href: 'https://www.alpinelinux.org/', logo: 'alpinelinux' },
   { label: 'freebsd', href: 'https://www.freebsd.org/', logo: 'freebsd' },
+  { label: 'android', href: 'https://www.android.com/', logo: 'android' },
+  { label: 'nura (formerly postmarketos)', href: 'https://nura.eco/', logo: 'postmarketos' },
+  { label: 'ios (jailbroken)', href: 'https://www.apple.com/ios/', logo: 'apple' },
+  { label: 'hackintosh', href: 'https://github.com/acidanthera/OpenCorePkg', logo: 'macos' },
+  { label: 'slackware', href: 'http://www.slackware.com/', logo: 'slackware' },
 ]
 
 const LANG_LIST: GraphItem[] = [
   { label: 'c', href: 'https://en.cppreference.com/w/c', logo: 'c' },
   { label: 'python', href: 'https://www.python.org/', logo: 'python' },
   { label: 'go', href: 'https://go.dev/', logo: 'go' },
-  { label: 'html', href: 'https://developer.mozilla.org/en-US/docs/Web/HTML', logo: 'html5' },
-  { label: 'css', href: 'https://developer.mozilla.org/en-US/docs/Web/CSS', logo: 'css' },
+  { label: 'html', href: 'https://developer.mozilla.org/en-US/docs/Web/HTML', logo: 'html5', warn: "- YES IT'S A MARKUP LANGUAGE, NOT PROGRAMMING." },
+  { label: 'css', href: 'https://developer.mozilla.org/en-US/docs/Web/CSS', logo: 'css', warn: "- YES IT'S A MARKUP LANGUAGE, NOT PROGRAMMING." },
   { label: 'javascript', href: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript', logo: 'javascript' },
+  { label: 'typescript', href: 'https://www.typescriptlang.org/', logo: 'typescript' },
   { label: 'rust', href: 'https://www.rust-lang.org/', logo: 'rust' },
+  { label: 'nix', href: 'https://nixos.org/', logo: 'nixos' },
+  { label: 'perl', href: 'https://www.perl.org/', logo: 'perl' },
+  { label: 'nasm', href: 'https://www.nasm.us/', logo: 'nasm.png' },
+  { label: 'xml', href: 'https://developer.mozilla.org/en-US/docs/Web/XML', logo: 'xml', warn: "- YES IT'S A MARKUP LANGUAGE, NOT PROGRAMMING." },
 ]
 
 const ARTIST_GROUPS: GraphGroup[] = [
@@ -92,36 +104,6 @@ const SOFTWARE_GROUPS: GraphGroup[] = [
 
 const PROJECTS: Array<{ name: string; desc: string; href?: string; img?: string }> = [
   { name: 'site', desc: 'source code of this website — you are here' },
-  {
-    name: 'alesis midiverb ii web',
-    desc: 'standalone midiverb ii emulation. file player, microphone and virtual cable input, full hardware controls',
-    href: '/midiverb',
-    img: '/media/image/projects/alesis.png',
-  },
-  {
-    name: 'combox platform',
-    desc: 'message platform built by emily and d7tun6. frontend is shitty, sorry :p',
-    href: 'https://cb.neome.uk',
-    img: '/media/image/bio/combox-platform.jpg',
-  },
-  {
-    name: 'shakalizator',
-    desc: 'bot that gracefully reduces quality of any media for memes and fun',
-    href: 'https://t.me/SHAKALEBUCHIBOT',
-    img: '/media/image/bio/shakalizator.jpg',
-  },
-  {
-    name: 'blurt-bot',
-    desc: 'telegram bot chat manager & funs',
-    href: 'https://t.me/blurt_d7tun6_bot',
-    img: '/media/image/bio/blurt.jpg',
-  },
-  {
-    name: 'dvigunchik',
-    desc: 'bot powered by second-order markov chains, python and sqlite brain for garbage text generation',
-    href: 'https://t.me/dvigunchikbot',
-    img: '/media/image/bio/dvigunchik.jpg',
-  },
   { name: 'ComBox', desc: 'messenger & thecombox production deployment' },
   { name: 'bot-shakalizator', desc: 'bot that gracefully reduces quality of any media for memes and fun' },
   { name: 'bot-dvigunchik', desc: 'bot powered by second-order markov chains, python and sqlite brain for garbage text' },
@@ -133,11 +115,73 @@ const PROJECTS: Array<{ name: string; desc: string; href?: string; img?: string 
   { name: 'oc_mon', desc: 'shitty program in C to fastly change your monitor resolution & hz in linux x11' },
   { name: 'Sn0wflakeOS-icepeak', desc: 'hobby os' },
   { name: 'NixOS-config', desc: 'my personal nixos configuration' },
-  { name: 'nixpkgs', desc: 'nix packages collection & nixos fork' },
-  { name: 'zynaddsubfx', desc: 'zynaddsubfx open source synthesizer' },
   { name: 'Detuned', desc: 'color palette' },
   { name: 'ArchLinux-guides', desc: 'arch linux guides for my friend' },
   { name: 'thecombox.site', desc: 'thecombox site' },
+]
+
+type GenreNode = { name: string; children?: GenreNode[]; links?: string[]; tag?: boolean; dying?: boolean }
+
+const GENRE_TREE: GenreNode[] = [
+  {
+    name: 'electronic',
+    links: ['electronics'],
+    children: [
+      {
+        name: 'ambient',
+        links: ['atmospheric', 'ethereal', 'spacy'],
+        children: [
+          { name: 'dark ambient', links: ['industrial', 'noise'] },
+          { name: 'ambient techno', links: ['techno'] },
+          { name: 'liminal', tag: true },
+        ],
+      },
+      {
+        name: 'techno',
+        links: ['rave'],
+        children: [
+          { name: 'acid', links: ['braindance'] },
+          { name: 'rave', tag: true },
+        ],
+      },
+      {
+        name: 'experimental electronic',
+        links: ['unpolished', 'underground'],
+        children: [
+          { name: 'noise', links: ['industrial'] },
+          { name: 'industrial', links: ['witch house'] },
+          { name: 'lofi', links: ['liminal'] },
+          { name: 'chiptune', children: [{ name: 'tracker music', tag: true }] },
+          {
+            name: 'braindance',
+            links: ['robotic'],
+            children: [
+              { name: "drill 'n bass", links: ['rave'] },
+              { name: 'electronics', links: ['experimental electronic'] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+]
+
+const DECAYING_GENRES: GenreNode[] = [
+  { name: 'trashwave', dying: true, links: ['witch house', 'electroclash'] },
+  { name: 'witch house', dying: true, links: ['electroclash', 'industrial'] },
+  { name: 'electroclash', dying: true, links: ['witch house', 'rave'] },
+]
+
+const GENRE_TAGS = [
+  'underground',
+  'tracker music',
+  'unpolished',
+  'robotic',
+  'rave',
+  'liminal',
+  'ethereal',
+  'atmospheric',
+  'spacy',
 ]
 
 const PLATFORMS: GraphItem[] = [
@@ -240,11 +284,21 @@ function DepGraph(props: { groups: GraphGroup[]; title: string }) {
                   )}
                   <text x={itemX + 24} y={item.y + 4}>
                     {item.label}
+                    <Show when={item.warn}>
+                      <tspan class="bio-graph-warn" dx="8">
+                        {item.warn}
+                      </tspan>
+                    </Show>
                   </text>
                 </>
               ) : (
                 <text x={itemX} y={item.y + 4}>
                   {item.label}
+                  <Show when={item.warn}>
+                    <tspan class="bio-graph-warn" dx="8">
+                      {item.warn}
+                    </tspan>
+                  </Show>
                 </text>
               )
               return item.href ? (
@@ -266,6 +320,389 @@ function DepGraph(props: { groups: GraphGroup[]; title: string }) {
   )
 }
 
+function ActualBio() {
+  return (
+    <section class="bio-section bio-actual">
+      <h2>[ actual bio (worst way to tell somebody about a person) ]</h2>
+
+      <h3>before the machines</h3>
+      <p>
+        D7TUN6's real name is ????? ???????, it was born in the city ?????????? in the country ????. he was never an
+        ordinary person. he started learning to play the piano at the age of 9 at an arts school and learned how to
+        draw. at the age of 8-9 he also started producing his own music in mobile DAWs and the simplest loopers and
+        samplers, including house, techno, complextro and brostep genres.
+      </p>
+
+      <h3>the storage-room PC</h3>
+      <p>
+        from the age of 11 he moved all his production to an old recovered PC by himself, one that was lying around as
+        "broken" for years in the storage room. specs was an Intel Celeron 430, 1 GB of DDR2 667 MHz RAM, two 80 GB
+        drives (one SATA, one IDE), a Powerman ??? W power supply, a Gigabyte ??? LGA775 mobo on an nForce chipset (that
+        died after some years). he installed Windows 7 on it to access near-modern software. and here he started
+        learning his first programming languages, including python, php, c++ and c#. he also started learning game
+        making in Unity, Godot and Unreal Engine 5 on his main, more performant laptop. at the end of that year the HDD
+        in his main laptop, besides his low-end PC, died and he lost all his works. none of his music from this period
+        survived.
+      </p>
+
+      <h3>blogger, linux, first collabs</h3>
+      <p>
+        at the age of 12 he turned into a blogger, artist and animator, and started using linux as his main OS. he
+        achieved a little success on youtube and in programming. a friend was helping him in gamedev and they developed
+        some games on pygame and godot as collabs (none of them is available now, but they had github repos and collab
+        spaces, online whiteboards with notes, concepts and tasks).
+      </p>
+
+      <h3>the retro chat era</h3>
+      <p>
+        by the age of 14 he joined a retro PC community on telegram, "disscussion of zhora", where he met many new best
+        friends. he also started a PC-themed blog. he fastly became a moderator in this chat to protect it from trolls.
+        the chat is known for being LGA775-sectarians and rejecting anything newer. i'm sorry for this and for acting
+        like this in that old time. in this period he switched temporarily back to windows because he needed
+        windows-only software, diagnosis and recovery tools. but in the autumn he got back to linux.
+      </p>
+      <a
+        class="shop-btn bio-chat-story"
+        href="https://d7tun6.neome.uk/thecombox/en/history"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        you can read full chat story at our separate site
+      </a>
+
+      <h3>distro hopping</h3>
+      <p>
+        firstly ubuntu, then he rapidly moved to arch (i hated using arch at any time and it disappeared from my
+        fav/used OSes list as fast as it could), then gentoo, then at the end of the year he moved to nixos.
+      </p>
+
+      <h3>the homelab and the minecraft world</h3>
+      <p>
+        at the age of 15 his main LGA775 PC died and he moved temporarily to his PGA478 setup, and then to the
+        LGA1156. then he became a home sysadmin: he turned his LGA1156 into a homelab running Debian 12 and hosting a
+        Minecraft 1.7.10 server for his friends. the server was famous for being a whole world with countries, and for
+        many griefers and attacks. it was migrated to Minecraft 1.20 with a successful conversion. people like MD and
+        Ilja helped me get the server running straight, provided hardware for it and money, but in August the mobo died
+        unexpectedly. i decided to sell the surviving RAM and CPU.
+      </p>
+
+      <h3>the hardware road to AM4</h3>
+      <p>
+        besides that, D7TUN6 moved to an LGA1155 PC earlier, at the start of summer, until autumn, at the age of 16. an
+        r7 370 died in his PC and he decided to move to AM4, one month before NAND and RAM prices increased because of
+        AI and datacenters. he built a Ryzen 5 2600 powered PC with 16 GB of DDR4 3200 RAM. the mobo was a B450, but
+        then he bought an X570 ASUS mobo from his friend, the owner of the badly famous russian linux community named
+        "linux flood", for a cheap price. this was planned firstly because of false-positive instability of the
+        previous board, but the issue was with the CPU itself. it was fixed by bios+os settings, and the B450 is
+        planned to be used in the future as a more performant server. the CPU was not replaced at all, btw. at the age
+        of 17 he built a new LGA1155 server that now runs all production with an advanced autonomous and hardened
+        nixos setup.
+      </p>
+
+      <h3>streaming and the birth of D7TUN6</h3>
+      <p>
+        in 2023 he tried to publish his new music to streaming platforms like spotify and youtube music, but he fastly
+        disliked the new style and it was not a big success. from 2024 a project named "D7TUN6" finally transformed and
+        was born. firstly it was techno, acid, electroclash and witch house, but fastly became shifted to braindance and
+        complex styles.
+      </p>
+
+      <h3>ALM+ and leaving it</h3>
+      <p>
+        at the start of 2026 he was onboarded to the ALM+ underground label. but in the autumn of 2026 he left it
+        because of release delays, a strange delivering bot, pure unfiltered ai generated images on the official social
+        network profiles, and promises to make the money and royalty dilemma more clear while doing nothing at all.
+        with zero income from ALM+ i left the label and don't want to get back to streaming platforms or any labels
+        like it.
+      </p>
+
+      <h3>money, platforms, principles</h3>
+      <p>
+        i got some money from bandcamp, and witch house pioneer and legend of this genre "Pictureplane" (real name
+        Travis James Egedy) bought the track "Lucifer" from my release "Wh1te Hous3" on my Bandcamp. i also got direct
+        donations from my fans, some of them bought my CDs with my releases. i want to continue growing it in this
+        direction, completely avoiding mainstream and streaming platforms. i disrespect the spotify CEO for spending
+        artists' money on supporting AI weapons and for low royalties. i personally hate and highly disrespect yandex
+        music for censoring tracks, however i have a feat with a friend of mine on it.
+      </p>
+
+      <h3>friends, feats and exethyl</h3>
+      <p>
+        in the summer of 2026 i met Anapskiy. we have some feats and collabs: i appeared on his EP "loss of virginity"
+        on the first track "loss of virginity skit" as co-producer, i wrote the ambient pads and drums, he used a TTS
+        for the main skit text and did the mixing. we also have a collab named "el3ctr0", available on my youtube and
+        on old Anapskiy's soundcloud. from the spring of 2026 i was onboarded to the exethyl internet band/collective.
+        this was my whole life goal since i heard the first tracks from their debut album exethyl - exethyl in
+        october-november 2025. exethyl, ev and anapskiy were my best meets of the 2025-2026 year. ev influenced me to
+        get back to trackers after failed attempts in the past. since that year i mostly use renoise as my primary
+        daw/tracker.
+      </p>
+
+      <h3>what came out of it</h3>
+      <p>
+        from the end of 2025 to 2026 i produced 8 self releases: four LPs, three EPs and one single. and two tracks with
+        Anapskiy. and at least three-four tracks for the upcoming new exethyl album.
+      </p>
+    </section>
+  )
+}
+
+type GenreMapNode = {
+  id: string
+  kind: 'genre' | 'tag' | 'dying'
+  parent: string | null
+  links: string[]
+  depth: number
+  x: number
+  y: number
+  w: number
+}
+
+type GenreMapEdge = { from: string; to: string; link: boolean }
+
+function buildGenreMap(): { nodes: GenreMapNode[]; edges: GenreMapEdge[]; width: number; height: number } {
+  const nodes = new Map<string, GenreMapNode>()
+  const walk = (node: GenreNode, parent: string | null, depth: number) => {
+    const existing = nodes.get(node.name)
+    if (existing) {
+      if (parent && existing.parent === null) existing.parent = parent
+      for (const link of node.links ?? []) if (!existing.links.includes(link)) existing.links.push(link)
+      return
+    }
+    nodes.set(node.name, {
+      id: node.name,
+      kind: node.dying ? 'dying' : node.tag ? 'tag' : 'genre',
+      parent,
+      links: node.links ?? [],
+      depth,
+      x: 0,
+      y: 0,
+      w: Math.min(190, Math.max(58, node.name.length * 6.6 + 16)),
+    })
+    for (const child of node.children ?? []) walk(child, node.name, depth + 1)
+  }
+  walk({ name: 'd7tun6', children: GENRE_TREE }, null, 0)
+  let maxDepth = 0
+  for (const node of nodes.values()) maxDepth = Math.max(maxDepth, node.depth)
+  for (const dying of DECAYING_GENRES) walk(dying, null, maxDepth + 1)
+
+  const childrenOf = new Map<string, string[]>()
+  for (const node of nodes.values()) {
+    if (!node.parent) continue
+    const list = childrenOf.get(node.parent) ?? []
+    list.push(node.id)
+    childrenOf.set(node.parent, list)
+  }
+
+  const GAP = 16
+  const widths = new Map<string, number>()
+  const widthOf = (id: string): number => {
+    const cached = widths.get(id)
+    if (cached !== undefined) return cached
+    const node = nodes.get(id)!
+    const kids = childrenOf.get(id) ?? []
+    const kidWidth = kids.reduce((sum, kid) => sum + widthOf(kid), 0) + Math.max(0, kids.length - 1) * GAP
+    const width = Math.max(node.w, kidWidth)
+    widths.set(id, width)
+    return width
+  }
+  const place = (id: string, start: number) => {
+    const node = nodes.get(id)!
+    const span = widthOf(id)
+    node.x = start + span / 2
+    node.y = 28 + node.depth * 88
+    const kids = childrenOf.get(id) ?? []
+    const kidWidth = kids.reduce((sum, kid) => sum + widthOf(kid), 0) + Math.max(0, kids.length - 1) * GAP
+    let cursor = start + (span - kidWidth) / 2
+    for (const kid of kids) {
+      place(kid, cursor)
+      cursor += widthOf(kid) + GAP
+    }
+  }
+  let cursor = 0
+  for (const node of [...nodes.values()]) {
+    if (node.parent) continue
+    if (cursor > 0) cursor += 96
+    place(node.id, cursor)
+    cursor += widthOf(node.id)
+  }
+
+  const edges: GenreMapEdge[] = []
+  const seen = new Set<string>()
+  for (const node of nodes.values()) {
+    if (node.parent) edges.push({ from: node.parent, to: node.id, link: false })
+    for (const target of node.links) {
+      if (!nodes.has(target) || target === node.id) continue
+      const key = [node.id, target].sort().join('|')
+      if (seen.has(key)) continue
+      seen.add(key)
+      edges.push({ from: node.id, to: target, link: true })
+    }
+  }
+  return {
+    nodes: [...nodes.values()],
+    edges,
+    width: Math.ceil(cursor + 24),
+    height: (maxDepth + 2) * 88 + 48,
+  }
+}
+
+function GenreMap() {
+  const [hot, setHot] = createSignal<string | null>(null)
+  const [zoom, setZoom] = createSignal(1.4)
+  const [dragging, setDragging] = createSignal(false)
+  let drag: { x: number; y: number; left: number; top: number } | null = null
+  const clampZoom = (value: number) => Math.max(0.5, Math.min(3, value))
+  const zoomBy = (delta: number) => setZoom((value) => clampZoom(Math.round((value + delta) * 100) / 100))
+  const map = createMemo(buildGenreMap)
+  const byId = createMemo(() => new Map(map().nodes.map((node) => [node.id, node])))
+  const neighbors = createMemo(() => {
+    const near = new Map<string, Set<string>>()
+    const add = (a: string, b: string) => {
+      if (!near.has(a)) near.set(a, new Set())
+      near.get(a)!.add(b)
+    }
+    for (const edge of map().edges) {
+      add(edge.from, edge.to)
+      add(edge.to, edge.from)
+    }
+    return near
+  })
+  const near = (id: string) => {
+    const current = hot()
+    return !current || current === id || Boolean(neighbors().get(current)?.has(id))
+  }
+  const dim = (id: string) => (near(id) ? 1 : 0.14)
+  const edgeDim = (edge: GenreMapEdge) => (!hot() || edge.from === hot() || edge.to === hot() ? 1 : 0.1)
+  const path = (edge: GenreMapEdge) => {
+    const from = byId().get(edge.from)!
+    const to = byId().get(edge.to)!
+    if (edge.link) {
+      if (Math.abs(from.y - to.y) < 40) return `M ${from.x} ${from.y + 12} H ${to.x}`
+      return `M ${from.x} ${from.y + 12} C ${from.x} ${from.y + 70}, ${to.x} ${to.y - 70}, ${to.x} ${to.y + 12}`
+    }
+    const start = from.y + 24
+    const mid = (start + to.y) / 2
+    return `M ${from.x} ${start} V ${mid} H ${to.x} V ${to.y}`
+  }
+  return (
+    <>
+      <div class="bio-genre-map-tools">
+        <button type="button" class="shop-btn bio-genre-map-btn bio-genre-map-btn-symbol" aria-label="zoom out" onClick={() => zoomBy(-0.25)}>
+          <Minus size={20} aria-hidden="true" />
+        </button>
+        <button type="button" class="shop-btn bio-genre-map-btn bio-genre-map-btn-symbol" aria-label="zoom in" onClick={() => zoomBy(0.25)}>
+          <Plus size={20} aria-hidden="true" />
+        </button>
+        <button type="button" class="shop-btn bio-genre-map-btn" aria-label="reset zoom" onClick={() => setZoom(1.4)}>
+          <RotateCcw size={16} aria-hidden="true" />
+        </button>
+        <span class="bio-genre-map-zoom">{Math.round(zoom() * 100)}%</span>
+      </div>
+      <div
+        classList={{ 'bio-genre-map-viewport': true, 'is-dragging': dragging() }}
+        style={`height:min(70vh, ${map().height}px)`}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return
+          // Only drag when the press starts on the map itself; presses on the
+          // container (scrollbars, padding) stay native.
+          if (!(e.target as Element).closest?.('svg.bio-genre-map')) return
+          const el = e.currentTarget
+          drag = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop }
+          el.setPointerCapture(e.pointerId)
+          setDragging(true)
+        }}
+        onPointerMove={(e) => {
+          if (!drag) return
+          const el = e.currentTarget
+          el.scrollLeft = drag.left - (e.clientX - drag.x)
+          el.scrollTop = drag.top - (e.clientY - drag.y)
+        }}
+        onPointerUp={(e) => {
+          drag = null
+          setDragging(false)
+          try {
+            e.currentTarget.releasePointerCapture(e.pointerId)
+          } catch {}
+        }}
+        onPointerCancel={() => {
+          drag = null
+          setDragging(false)
+        }}
+        onWheel={(e) => {
+          if (!e.ctrlKey) return
+          e.preventDefault()
+          zoomBy(e.deltaY < 0 ? 0.25 : -0.25)
+        }}
+      >
+      <svg
+        class="bio-genre-map"
+        style={`width:${map().width * zoom()}px;height:${map().height * zoom()}px`}
+        viewBox={`0 0 ${map().width} ${map().height}`}
+        role="img"
+        aria-label="genre dependency map"
+      >
+        <For each={map().edges}>
+          {(edge) => {
+            const dying = byId().get(edge.from)!.kind === 'dying' || byId().get(edge.to)!.kind === 'dying'
+            return (
+              <path
+                d={path(edge)}
+                classList={{
+                  'bio-genre-edge': true,
+                  'bio-genre-edge-link': edge.link,
+                  'is-dying': dying,
+                }}
+                fill="none"
+                stroke={dying ? '#ff2d55' : edge.link ? '#c1a4ff' : '#b46cca'}
+                stroke-width={edge.link ? 1 : 1.2}
+                stroke-dasharray={edge.link || dying ? '3 4' : undefined}
+                opacity={edgeDim(edge) * (dying ? 0.55 : 0.85)}
+              />
+            )
+          }}
+        </For>
+        <For each={map().nodes}>
+          {(node) => (
+            <g
+              classList={{
+                'bio-genre-node': true,
+                'is-tag': node.kind === 'tag',
+                'is-dying': node.kind === 'dying',
+                'is-hot': hot() === node.id,
+              }}
+              opacity={dim(node.id)}
+              onMouseEnter={() => setHot(node.id)}
+              onMouseLeave={() => setHot(null)}
+            >
+              <rect
+                x={node.x - node.w / 2}
+                y={node.y}
+                width={node.w}
+                height="24"
+                fill={node.kind === 'tag' ? '#150d24' : '#0d0818'}
+                stroke={node.kind === 'dying' ? '#ff2d55' : node.kind === 'tag' ? '#6b4a8a' : '#b46cca'}
+                stroke-dasharray={node.kind === 'tag' || node.kind === 'dying' ? '2 3' : undefined}
+              />
+              <text
+                class="bio-genre-label"
+                x={node.x}
+                y={node.y + 16}
+                text-anchor="middle"
+                fill={node.kind === 'dying' ? '#ff2d55' : node.kind === 'tag' ? '#c1a4ff' : '#f6f6ff'}
+                font-size={node.kind === 'tag' ? '10' : '11'}
+              >
+                {node.id}
+              </text>
+            </g>
+          )}
+        </For>
+      </svg>
+      </div>
+    </>
+  )
+}
+
 function LogoTree(props: { items: GraphItem[] }) {
   return (
     <ul class="bio-tree">
@@ -274,9 +711,19 @@ function LogoTree(props: { items: GraphItem[] }) {
           <li>
             <a class="bio-tree-link" href={item.href} target="_blank" rel="noopener noreferrer">
               <Show when={item.logo} fallback={<span class="bio-tree-dot" />}>
-                <img class="bio-tree-logo" src={LOGO(item.logo!)} alt="" width="20" height="20" loading="lazy" />
+                <img
+                  class={`bio-tree-logo${item.logo === 'nasm.png' ? ' bio-tree-logo-wide' : ''}`}
+                  src={LOGO(item.logo!)}
+                  alt=""
+                  width="20"
+                  height="20"
+                  loading="lazy"
+                />
               </Show>
               <span>{item.label}</span>
+              <Show when={item.warn}>
+                <span class="bio-tree-warn">{item.warn}</span>
+              </Show>
             </a>
           </li>
         )}
@@ -286,17 +733,144 @@ function LogoTree(props: { items: GraphItem[] }) {
 }
 
 function BioFigure(props: { src: string; alt: string; caption?: string; wide?: boolean; tall?: boolean }) {
+  const [open, setOpen] = createSignal(false)
+  const [index, setIndex] = createSignal(0)
+
+  const photos = () => Array.from(document.querySelectorAll<HTMLImageElement>('.bio-figure img'))
+  const shown = () => {
+    const list = photos()
+    const item = list[Math.max(0, Math.min(index(), list.length - 1))]
+    return {
+      src: item?.getAttribute('src') ?? props.src,
+      alt: item?.alt || props.alt,
+    }
+  }
+  const openAt = () => {
+    const list = photos()
+    const at = list.findIndex((img) => img.getAttribute('src') === props.src)
+    setIndex(at >= 0 ? at : 0)
+    setOpen(true)
+  }
+  const step = (delta: number) => {
+    const total = photos().length
+    if (total === 0) return
+    setIndex((current) => (current + delta + total) % total)
+  }
+  const teleport = () => {
+    const target = photos()[index()]
+    setOpen(false)
+    target?.closest('.bio-figure')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
   return (
-    <figure class={`bio-figure${props.wide ? ' bio-figure-wide' : ''}${props.tall ? ' bio-figure-tall' : ''}`}>
-      <img src={props.src} alt={props.alt} loading="lazy" />
-      <Show when={props.caption}>
-        <figcaption>{props.caption}</figcaption>
+    <>
+      <figure
+        class={`bio-figure${props.wide ? ' bio-figure-wide' : ''}${props.tall ? ' bio-figure-tall' : ''}`}
+        role="button"
+        tabIndex={0}
+        onClick={openAt}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            openAt()
+          }
+        }}
+      >
+        <img src={props.src} alt={props.alt} loading="lazy" />
+        <Show when={props.caption}>
+          <figcaption>{props.caption}</figcaption>
+        </Show>
+      </figure>
+      <Show when={open()}>
+        <Portal>
+          <div
+            class="shop-lightbox"
+            ref={(el) => {
+              el?.focus()
+            }}
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
+            aria-label={shown().alt}
+            onClick={(e) => {
+              if (e.currentTarget === e.target) setOpen(false)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setOpen(false)
+              if (e.key === 'ArrowLeft') step(-1)
+              if (e.key === 'ArrowRight') step(1)
+            }}
+          >
+            <button type="button" class="overlay-close" aria-label="close" onClick={() => setOpen(false)}>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+            <Show when={photos().length > 1}>
+              <button
+                type="button"
+                class="shop-lightbox-arrow shop-lightbox-prev"
+                aria-label="prev"
+                onClick={() => step(-1)}
+              >
+                <svg
+                  class="shop-lightbox-arrow-svg"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="square"
+                  stroke-linejoin="miter"
+                  aria-hidden="true"
+                >
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="shop-lightbox-arrow shop-lightbox-next"
+                aria-label="next"
+                onClick={() => step(1)}
+              >
+                <svg
+                  class="shop-lightbox-arrow-svg"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="square"
+                  stroke-linejoin="miter"
+                  aria-hidden="true"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </Show>
+            <img class="shop-lightbox-img" src={shown().src} alt={shown().alt} />
+            <button type="button" class="shop-btn bio-lightbox-teleport" onClick={teleport}>
+              teleport
+            </button>
+          </div>
+        </Portal>
       </Show>
-    </figure>
+    </>
   )
 }
 
-export function BioSections(props: { afterMusic?: JSX.Element; lang?: Lang }) {
+export function BioSections(props: { afterMusic?: JSX.Element; afterIntro?: JSX.Element; lang?: Lang }) {
   return (
     <>
 
@@ -305,7 +879,6 @@ export function BioSections(props: { afterMusic?: JSX.Element; lang?: Lang }) {
         <p>musician and programmer. i make noise, write code, and keep this archive online.</p>
         <p>i play keyboards (piano and synth) and guitar — keys first, then strings.</p>
         <div class="bio-photo-row">
-          <BioFigure src={`${BIO_IMG}/dtun-avatar.jpg`} alt="d7tun6" caption="d7tun6" tall />
           <BioFigure src={`${BIO_IMG}/dtun-synth.jpg`} alt="synth setup" caption="synth corner" />
           <BioFigure src={`${BIO_IMG}/dtun-guitar.jpg`} alt="guitar" caption="guitar" />
         </div>
@@ -314,8 +887,31 @@ export function BioSections(props: { afterMusic?: JSX.Element; lang?: Lang }) {
         </p>
       </section>
 
+      {props.afterIntro}
+
+      <ActualBio />
+
       <section class="bio-section">
-        <h2>[ i play in exethyl internet band from 2026 year ]</h2>
+        <h2>[ stupid facts (i hate them) ]</h2>
+        <ul class="bio-facts">
+          <li>favourite colors - black, purple and pink (site palette)</li>
+          <li>
+            favourite drink - water. cause i feel nauseous from the tee sometimes and i don't drink coffee. sometimes
+            i drink cola and dr. pepper
+          </li>
+          <li>favourite food - shawarma wrap. disliked - any type of fish and seafood. i have an allergy</li>
+          <li>favourite genre of music - tv static noise</li>
+          <li>favourite time of day - 02:00</li>
+          <li>favourite weather - snow or rain</li>
+          <li>my sleep is bad</li>
+          <li>i prefer microservices (except some parts of this site)</li>
+          <li>i can't live without nixos</li>
+          <li>i hate sony nec optiarc optical bays</li>
+        </ul>
+      </section>
+
+      <section class="bio-section">
+        <h2>[ yeah i play in exethyl internet band since 2026 year go check it now]</h2>
         <a
           class="bio-exethyl-link"
           href="https://exethyl.bandcamp.com/album/exethyl"
@@ -328,8 +924,36 @@ export function BioSections(props: { afterMusic?: JSX.Element; lang?: Lang }) {
 
       <section class="bio-section">
         <h2>[ operating systems ]</h2>
-        <p>distros &amp; systems i use / used — click opens the official site:</p>
+        <p>distros &amp; systems i use / used:</p>
         <LogoTree items={OS_LIST} />
+      </section>
+
+      <section class="bio-section">
+        <h2>[ how i use and where i run those systems ]</h2>
+        <div class="bio-use-grid">
+          <BioFigure src={`${BIO_IMG}/desktop-nixos.jpg`} alt="my main nixos host" caption="my main nixos host" />
+          <BioFigure
+            src={`${BIO_IMG}/slackware-pga478-pentium4.jpg`}
+            alt="my old pentium 4 system"
+            caption="my old, now completely sold pentium 4 system"
+          />
+          <BioFigure
+            src={`${BIO_IMG}/nura-a5-2015-photo.jpg`}
+            alt="samsung a5 2015"
+            caption="my samsung a5 2015 i bought specially for the nura experiments (formerly postmarketos)"
+          />
+          <BioFigure
+            src={`${BIO_IMG}/nura-a5-2015-term.jpg`}
+            alt="nura terminal on the samsung a5 2015"
+            caption="nura terminal on the a5 2015"
+          />
+          <BioFigure src={`${BIO_IMG}/hackintosh.jpg`} alt="hackintosh experiments" caption="old hackintosh experiments on my main desktop" />
+          <BioFigure
+            src={`${BIO_IMG}/ios-15-jailbroken-dopamine.jpg`}
+            alt="iphone 6s running ios 15"
+            caption="my daily driver iphone 6s running ios 15.8.8, jailbroken with dopamine rootless jailbreak"
+          />
+        </div>
       </section>
 
       <section class="bio-section">
@@ -383,34 +1007,42 @@ export function BioSections(props: { afterMusic?: JSX.Element; lang?: Lang }) {
           <div class="bio-platforms">
           <For each={PLATFORMS}>
             {(platform) => (
-              <a class="bio-platform" href={platform.href} target="_blank" rel="noopener noreferrer">
+              <a
+                class="bio-platform"
+                href={platform.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={platform.label}
+                title={platform.label}
+              >
                 <Show when={platform.logo}>
                   <img src={LOGO(platform.logo!)} alt="" width="20" height="20" loading="lazy" />
                 </Show>
-                <span>{platform.label}</span>
               </a>
             )}
           </For>
           </div>
         </div>
         <h3>genres</h3>
-        <ul class="bio-tree bio-genre-tree">
-          <li>
-            <span>d7tun6</span>
-            <ul>
-              <li>
-                <span>electronic</span>
-                <ul>
-                  <li>trance</li>
-                  <li>acid</li>
-                  <li>techno</li>
-                  <li>ambient</li>
-                  <li>braindance</li>
-                </ul>
-              </li>
-            </ul>
-          </li>
-        </ul>
+        <p class="bio-genre-note">
+          i hate the principle of genres and their boundaries. d7tun6 exists outside the fixed genres grid. but if i
+          try to explain it using existing genres and music styles, tags...
+        </p>
+        <GenreMap />
+        <p class="bio-genre-legend">
+          solid lines: born out of. dashed lines: shares roots or influence. faded nodes: abandoned branches.
+        </p>
+        <div class="bio-genre-tags">
+          <span class="bio-genre-tags-label">tags / styles</span>
+          <For each={GENRE_TAGS}>
+            {(tag, i) => (
+              <>
+                <span class="bio-genre-tag">{tag}</span>
+                {i() < GENRE_TAGS.length - 1 ? ' ' : ''}
+              </>
+            )}
+          </For>
+        </div>
       </section>
 
       {props.afterMusic}

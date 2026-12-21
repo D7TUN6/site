@@ -1,7 +1,5 @@
-import { createMemo, createSignal, onMount, type Accessor } from 'solid-js'
-import { getPublicConfig } from '@/lib/api/config'
+import { createMemo, createSignal, type Accessor } from 'solid-js'
 import { createOrder, getMyOrders, type OrderSummary } from '@/lib/api/orders'
-import { createYookassaPayment } from '@/lib/api/payments'
 import type { PickupPoint } from '@/lib/api/shipping'
 import { getAllShopProducts } from '@/lib/shop'
 import type { AuthState } from '@/types/auth'
@@ -23,21 +21,12 @@ type CheckoutOptions = {
 
 export function useCheckout(options: CheckoutOptions) {
   const shopProducts: ShopProduct[] = getAllShopProducts()
-  const [returnUrl, setReturnUrl] = createSignal('')
   const [provider, setProvider] = createSignal<CheckoutProvider>('custom')
   const [pickup, setPickup] = createSignal('')
   const [comment, setComment] = createSignal('')
   const [status, setStatus] = createSignal<CheckoutStatus>('idle')
   const [message, setMessage] = createSignal('')
-  const [orderId, setOrderId] = createSignal('')
   const [pickupPoint, setPickupPoint] = createSignal<PickupPoint | null>(null)
-  const [paymentToken, setPaymentToken] = createSignal('')
-
-  onMount(() => {
-    void getPublicConfig()
-      .then((config) => setReturnUrl(config.yookassa.returnUrl || window.location.href))
-      .catch(() => setReturnUrl(window.location.href))
-  })
 
   const cartLines = createMemo(() =>
     options.cart().map((item) => ({
@@ -105,14 +94,12 @@ export function useCheckout(options: CheckoutOptions) {
     setStatus('loading')
     setMessage('')
     try {
-      const created = await createOrder({
+      await createOrder({
         shippingProvider: provider(),
         pickupPoint: provider() === 'custom' ? { provider: 'custom', address: pickupAddress } : pickupPoint(),
         comment: comment(),
         items,
       })
-      setOrderId(created.orderId)
-      setPaymentToken('')
       options.setCart([])
       setStatus('success')
       setMessage('Order created')
@@ -122,29 +109,6 @@ export function useCheckout(options: CheckoutOptions) {
     } catch (error) {
       fail(error instanceof Error ? error.message : 'Checkout failed')
     }
-  }
-
-  async function payWithYookassa() {
-    try {
-      const payment = await createYookassaPayment(orderId())
-      setPaymentToken(payment.confirmationToken)
-      setMessage('Payment form loaded')
-      setStatus('success')
-    } catch (error) {
-      fail(error instanceof Error ? error.message : 'Payment create failed')
-    }
-  }
-
-  function handlePaymentSuccess() {
-    setMessage('Payment successful')
-  }
-
-  function handlePaymentFail() {
-    setMessage('Payment not completed')
-  }
-
-  function handlePaymentError(nextMessage: string) {
-    fail(nextMessage)
   }
 
   return {
@@ -159,16 +123,9 @@ export function useCheckout(options: CheckoutOptions) {
     setComment,
     status,
     message,
-    orderId,
     pickupPoint,
     setPickupPoint,
-    paymentToken,
-    returnUrl,
     setCartQuantity,
     placeOrder,
-    payWithYookassa,
-    handlePaymentSuccess,
-    handlePaymentFail,
-    handlePaymentError,
   }
 }

@@ -2,19 +2,59 @@ import { For, Show, createEffect, createResource, createSignal, onCleanup } from
 import { Heart, Download } from 'lucide-solid'
 import { getVideoEntries, getVideoEntry, getVideoStats, recordVideoView, toggleVideoLike } from '@/lib/api/video.js'
 import { CustomVideoPlayer } from '@/components/VideoPlayer.js'
-import { closePip, openPip, pipSession } from '@/lib/pip-player.js'
+import { closePip, openPip, pipProgress, pipSession } from '@/lib/pip-player.js'
 import { VideoRecommendations } from '@/components/VideoRecommendations.js'
 import { SkeletonBlock } from '@/components/skeleton'
 import type { Lang } from '@/types/content.js'
 
-function fmtChapterTime(seconds: number): string {
-  const s = Math.floor(seconds % 60)
-  if (seconds >= 3600) {
-    const h = Math.floor(seconds / 3600)
-    const m = Math.floor((seconds % 3600) / 60)
-    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+function parseStamp(value: string): number | null {
+  const parts = value.split(':').map((part) => Number(part))
+  if (parts.length < 2 || parts.length > 3 || parts.some((part) => !Number.isFinite(part) || part < 0)) return null
+  if (parts.length === 2) return parts[0] * 60 + parts[1]
+  return parts[0] * 3600 + parts[1] * 60 + parts[2]
+}
+
+const RICH_TOKEN = /(https?:\/\/[^\s]+)|(\d{1,2}:\d{2}(?::\d{2})?)/g
+
+type RichPart = { kind: 'text' | 'url' | 'time'; value: string; time?: number }
+
+function RichLine(props: { line: string; onSeek: (time: number) => void }) {
+  const parts = () => {
+    const out: RichPart[] = []
+    let last = 0
+    for (const match of props.line.matchAll(RICH_TOKEN)) {
+      const at = match.index ?? 0
+      if (at > last) out.push({ kind: 'text', value: props.line.slice(last, at) })
+      if (match[1]) {
+        out.push({ kind: 'url', value: match[1] })
+      } else {
+        const time = parseStamp(match[2])
+        out.push(time === null ? { kind: 'text', value: match[2] } : { kind: 'time', value: match[2], time })
+      }
+      last = at + match[0].length
+    }
+    if (last < props.line.length) out.push({ kind: 'text', value: props.line.slice(last) })
+    return out
   }
-  return `${Math.floor(seconds / 60)}:${String(s).padStart(2, '0')}`
+  return (
+    <>
+      <For each={parts()}>
+        {(part) =>
+          part.kind === 'url' ? (
+            <a class="video-desc-link" href={part.value} target="_blank" rel="noopener noreferrer">
+              {part.value}
+            </a>
+          ) : part.kind === 'time' ? (
+            <button type="button" class="video-desc-time" onClick={() => props.onSeek(part.time!)}>
+              {part.value}
+            </button>
+          ) : (
+            <>{part.value}</>
+          )
+        }
+      </For>
+    </>
+  )
 }
 
 export function VideoEntryPage(props: {
@@ -32,8 +72,8 @@ export function VideoEntryPage(props: {
   const [liked, setLiked] = createSignal(false)
   const [likeCount, setLikeCount] = createSignal(0)
   const [viewRecorded, setViewRecorded] = createSignal(false)
-  const [curTimeSec, setCurTimeSec] = createSignal(0)
   const [seekReq, setSeekReq] = createSignal<{ time: number; nonce: number } | null>(null)
+  const [handoff, setHandoff] = createSignal<{ time: number; playing: boolean } | null>(null)
   let pipSnap = { playing: false, currentTime: 0 }
 
   // Returning to this entry takes over from the PiP player.
@@ -41,7 +81,16 @@ export function VideoEntryPage(props: {
     const d = data()
     const pip = pipSession()
     if (!d || !pip) return
-    if (d.entry.sources.some((s) => s.url === pip.src)) closePip()
+    if (d.entry.sources.some((s) => s.url === pip.src)) {
+      const resume = { time: pipProgress.time, playing: pipProgress.playing }
+      closePip()
+      setHandoff(resume)
+      setSeekReq({ time: resume.time, nonce: Date.now() })
+    } else {
+      // A different video was opened: the floating player must not keep
+      // playing over the new one.
+      closePip()
+    }
   })
 
   // Leaving the page while playing ejects the video into the site PiP.
@@ -81,12 +130,15 @@ export function VideoEntryPage(props: {
   })
 
   function handleTimeUpdate(current: number, duration: number) {
-    setCurTimeSec(current)
     if (!data()) return
     const pct = duration > 0 ? current / duration : 0
     if (pct >= 0.9 && !viewRecorded()) {
       recordVideoView(data()!.entry.slug, current, true).catch(() => {})
     }
+  }
+
+  function seek(time: number) {
+    setSeekReq({ time, nonce: Date.now() })
   }
 
   async function handleLike() {
@@ -169,6 +221,7 @@ export function VideoEntryPage(props: {
                     poster={entry().thumbnail || undefined}
                     chapters={entry().chapters}
                     seekTo={seekReq()}
+                    autoPlay={handoff()?.playing ?? false}
                     onTimeUpdate={handleTimeUpdate}
                     onPlaybackState={(playing, currentTime) => {
                       pipSnap = { playing, currentTime }
@@ -210,37 +263,18 @@ export function VideoEntryPage(props: {
 
               <Show when={entry().description}>
                 <div class="video-entry-desc">
-                  <p class="video-entry-desc-text">{entry().description?.replace(/\\n/g, '\n')}</p>
-                </div>
-              </Show>
-
-              <Show when={(entry().chapters?.length ?? 0) > 0}>
-                <div class="video-chapters">
-                  <For each={entry().chapters}>
-                    {(chapter, i) => {
-                      const active = () => {
-                        const list = entry().chapters ?? []
-                        const t = curTimeSec()
-                        let current = 0
-                        for (let j = 0; j < list.length; j++) {
-                          if (list[j].time <= t + 0.5) current = j
-                        }
-                        return current === i()
-                      }
-                      return (
-                        <button
-                          type="button"
-                          class={`video-chapter-btn${active() ? ' is-active' : ''}`}
-                          onClick={() => setSeekReq({ time: chapter.time, nonce: Date.now() })}
-                        >
-                          <span class="video-chapter-time">{fmtChapterTime(chapter.time)}</span>
-                          <span class="video-chapter-title">{chapter.title}</span>
-                        </button>
-                      )
-                    }}
+                  <For each={(entry().description ?? '').replace(/\\n/g, '\n').split('\n')}>
+                    {(line) => (
+                      <div class="video-desc-line">
+                        <Show when={line.trim()} fallback={<>&nbsp;</>}>
+                          <RichLine line={line} onSeek={seek} />
+                        </Show>
+                      </div>
+                    )}
                   </For>
                 </div>
               </Show>
+
             </div>
 
             <Show when={allEntries()}>
