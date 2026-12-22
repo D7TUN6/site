@@ -14,7 +14,7 @@ const GALLERY_IMG_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.ti
 
 async function invalidateGalleryCache() {
   try {
-    await fetch(`http://127.0.0.1:${process.env.WEB_PORT || process.env.PORT || 3001}/api/gallery/invalidate`, { method: 'POST' })
+    await fetch(`http://127.0.0.1:${process.env.NOMAD_PORT_http || process.env.WEB_PORT || process.env.PORT || 3001}/api/gallery/invalidate`, { method: 'POST' })
   } catch { /* cache may not be running */ }
 }
 
