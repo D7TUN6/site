@@ -57,7 +57,9 @@ const CONTENT_ROOT = path.join(ROOT, 'content', 'mdx')
 const APP_ORIGIN_URL = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
 const SITE_HOST = new URL(APP_ORIGIN_URL).hostname
 
-const port = Number(process.env.WEB_PORT || process.env.PORT || process.env.NOMAD_PORT_http || 3001)
+// NOMAD_PORT_http is the port the allocation actually got, so it wins over
+// anything baked into the environment file.
+const port = Number(process.env.NOMAD_PORT_http || process.env.WEB_PORT || process.env.PORT || 3001)
 const host = process.env.HOSTNAME || '127.0.0.1'
 
 // Clean up stale radio temp dirs from previous ffmpeg runs
