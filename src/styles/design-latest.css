@@ -1631,7 +1631,7 @@ body.has-now-playing-bar{--now-playing-offset:56px}
 .projects-grid .project-card-desc{text-align:center}
 .flying-logos{position:fixed}
 .icepeak-overlay{align-items:center;background:rgba(var(--color-black-rgb),.96);display:flex;inset:0;justify-content:center;overflow:auto;position:fixed;z-index:9000}
-.icepeak-frame{background:#080511;border:0;flex:0 0 auto;height:600px;margin:auto;width:800px}
+.icepeak-frame{background:#080511;border:0;flex:0 0 auto;height:640px;margin:auto;width:800px}
 .icepeak-status{background:var(--ui-surface);border:1px solid var(--ui-border-strong);font-family:var(--font-ui);max-width:min(560px,86vw);padding:var(--space-18) var(--space-20);text-align:center}
 .icepeak-status-title{color:var(--accent-hot);font-size:var(--font-size-11);font-weight:700;margin:0 0 var(--space-8)}
 .icepeak-status-msg{color:var(--text-color);font-size:var(--font-size-09);margin:0 0 var(--space-8);overflow-wrap:anywhere}

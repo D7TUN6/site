@@ -13,18 +13,17 @@
       }
       body {
         display: flex;
+        flex-direction: column;
         min-height: 100%;
         overflow: auto;
       }
       #screen_container {
         background: #000;
         flex: 0 0 auto;
-        height: 600px;
         line-height: 0;
         margin: auto;
         overflow: hidden;
         position: relative;
-        width: 800px;
       }
       #screen_container > div {
         color: #e6e6e6;
@@ -33,12 +32,10 @@
       }
       #screen_container > canvas {
         display: block;
-        height: 600px !important;
         image-rendering: pixelated;
         left: 0;
         position: absolute;
         top: 0;
-        width: 800px !important;
       }
       #serial {
         display: none;
@@ -72,12 +69,11 @@
         max-width: 60ch;
       }
       #tools {
-        bottom: 8px;
         display: flex;
         gap: 6px;
-        left: 50%;
-        position: fixed;
-        transform: translateX(-50%);
+        justify-content: center;
+        padding: 4px;
+        position: relative;
         z-index: 30;
       }
       #tools button,
@@ -156,6 +152,35 @@
       }
 
       const lockBtn = document.getElementById('lock')
+      const toolsEl = document.getElementById('tools')
+      const screenEl = document.getElementById('screen_container')
+      let baseW = 0
+      let baseH = 0
+      let appliedScale = 0
+
+      // The guest picks its own VGA mode, so never stretch the canvas: show it
+      // at 1:1 or at the largest integer scale that fits. Integer scaling with
+      // nearest-neighbour keeps the console font crisp; fractional scaling is
+      // what smeared it before.
+      const fit = () => {
+        if (!emulator || !baseW || !baseH) return
+        const availW = window.innerWidth
+        const availH = window.innerHeight - toolsEl.offsetHeight
+        const scale = Math.max(1, Math.floor(Math.min(availW / baseW, availH / baseH)))
+        if (scale === appliedScale) return
+        appliedScale = scale
+        emulator.screen_set_scale(scale, scale)
+        const cssW = baseW * scale
+        const cssH = baseH * scale
+        screenEl.style.width = cssW + 'px'
+        screenEl.style.height = cssH + 'px'
+        const canvas = screenEl.querySelector('canvas')
+        if (canvas) {
+          canvas.style.width = cssW + 'px'
+          canvas.style.height = cssH + 'px'
+        }
+      }
+      window.addEventListener('resize', fit)
       let lockedToGuest = true
       const setLocked = (next) => {
         lockedToGuest = next
@@ -206,6 +231,13 @@
         })
         emulator.add_listener('emulator-ready', () => {
           statusEl.classList.add('hidden')
+        })
+        emulator.add_listener('screen-set-size', ([w, h]) => {
+          if (!w || !h) return
+          baseW = w
+          baseH = h
+          appliedScale = 0
+          fit()
         })
         emulator.add_listener('emulator-stopped', () => leave())
       }
