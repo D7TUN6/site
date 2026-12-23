@@ -105,10 +105,14 @@ def pl(name) =
   )
 end
 
-# playlist() is fallible (e.g. while a new copy is promoted); every branch
-# falls back to the looping standby announcement instead of dead air.
+# playlist() is fallible (e.g. while a new copy is promoted or before the
+# first sync); mksafe keeps the output alive while a branch has nothing to
+# play, and the per-minute reload in `pl` brings the branch back as soon as
+# the synced files exist. The old fallback to playlist(standby_file) did not
+# typecheck against crossfade's internal-track source, so the radio never
+# started from it.
 def safe(s) =
-  fallback(track_sensitive = false, [s, playlist(standby_file, mode = "loop")])
+  mksafe(s)
 end
 
 heavy = safe(pl("heavy_rotation"))
