@@ -90,15 +90,18 @@ ignore(sync_all())
 thread.run(delay = 60., every = 60., sync_all)
 
 # ── sources ──
-# randomize + reload every round: each full pass through a playlist is
-# reshuffled, so no two rounds air the same order. Reloading from disk each
-# round also picks up like-weight updates between rounds.
+# randomize + reload every minute: each full pass through a playlist is
+# reshuffled, so no two rounds air the same order, and a playlist that failed
+# to load at boot (the site API was not up yet when liquidsoap started) is
+# retried instead of staying dead forever. With reload_mode = "rounds" an
+# empty failed playlist never completes a round and never reloads, so the
+# output sat in mksafe silence with no metadata until liquidsoap restarted.
 def pl(name) =
   playlist(
     "#{state_dir}/#{name}.m3u8",
     mode = "randomize",
-    reload_mode = "rounds",
-    reload = 1
+    reload_mode = "seconds",
+    reload = 60
   )
 end
 
