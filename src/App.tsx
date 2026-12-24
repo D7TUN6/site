@@ -33,7 +33,6 @@ const OssMigrationWizard = lazy(() =>
 const MidiverbPage = lazy(() => import('./components/pages/midiverb').then((m) => ({ default: m.MidiverbPage })))
 const MyArtsPage = lazy(() => import('./components/pages/my-arts').then((m) => ({ default: m.MyArtsPage })))
 const GiveMoneyPage = lazy(() => import('./components/pages/give-money').then((m) => ({ default: m.GiveMoneyPage })))
-const UnreleasesPage = lazy(() => import('./components/pages/unreleases').then((m) => ({ default: m.UnreleasesPage })))
 const MediaSpacePage = lazy(() => import('./components/pages/media-space').then((m) => ({ default: m.MediaSpacePage })))
 const NotFoundPage = lazy(() => import('./components/pages/not-found').then((m) => ({ default: m.NotFoundPage })))
 // Routes below ship in the prerendered cache. Home stays eager (it is the
@@ -237,9 +236,6 @@ function App() {
                     <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} />
                   </Match>
 
-                  <Match when={route() === 'unreleases'}>
-                    <UnreleasesPage />
-                  </Match>
 
                   <Match when={route() === 'give-money'}>
                     <GiveMoneyPage
@@ -340,6 +336,20 @@ function App() {
                       navigate={navigate}
                       musicBack={copy().musicBack}
                       collection="exethyl"
+                    />
+                  </Match>
+
+                  <Match when={route() === 'unreleases'}>
+                    <MusicPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} collection="unreleases" />
+                  </Match>
+
+                  <Match when={route().startsWith('unreleases/')}>
+                    <ReleasePage
+                      lang={lang()}
+                      slug={route().slice('unreleases/'.length)}
+                      navigate={navigate}
+                      musicBack={copy().musicBack}
+                      collection="unreleases"
                     />
                   </Match>
 

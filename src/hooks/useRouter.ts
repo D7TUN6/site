@@ -34,7 +34,9 @@ export function useRouter() {
       r === 'analogue' ||
       r.startsWith('analogue/') ||
       r === 'exethyl' ||
-      r.startsWith('exethyl/')
+      r.startsWith('exethyl/') ||
+      r === 'unreleases' ||
+      r.startsWith('unreleases/')
     )
   })
   const isNewsRoute = createMemo(() => route() === 'news' || route().startsWith('news/'))

@@ -47,6 +47,7 @@ const COLLECTIONS = [
   { label: 'music', root: path.join(ROOT, 'public', 'media', 'music'), out: path.join(GENERATED_DIR, 'release-manifest.json') },
   { label: 'analogue', root: path.join(ROOT, 'public', 'media', 'analogue'), out: path.join(GENERATED_DIR, 'analogue-manifest.json') },
   { label: 'exethyl', root: path.join(ROOT, 'public', 'media', 'exethyl'), out: path.join(GENERATED_DIR, 'exethyl-manifest.json') },
+  { label: 'unreleases', root: path.join(ROOT, 'public', 'media', 'unreleases'), out: path.join(GENERATED_DIR, 'unreleases-manifest.json') },
 ] as const
 
 const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|opus|m4a|aac)$/i
@@ -279,8 +280,169 @@ async function findTrackFiles(tracksDir: string): Promise<string[]> {
   return rootFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
 }
 
+type FlatMeta = {
+  title?: string
+  artist?: string
+  date?: string
+  cover?: string
+  notes?: string
+  description?: string
+  releaseType?: string
+  genre?: string | { en?: string; ru?: string }
+  genres?: { main?: string[]; sub?: string[] }
+  tracks?: Array<{ index?: number; title?: string; file?: string; duration?: number }>
+}
+
+// Unreleased collections are stored as a flat directory: the audio files,
+// cover and meta.json live directly in the release folder instead of using
+// tracks/source + cover/ like regular album folders. Build the same manifest
+// shape so they render/download through the normal release UI.
+async function buildFlatRelease(albumDir: string, dirName: string, meta: FlatMeta): Promise<Release> {
+  const trackMeta = await readFile(path.join(albumDir, '.track-meta.json'), 'utf8')
+    .then((m) => {
+      const parsed = JSON.parse(m)
+      return (parsed && typeof parsed === 'object'
+        ? (parsed.tracks && typeof parsed.tracks === 'object' ? parsed.tracks : parsed)
+        : {}) as Record<string, { previewable?: boolean; isMain?: boolean; title?: string; artist?: string; album?: string }>
+    })
+    .catch(() => ({} as Record<string, { previewable?: boolean; isMain?: boolean; title?: string; artist?: string; album?: string }>))
+
+  const readText = async (file: string) => (await readFile(path.join(albumDir, file), 'utf8').catch(() => '')).trim()
+  const albumName = (await readText('.album-name')) || String(meta.title || '').trim() || dirName
+  const rawArtist = (await readText('.artist')) || String(meta.artist || '').trim()
+  const artist = rawArtist || 'D7TUN6'
+  const artistSlug = (await readText('.artist-slug')) || slugify(artist) || 'd7tun6'
+  const rawDate = (await readText('.release-date')) || String(meta.date || '').trim()
+  const notes = (await readFile(path.join(albumDir, 'notes', 'notes'), 'utf8').catch(() => '')).trim() ||
+    String(meta.notes || meta.description || '').trim()
+  const releaseDate = rawDate || parseDateFromNotes(notes) || (() => {
+    const d = new Date()
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+  })()
+  const releaseType = (await readFile(path.join(albumDir, '.release-type'), 'utf8').catch(() => '')).trim() ||
+    String(meta.releaseType || 'album').trim()
+
+  let genres: { main: string[]; sub: string[] } = { main: [], sub: [] }
+  try {
+    const rawGenre = await readFile(path.join(albumDir, '.genre'), 'utf8')
+    const parsed = JSON.parse(rawGenre)
+    if (parsed && typeof parsed === 'object') {
+      genres = {
+        main: Array.isArray(parsed.main) ? parsed.main.map((x: string) => String(x).trim().toLowerCase()).filter(Boolean) : [],
+        sub: Array.isArray(parsed.sub) ? parsed.sub.map((x: string) => String(x).trim().toLowerCase()).filter(Boolean) : [],
+      }
+    }
+  } catch {}
+  if (genres.main.length === 0 && genres.sub.length === 0 && meta.genres) {
+    genres = {
+      main: Array.isArray(meta.genres.main) ? meta.genres.main.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : [],
+      sub: Array.isArray(meta.genres.sub) ? meta.genres.sub.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : [],
+    }
+  }
+  if (genres.main.length === 0 && genres.sub.length === 0 && meta.genre) {
+    if (typeof meta.genre === 'string') {
+      const g = meta.genre.trim().toLowerCase()
+      if (g) genres.main = [g]
+    } else {
+      const g = String(meta.genre.en || meta.genre.ru || '').trim().toLowerCase()
+      if (g) genres.main = [g]
+    }
+  }
+
+  const listed = Array.isArray(meta.tracks) ? meta.tracks : []
+  const entries = listed
+    .filter((entry): entry is { file: string; index?: number; title?: string; duration?: number } =>
+      Boolean(entry && typeof entry.file === 'string' && TRACK_EXT_RE.test(entry.file)),
+    )
+    .slice()
+    .sort((a, b) => {
+      const ai = Number(a.index)
+      const bi = Number(b.index)
+      if (Number.isFinite(ai) && Number.isFinite(bi) && ai !== bi) return ai - bi
+      return a.file.localeCompare(b.file, undefined, { numeric: true, sensitivity: 'base' })
+    })
+  if (entries.length === 0) {
+    const files = (await readdir(albumDir, { withFileTypes: true }).catch(() => []))
+      .filter((entry) => entry.isFile() && TRACK_EXT_RE.test(entry.name))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+    for (const file of files) entries.push({ file })
+  }
+
+  const tracks: Track[] = []
+  let sequence = 0
+  for (const entry of entries) {
+    const fileName = entry.file
+    const abs = path.join(albumDir, fileName)
+    if (!(await exists(abs))) continue
+    sequence++
+    const sourceInfo = await probeSourceInfo(abs)
+    const override = trackMeta[fileName] || trackMeta[`source/${fileName}`] || {}
+    const numericIndex = Number(entry.index)
+    const index = Number.isFinite(numericIndex) && numericIndex > 0 ? numericIndex : sequence
+    const sourceUrl = toPublicUrl(abs)
+    tracks.push({
+      index,
+      title: override.title || (typeof entry.title === 'string' && entry.title.trim()) || normalizeTrackTitle(fileName),
+      artist: override.artist || null,
+      album: override.album || null,
+      url: sourceUrl,
+      streamUrl: null,
+      sourceUrl,
+      previewUrl: null,
+      duration: sourceInfo.duration ?? (Number.isFinite(Number(entry.duration)) ? Number(entry.duration) : null),
+      sourceSampleRate: sourceInfo.sampleRate,
+      sourceBitDepth: sourceInfo.bitDepth,
+      links: { bandcamp: null, soundcloud: null },
+      previewable: override.previewable !== false,
+      isMain: override.isMain === true,
+    })
+  }
+
+  const coverName = String(meta.cover || '').trim()
+  const coverAbs = coverName && (await exists(path.join(albumDir, coverName))) ? path.join(albumDir, coverName) : null
+  const coverFallbackAbs = coverAbs ?? path.join(ROOT, 'public', 'media', 'background', 'bg.jpg')
+  const coverPreviewAbs = path.join(albumDir, 'cover', 'cover-preview.webp')
+  const isHidden = (await readFile(path.join(albumDir, '.release-hidden'), 'utf8').catch(() => '')).trim() === 'true'
+  let links: { bandcamp: string | null; soundcloud: string | null } = { bandcamp: null, soundcloud: null }
+  try {
+    const l = JSON.parse(await readFile(path.join(albumDir, '.links'), 'utf8'))
+    if (l && typeof l === 'object') links = { ...links, ...l }
+  } catch {}
+
+  const genreEn = genres.main[0] || 'electronic'
+  const genreRu = genres.main[0] || 'electronic'
+  return {
+    slug: slugify(dirName),
+    albumName,
+    sourceDirName: dirName,
+    artist,
+    artistSlug,
+    coverUrl: toPublicUrl(coverFallbackAbs),
+    coverPreviewUrl: (await exists(coverPreviewAbs)) ? toPublicUrl(coverPreviewAbs) : null,
+    releaseDate,
+    releaseType,
+    notes,
+    genre: { en: genreEn, ru: genreRu },
+    genres,
+    playlistM3uUrl: null,
+    playlistM3u8Url: null,
+    previewPlaylistM3uUrl: null,
+    previewPlaylistM3u8Url: null,
+    tracks,
+    links,
+    hidden: isHidden,
+  }
+}
+
 async function buildRelease(musicRoot: string, dirName: string, _force: boolean): Promise<Release> {
   const albumDir = path.join(musicRoot, dirName)
+  const flatMeta = await readFile(path.join(albumDir, 'meta.json'), 'utf8')
+    .then((raw) => JSON.parse(raw) as FlatMeta)
+    .catch(() => null)
+  if (flatMeta && Array.isArray(flatMeta.tracks)) {
+    return buildFlatRelease(albumDir, dirName, flatMeta)
+  }
   const albumName =
     (await readFile(path.join(albumDir, '.album-name'), 'utf8')
       .catch(() => '')

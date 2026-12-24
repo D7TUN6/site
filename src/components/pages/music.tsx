@@ -82,7 +82,9 @@ export function MusicPage(props: {
       ? 'analogue'
       : collection() === 'exethyl'
         ? 'exethyl'
-        : 'music'
+        : collection() === 'unreleases'
+          ? 'unreleases'
+          : 'music'
   const [musicSearch, setMusicSearch] = createSignal('')
   const [musicTagFilter, setMusicTagFilter] = createSignal<string[]>([])
   const [musicCategoryFilter, setMusicCategoryFilter] = createSignal('all')

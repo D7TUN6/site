@@ -14,14 +14,14 @@ const QUALITIES: Record<Quality, { codec: string; bitrate: string | null; channe
   superb:        { codec: 'flac', bitrate: null, channels: 2, sampleRate: null, format: 'flac', mime: 'audio/flac', ext: 'flac' },
 }
 
-type StreamCollection = 'music' | 'analogue' | 'exethyl'
+type StreamCollection = 'music' | 'analogue' | 'exethyl' | 'unreleases'
 
 function parseStreamTrackId(
   trackId: string,
 ): { collection: StreamCollection; slug: string; index: number } | null {
   let collection: StreamCollection = 'music'
   let rest = trackId
-  for (const candidate of ['analogue', 'exethyl'] as const) {
+  for (const candidate of ['analogue', 'exethyl', 'unreleases'] as const) {
     if (trackId.startsWith(`${candidate}:`)) {
       collection = candidate
       rest = trackId.slice(candidate.length + 1)

@@ -2,10 +2,11 @@ import { createRoot, createSignal } from 'solid-js'
 import manifest from '@/generated/release-manifest.json'
 import analogueManifestJson from '@/generated/analogue-manifest.json'
 import exethylManifestJson from '@/generated/exethyl-manifest.json'
+import unreleasesManifestJson from '@/generated/unreleases-manifest.json'
 import { compareReleasesByDateDesc } from '@/lib/music'
 import type { ReleaseEntry, ReleaseManifest } from '@/types/content'
 
-export type MusicCollection = 'music' | 'analogue' | 'exethyl'
+export type MusicCollection = 'music' | 'analogue' | 'exethyl' | 'unreleases'
 
 function createManifestLoader(bundled: ReleaseManifest, apiPath: string) {
   const [manifestSignal, setManifestSignal] = createRoot(() => createSignal<ReleaseManifest>(bundled))
@@ -62,16 +63,22 @@ const exethylManifest = createManifestLoader(
   exethylManifestJson as ReleaseManifest,
   '/api/exethyl/releases/manifest',
 )
+const unreleasesManifest = createManifestLoader(
+  unreleasesManifestJson as ReleaseManifest,
+  '/api/unreleases/releases/manifest',
+)
 
 export function getCollectionManifest(collection: MusicCollection) {
   if (collection === 'analogue') return analogueManifest
   if (collection === 'exethyl') return exethylManifest
+  if (collection === 'unreleases') return unreleasesManifest
   return digitalLoader
 }
 
 export function collectionFromAdminBasePath(basePath: string): MusicCollection {
   if (basePath.includes('/analogue/')) return 'analogue'
   if (basePath.includes('/exethyl/')) return 'exethyl'
+  if (basePath.includes('/unreleases/')) return 'unreleases'
   return 'music'
 }
 

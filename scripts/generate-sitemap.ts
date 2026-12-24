@@ -51,10 +51,15 @@ async function readReleaseSlugs(manifestName: string): Promise<Array<{ slug: str
     const manifest = JSON.parse(await readFile(path.join(MANIFEST_DIR, manifestName), 'utf-8'))
     return (manifest.releases ?? [])
       .filter((release: { slug?: unknown }) => typeof release.slug === 'string' && release.slug)
-      .map((release: { slug: string; releaseDate?: string }) => ({
-        slug: release.slug,
-        lastmod: release.releaseDate?.split('/').reverse().join('-') || undefined,
-      }))
+      .map((release: { slug: string; releaseDate?: string }) => {
+        const date = release.releaseDate || ''
+        const iso = date.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+        const dmy = date.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+        return {
+          slug: release.slug,
+          lastmod: iso ? date : dmy ? `${dmy[3]}-${dmy[2]}-${dmy[1]}` : undefined,
+        }
+      })
   } catch (e) {
     console.error(`Failed to read ${manifestName}:`, e)
     return []
@@ -107,6 +112,9 @@ async function main() {
   for (const release of await readReleaseSlugs('exethyl-manifest.json')) {
     push(`exethyl/${release.slug}`, 0.8, release.lastmod)
   }
+  for (const release of await readReleaseSlugs('unreleases-manifest.json')) {
+    push(`unreleases/${release.slug}`, 0.8, release.lastmod)
+  }
 
   try {
     const manifest = JSON.parse(await readFile(path.join(MANIFEST_DIR, 'shop-manifest.json'), 'utf-8'))
@@ -121,10 +129,11 @@ async function main() {
   for (const slug of await readContentSlugs('blog')) push(`blog/${slug}`, 0.6)
 
   const sections = [
-    ['static pages', (u: SitemapUrl) => !/\/(music|analogue|exethyl|shop|news|blog)\//.test(u.loc)],
+    ['static pages', (u: SitemapUrl) => !/\/(music|analogue|exethyl|unreleases|shop|news|blog)\//.test(u.loc)],
     ['music releases', (u: SitemapUrl) => /\/music\//.test(u.loc)],
     ['analogue releases', (u: SitemapUrl) => /\/analogue\//.test(u.loc)],
     ['exethyl releases', (u: SitemapUrl) => /\/exethyl\//.test(u.loc)],
+    ['unreleases releases', (u: SitemapUrl) => /\/unreleases\//.test(u.loc)],
     ['shop products', (u: SitemapUrl) => /\/shop\//.test(u.loc)],
     ['news posts', (u: SitemapUrl) => /\/news\//.test(u.loc)],
     ['blog posts', (u: SitemapUrl) => /\/blog\//.test(u.loc)],

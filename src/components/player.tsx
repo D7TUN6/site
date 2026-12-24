@@ -157,7 +157,7 @@ export function ReleasePlayer(props: {
   release: ReleaseEntry
   navigate: (href: string, event?: MouseEvent) => void
   downloadBase?: string
-  collection?: 'music' | 'analogue' | 'exethyl'
+  collection?: 'music' | 'analogue' | 'exethyl' | 'unreleases'
 }) {
   const player = usePlayer()
   let downloadAbort: AbortController | null = null
