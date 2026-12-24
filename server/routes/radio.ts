@@ -75,8 +75,21 @@ async function fetchIcecastSource(): Promise<IcecastSource | null> {
     if (!res.ok) return null
     const data = (await res.json()) as { icestats?: { source?: IcecastSource | IcecastSource[] } }
     const src = data.icestats?.source
-    if (Array.isArray(src)) return src.find((item) => item?.title || item?.listeners !== undefined) ?? src[0] ?? null
-    return src ?? null
+    if (!src) return null
+    const sources = Array.isArray(src) ? src : [src]
+    // Icecast lists the SSTV mount alongside the music stream; always pick the
+    // source matching our radio mount, never the first title-bearing entry.
+    const mount = (item: IcecastSource): string => {
+      const raw = (item as { listenurl?: string }).listenurl || ''
+      return raw.replace(/^[a-z]+:\/\/[^/]+/i, '')
+    }
+    return (
+      sources.find((item) => mount(item) === RADIO_MOUNT) ??
+      sources.find((item) => mount(item) && mount(item) !== SSTV_MOUNT) ??
+      sources.find((item) => item?.title) ??
+      sources[0] ??
+      null
+    )
   } catch {
     return null
   }

@@ -242,16 +242,16 @@ export async function loadRadioCatalog(root: string): Promise<RadioCatalog> {
         const { bucket, dayBucket, nightBucket, night } = classifyTrack(a, duration)
         // Every analogue copy and every exethyl/unrelease track is included;
         // titles stay the real release titles.
-        const title = a.title || track.title
+        const title = track.title || a.title || ''
         tracks.push({
           trackKey,
-          releaseSlug: a.releaseSlug || releaseSlug,
+          releaseSlug,
           trackIndex: a.trackIndex ?? track.index ?? null,
           title,
           artist: track.artist || a.artist || artist,
-          album: track.album || a.album || album,
+          album: track.album || album,
           year: a.year || year,
-          coverUrl: a.coverUrl || coverUrl,
+          coverUrl,
           sourceUrl: track.sourceUrl,
           filePath,
           duration,
