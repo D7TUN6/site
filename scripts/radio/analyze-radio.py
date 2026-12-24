@@ -59,10 +59,9 @@ def rms_db(block):
     return 20.0 * math.log10(max(rms, 1e-9))
 
 
-def shape_features(path):
-    """Cheap intro / outro shape: leading quiet time, buildup, hard cut."""
+def shape_features_array(full):
+    """Cheap intro / outro shape from an already decoded mono array."""
     import numpy as np
-    full = decode_pcm(path)
     if len(full) == 0:
         return {
             "duration": 0.0,
@@ -126,13 +125,22 @@ def shape_features(path):
     }
 
 
+def shape_features(path):
+    """Cheap intro / outro shape: leading quiet time, buildup, hard cut."""
+    return shape_features_array(decode_pcm(path))
+
+
 def analyse_one(job):
     es = _essentia()
     import numpy as np
     path, meta = job
     started = time.time()
     try:
-        audio = es.MonoLoader(filename=path, sampleRate=SR)()
+        # Decode with ffmpeg first: Essentia's own AudioLoader has no Opus
+        # support and can segfault the worker on a damaged Ogg stream.
+        audio = decode_pcm(path)
+        if len(audio) < SR * 0.5:
+            raise RuntimeError("could not decode audio")
         duration = len(audio) / SR
         bpm, _beats, bpm_conf, _est, _intervals = es.RhythmExtractor2013(method="degara")(audio)
         dance_overall, dance_bands = es.Danceability()(audio)
@@ -142,7 +150,7 @@ def analyse_one(job):
         _onsets, onset_rate = es.OnsetRate()(audio)
         zcr = float(es.ZeroCrossingRate()(audio))
         centroid = float(es.SpectralCentroidTime()(audio))
-        shape = shape_features(path)
+        shape = shape_features_array(audio)
         rec = {
             **meta,
             "path": path,
@@ -174,9 +182,14 @@ def analyse_one(job):
 
 
 def classify(rec):
-    """Feature rules -> radio bucket + a human-readable genre tag."""
+    """Feature rules -> day/night buckets + a human-readable genre tag.
+
+    Day rotation: hard, normal (rejected tracks are excluded).
+    Night rotation: ambient, light, liminal (all non-rejected tracks receive
+    one of the three so a complete night cycle can be assembled).
+    """
     if not rec.get("ok"):
-        return "rejected", "unreadable"
+        return "rejected", "none", "unreadable"
     dur = rec.get("duration") or 0
     bpm = rec.get("bpm") or 0
     dance = rec.get("danceability") or 0
@@ -187,20 +200,9 @@ def classify(rec):
 
     # Album interludes / fillers that cannot stand alone on the radio.
     if rec.get("intro_buildup") or (rec.get("lead_quiet_s") or 0) > 20 or rec.get("abrupt_end"):
-        if dance < 0.7 and onset < 2.0:
-            return "rejected", "interlude"
-        return "rejected", "bad-edit"
-
-    ambientish = (
-        onset < 1.8
-        and dance < 0.9
-        and bpm < 105
-        and centroid < 3200
-    )
-    if dur >= 210 and ambientish:
-        return "field_recordings", "ambient-drone"
-    if dur >= 150 and onset < 1.1 and bpm < 90:
-        return "field_recordings", "drone"
+        return "rejected", "none", "bad-edit"
+    if dur < 45:
+        return "rejected", "none", "short"
 
     if bpm >= 165 and onset >= 3.2:
         genre = "fast-idm"
@@ -221,13 +223,21 @@ def classify(rec):
     else:
         genre = "electronic"
 
-    heavy = (
-        90 <= dur <= 480
-        and bpm >= 85
-        and (dance >= 1.0 or onset >= 3.0)
-        and not ambientish
+    hard = dur >= 60 and (
+        (bpm >= 112 and (dance >= 0.95 or onset >= 2.6))
+        or bpm >= 140
+        or (onset >= 3.2 and dance >= 0.9)
     )
-    return ("heavy_rotation" if heavy else "deep_cuts"), genre
+    day_bucket = "hard" if hard else "normal"
+
+    ambientish = onset < 1.8 and dance < 0.9 and bpm < 105 and centroid < 3200
+    if ambientish or (dur >= 150 and onset < 1.1 and bpm < 90):
+        night_bucket = "ambient"
+    elif (onset < 2.4 and (bpm < 105 or centroid < 2300 or zcr > 0.10)) or (dyn > 7 and bpm < 115):
+        night_bucket = "liminal"
+    else:
+        night_bucket = "light"
+    return day_bucket, night_bucket, genre
 
 
 def main():
@@ -237,53 +247,121 @@ def main():
     manifest_path, out_path = sys.argv[1], sys.argv[2]
     limit = None
     jobs = max(1, min(4, (os.cpu_count() or 2)))
+    extra_manifests = []
     args = sys.argv[3:]
-    for i, a in enumerate(args):
+    i = 0
+    while i < len(args):
+        a = args[i]
         if a == "--limit" and i + 1 < len(args):
             limit = int(args[i + 1])
+            i += 2
+            continue
         if a == "--jobs" and i + 1 < len(args):
             jobs = int(args[i + 1])
+            i += 2
+            continue
+        if a == "--extra-manifest" and i + 1 < len(args):
+            extra_manifests.append(args[i + 1])
+            i += 2
+            continue
+        i += 1
 
-    manifest = json.load(open(manifest_path, encoding="utf-8"))
+    manifests = [manifest_path] + extra_manifests
     root = os.path.dirname(os.path.abspath(manifest_path))
     while root != "/" and not os.path.isdir(os.path.join(root, "public")):
         root = os.path.dirname(root)
-    releases = manifest.get("releases") or []
     jobs_list = []
     seen = set()
-    for rel in releases:
-        album = rel.get("albumName") or rel.get("sourceDirName") or ""
-        artist = rel.get("artist") or "D7TUN6"
-        year = rel.get("year") or rel.get("releaseYear") or ""
-        if not year:
-            date = str(rel.get("releaseDate") or "")
-            match = re.search(r"(19|20)\d{2}", date)
-            if match:
-                year = match.group(0)
-        rel_genres = rel.get("genres") if isinstance(rel.get("genres"), list) else []
-        if rel.get("genre"):
-            rel_genres = [rel.get("genre"), *rel_genres]
-        for track in rel.get("tracks") or []:
-            src = track.get("sourceUrl")
-            if not src:
+    for mpath in manifests:
+        try:
+            manifest = json.load(open(mpath, encoding="utf-8"))
+        except Exception:
+            continue
+        for rel in manifest.get("releases") or []:
+            album = rel.get("albumName") or rel.get("sourceDirName") or ""
+            slug = rel.get("slug") or ""
+            artist = rel.get("artist") or "D7TUN6"
+            year = rel.get("year") or rel.get("releaseYear") or ""
+            if not year:
+                date = str(rel.get("releaseDate") or "")
+                match = re.search(r"(19|20)\d{2}", date)
+                if match:
+                    year = match.group(0)
+            rel_genres = rel.get("genres") if isinstance(rel.get("genres"), list) else []
+            if isinstance(rel.get("genres"), dict):
+                rel_genres = rel["genres"].get("main") or []
+            if rel.get("genre"):
+                g = rel.get("genre")
+                if isinstance(g, dict):
+                    g = g.get("en") or g.get("ru") or ""
+                if g:
+                    rel_genres = [g, *rel_genres]
+            for track in rel.get("tracks") or []:
+                src = track.get("sourceUrl")
+                if not src:
+                    continue
+                path = os.path.join(root, "public", src.lstrip("/"))
+                if not os.path.isfile(path):
+                    continue
+                key = os.path.realpath(path)
+                if key in seen:
+                    continue
+                seen.add(key)
+                jobs_list.append((path, {
+                    "title": track.get("title") or "untitled",
+                    "album": album,
+                    "artist": track.get("artist") or artist,
+                    "year": str(year) if year else "",
+                    "sourceUrl": src,
+                    "trackIndex": track.get("index"),
+                    "releaseSlug": slug,
+                    "releaseGenre": (rel_genres[0] if rel_genres else ""),
+                    "releaseGenres": rel_genres,
+                }))
+    # Raw unreleases live as per-release directories with meta.json rather
+    # than in a generated release manifest; include them in analysis too.
+    unreleases_root = os.path.join(root, "public", "media", "unreleases")
+    if os.path.isdir(unreleases_root):
+        for slug in sorted(os.listdir(unreleases_root)):
+            rdir = os.path.join(unreleases_root, slug)
+            meta_path = os.path.join(rdir, "meta.json")
+            if not os.path.isfile(meta_path):
                 continue
-            path = os.path.join(root, "public", src.lstrip("/"))
-            if not os.path.isfile(path):
+            try:
+                meta = json.load(open(meta_path, encoding="utf-8"))
+            except Exception:
                 continue
-            key = os.path.realpath(path)
-            if key in seen:
-                continue
-            seen.add(key)
-            jobs_list.append((path, {
-                "title": track.get("title") or "untitled",
-                "album": album,
-                "artist": artist,
-                "year": str(year) if year else "",
-                "sourceUrl": src,
-                "trackIndex": track.get("index"),
-                "releaseGenre": (rel_genres[0] if rel_genres else ""),
-                "releaseGenres": rel_genres,
-            }))
+            tracks = meta.get("tracks") if isinstance(meta.get("tracks"), list) else []
+            if not tracks:
+                files = sorted(
+                    (f for f in os.listdir(rdir) if re.search(r"\.(flac|wav|mp3|ogg|opus|m4a|aac)$", f, re.I)),
+                    key=lambda n: [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", n)],
+                )
+                tracks = [{"file": f, "title": os.path.splitext(f)[0]} for f in files]
+            for index, tr in enumerate(tracks, 1):
+                name = tr.get("file")
+                if not name:
+                    continue
+                path = os.path.join(rdir, name)
+                if not os.path.isfile(path):
+                    continue
+                key = os.path.realpath(path)
+                if key in seen:
+                    continue
+                seen.add(key)
+                jobs_list.append((path, {
+                    "title": tr.get("title") or os.path.splitext(name)[0],
+                    "album": meta.get("title") or slug,
+                    "artist": meta.get("artist") or "D7TUN6",
+                    "year": (re.search(r"(19|20)\d{2}", str(meta.get("date") or "")) or [""])[0] if re.search(r"(19|20)\d{2}", str(meta.get("date") or "")) else "",
+                    "sourceUrl": "/media/unreleases/" + slug + "/" + name,
+                    "trackIndex": tr.get("index") or index,
+                    "releaseSlug": slug,
+                    "releaseGenre": "unreleased",
+                    "releaseGenres": ["unreleased"],
+                }))
+
+
     if limit:
         jobs_list = jobs_list[:limit]
 
@@ -294,12 +372,14 @@ def main():
         futures = {pool.submit(analyse_one, j): j for j in jobs_list}
         for done, fut in enumerate(as_completed(futures), 1):
             rec = fut.result()
-            bucket, genre = classify(rec)
-            rec["bucket"] = bucket
+            day_bucket, night_bucket, genre = classify(rec)
+            rec["dayBucket"] = day_bucket
+            rec["nightBucket"] = night_bucket
             rec["genre"] = genre
+            rec["bucket"] = day_bucket
             results.append(rec)
             print(
-                f"[{done}/{len(jobs_list)}] {bucket:16s} {genre:16s} "
+                f"[{done}/{len(jobs_list)}] {day_bucket:8s} {night_bucket:8s} {genre:16s} "
                 f"{rec.get('bpm', 0):6.1f} bpm {rec.get('duration', 0):7.1f}s "
                 f"{rec.get('artist','')[:18]:18s} {rec.get('title','')[:44]}",
                 file=sys.stderr,
@@ -308,7 +388,8 @@ def main():
     results.sort(key=lambda r: (r.get("album") or "", r.get("trackIndex") or 0, r.get("title") or ""))
     buckets = {}
     for r in results:
-        buckets[r["bucket"]] = buckets.get(r["bucket"], 0) + 1
+        key = f"{r['dayBucket']}/{r['nightBucket']}"
+        buckets[key] = buckets.get(key, 0) + 1
     payload = {
         "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "engine": "essentia",

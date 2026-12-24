@@ -1,6 +1,9 @@
 node_modules/
 dist/
 public/media/music/
+public/media/analogue/
+public/media/exethyl/
+public/media/unreleases/
 src/generated/
 server/generated/
 server/generated/app.db

@@ -11,8 +11,17 @@ import {
   findTrackByTitle,
   loadRadioCatalog,
   type RadioCatalog,
+  type RadioScheduleEntry,
   type RadioTrack,
 } from '../lib/radio-programming.js'
+import {
+  findScheduleEntryByTitle,
+  getRadioRuntimeState,
+  requestRadioRebuild,
+  scheduleAfter,
+  scheduleUpcoming,
+  startRadioScheduler,
+} from '../lib/radio-scheduler.js'
 import { isLikedBy, likeCounts, listJingles, recordPlay, toggleTrackLike } from '../lib/radio-stats.js'
 
 const ROOT = process.cwd()
@@ -24,9 +33,23 @@ const PLAYLIST_DIR = path.join(RADIO_DIR, 'playlists')
 // needed.
 const ICECAST_URL = (process.env.RADIO_ICECAST_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '')
 const RADIO_MOUNT = process.env.RADIO_MOUNT || '/stream.ogg'
+const SSTV_MOUNT = process.env.RADIO_SSTV_MOUNT || '/sstv.ogg'
 const ICECAST_STATUS_URL = process.env.RADIO_ICECAST_STATUS_URL || `${ICECAST_URL}/status-json.xsl`
 
-const PLAYABLE_PLAYLISTS = new Set(['heavy_rotation', 'deep_cuts', 'jingles', 'field_recordings', 'hour_collage'])
+const PLAYABLE_PLAYLISTS = new Set([
+  'heavy_rotation',
+  'deep_cuts',
+  'jingles',
+  'field_recordings',
+  'hour_collage',
+  'broadcast_cycle',
+  'day_cycle',
+  'night_cycle',
+  'placeholder',
+  'voice_overlay',
+  'sstv_day',
+  'sstv_night',
+])
 
 type IcecastTrackEntry = {
   title?: string
@@ -74,7 +97,11 @@ type RadioState = {
 }
 
 let schedule: RadioScheduleSlot[] = []
-let catalog: RadioCatalog = { tracks: [], rejected: [], heavy: [], deep: [], night: [], generatedAt: null, analysed: 0 }
+let catalog: RadioCatalog = {
+  tracks: [], rejected: [], heavy: [], deep: [], night: [],
+  hard: [], normal: [], ambient: [], light: [], liminal: [], day: [],
+  generatedAt: null, analysed: 0,
+}
 let trackByKey = new Map<string, RadioTrack>()
 
 // Icecast reports the current title but not when the track started; remember
@@ -180,72 +207,55 @@ function localHour(): number {
   return new Date().getHours()
 }
 
-// Liquidsoap rotates one ident per four music tracks by day and one per
-// seven at night. Track how many music tracks have aired since the last
-// ident so the limited "next up" preview can include it when it is due.
-let musicSinceJingle = 0
-let jinglesEnabled = false
-let jinglesCheckedAt = 0
-
-function hasEnabledJingles(db: DatabaseSync | null): boolean {
-  if (!db) return false
-  const now = Date.now()
-  if (now - jinglesCheckedAt > 30_000) {
-    jinglesEnabled = listJingles(db).some((jingle) => jingle.enabled)
-    jinglesCheckedAt = now
-  }
-  return jinglesEnabled
-}
-
-function upcomingTracks(title: string, count = 5, withJingles = false, night = false) {
-  const pool = night && catalog.night.length > 0
-    ? catalog.night
-    : catalog.heavy.length > 0
-      ? catalog.heavy
-      : catalog.tracks
-  if (pool.length === 0) return []
-
-  const start = pool.findIndex((t) => t.title.trim().toLowerCase() === title.trim().toLowerCase())
-  const base = start >= 0 ? start : -1
-  const music: Array<{ title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean }> = []
-  for (let i = 1; i <= count && i < pool.length; i++) {
-    const t = pool[(base + i) % pool.length]
-    if (!t) continue
-    music.push({ title: t.title, artist: t.artist, album: t.album, coverUrl: t.coverUrl, duration: t.duration })
-  }
-  if (!withJingles) return music
-
-  const cadence = night ? 7 : 4
-  const insertAt = Math.max(0, cadence - musicSinceJingle)
-  if (insertAt >= count) return music
-  const out = music.slice(0, Math.max(0, count - 1))
-  out.splice(Math.min(insertAt, out.length), 0, {
-    title: '[sys_id // 04]',
-    artist: 'd7tun6 fm',
-    album: '',
-    coverUrl: '',
-    duration: 4,
-    isStationId: true,
+function mapUpcoming(entries: RadioScheduleEntry[]) {
+  return entries.map((entry) => {
+    const placeholder = entry.bucket === 'placeholder'
+    return {
+      title: entry.isStationId ? (entry.kind === 'voice' ? 'sam voice' : 'station ident') : entry.title,
+      artist: entry.artist || 'd7tun6',
+      album: entry.album || '',
+      coverUrl: entry.coverUrl || '',
+      duration: entry.duration,
+      isStationId: entry.isStationId ? true : undefined,
+      trackKey: placeholder ? entry.trackKey : undefined,
+    }
   })
-  return out.slice(0, count)
 }
 
 function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSync | null) {
   const rawTitle = source.title || source.metadata?.title || ''
   if (!rawTitle) return null
   const artist = source.artist || source.metadata?.artist || ''
-  const isStationId = isIdentLikeTitle(rawTitle)
+  const now = Date.now()
 
-  // Icecast sometimes reports the song as one "artist - title" string and
-  // sometimes only the title; match either against the catalog, and fall back
-  // to the suffix after the last " - ".
-  const resolved = isStationId ? null : resolveCatalogTrack(rawTitle)
+  // Icecast titles come from the annotate metadata we generated in the linear
+  // playlist. Match the on-air title back to that exact planned entry so the
+  // cover/album/duration and the next-up list come from the real schedule.
+  const resolvedCatalog = findTrackByTitle(catalog, rawTitle.trim())
+  const rawTitleCandidates = [rawTitle]
+  if (!resolvedCatalog) {
+    const parts = rawTitle.split(' - ')
+    for (let i = 1; i < parts.length; i++) rawTitleCandidates.push(parts.slice(i).join(' - '))
+  }
+  let scheduleEntry: RadioScheduleEntry | null = null
+  for (const candidate of rawTitleCandidates) {
+    scheduleEntry = findScheduleEntryByTitle(candidate, now)
+    if (scheduleEntry) break
+  }
+  const normalizedRaw = rawTitle.trim().toLowerCase().replace(/\s+/g, ' ')
+  const isIdent =
+    isIdentLikeTitle(rawTitle) ||
+    Boolean(scheduleEntry?.isStationId) ||
+    (!scheduleEntry && (normalizedRaw.includes('station ident') || normalizedRaw.includes('sam voice')))
+
+  const resolved = resolvedCatalog
+    ? { track: resolvedCatalog, title: resolvedCatalog.title }
+    : resolveCatalogTrack(rawTitle)
   const played = resolved?.track ?? null
-  const playedTitle = resolved?.title || rawTitle
-
+  const playedTitle = scheduleEntry && scheduleEntry.kind === 'track' ? scheduleEntry.title : resolved?.title || rawTitle
   const meta = played
   const bed = meta ? null : findBedByTitle(playedTitle)
-  const duration = meta?.duration || 0
+  const duration = scheduleEntry?.duration || meta?.duration || bed?.duration || 0
 
   const list = (source.playlist?.trackList ?? []).filter(
     (entry): entry is IcecastTrackEntry => Boolean(entry),
@@ -258,9 +268,8 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
         (lastEntry.title && playedTitle.endsWith(lastEntry.title))),
   )
 
-  const key = `${artist}\u0000${playedTitle}`
+  const key = `${scheduleEntry?.id || ''}\u0000${artist}\u0000${playedTitle}`
   const titleChanged = key !== liveTrackKey
-  const now = Date.now()
   // A repeated title produces no metadata change, but Icecast appends it to
   // the history ring. Treat that shift as a new airing.
   const listAdvanced =
@@ -270,7 +279,7 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     listSignature !== liveTrackListSignature &&
     lastEntryMatches
   // Last resort when the whole ring is the same title: the file has clearly
-  // outlived its catalog duration, so a new airing must have started.
+  // outlived its scheduled duration, so a new airing must have started.
   const durationExpired =
     !titleChanged &&
     !listAdvanced &&
@@ -280,91 +289,100 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
 
   if (boundary) {
     liveTrackKey = key
-    liveTrackStartedAt = now
+    // If the server just restarted mid-track, the linear schedule already
+    // knows when this entry started; keep that anchor instead of zeroing the
+    // progress bar.
+    const scheduledStart =
+      scheduleEntry && now >= scheduleEntry.startAt && now < scheduleEntry.endAt ? scheduleEntry.startAt : now
+    liveTrackStartedAt = scheduledStart
     liveTrackDuration = duration
-    if (played && db) recordPlay(db, played.trackKey, played.title, played.album)
-    if (isStationId) musicSinceJingle = 0
-    else if (meta || bed) musicSinceJingle = Math.min(12, musicSinceJingle + 1)
-    if (!isStationId) {
+    if (!isIdent) {
+      if (scheduleEntry?.kind === 'track' && db) {
+        recordPlay(db, scheduleEntry.trackKey, scheduleEntry.title, scheduleEntry.album)
+      } else if (played && db) {
+        recordPlay(db, played.trackKey, played.title, played.album)
+      }
+    }
+    if (!isIdent) {
       lastMusicTrack = {
-        title: meta?.title || bed?.title || playedTitle,
-        artist: meta?.artist || artist || 'd7tun6',
-        album: meta?.album || (bed ? 'nocturne' : source.album || ''),
-        coverUrl: meta?.coverUrl || '',
-        year: meta?.year || '',
-        trackKey: meta?.trackKey || bed?.trackKey || '',
-        genre: meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
+        title: scheduleEntry?.title || meta?.title || bed?.title || playedTitle,
+        artist: scheduleEntry?.artist || meta?.artist || artist || 'd7tun6',
+        album: scheduleEntry?.album || meta?.album || (bed ? 'nocturne' : source.album || ''),
+        coverUrl: scheduleEntry?.coverUrl || meta?.coverUrl || '',
+        year: scheduleEntry?.year || meta?.year || '',
+        trackKey: scheduleEntry?.trackKey || meta?.trackKey || bed?.trackKey || '',
+        genre: scheduleEntry?.genre || meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
         duration,
-        startedAt: now,
+        startedAt: scheduledStart,
       }
     }
   }
   if (listSignature !== null) liveTrackListSignature = listSignature
 
   const elapsed = liveTrackStartedAt > 0 ? (now - liveTrackStartedAt) / 1000 : 0
+  const upcoming = mapUpcoming(scheduleAfter(scheduleEntry, 5))
 
-  // Station idents deliberately carry no track metadata. Keep the previous
-  // music track sticky through jingles so now-playing does not flicker.
-  if (isStationId) {
-    if (lastMusicTrack) {
-      const sticky = lastMusicTrack
-      const stickyElapsed = sticky.startedAt > 0 ? (now - sticky.startedAt) / 1000 : 0
-      const stickyLikes = db && sticky.trackKey ? likeCounts(db).get(sticky.trackKey) || 0 : 0
-      const stickyLiked = db && sticky.trackKey ? isLikedBy(db, sticky.trackKey, clientId) : false
-      return {
-        ok: true,
-        isStationId: false,
-        title: sticky.title,
-        album: sticky.album,
-        artist: sticky.artist,
-        coverUrl: sticky.coverUrl,
-        year: sticky.year,
-        trackKey: sticky.trackKey,
-        genre: sticky.genre,
-        likes: stickyLikes,
-        liked: stickyLiked,
-        duration: sticky.duration,
-        elapsed: sticky.duration > 0 ? Math.min(stickyElapsed, sticky.duration) : stickyElapsed,
-        position: stickyElapsed,
-        startTimestamp: sticky.startedAt,
-        source: 'live' as const,
-        upcoming: upcomingTracks(sticky.title, 5, hasEnabledJingles(db), localHour() < 6),
-      }
-    }
+  if (isIdent) {
+    const entryTitle = scheduleEntry?.kind === 'voice' ? 'sam voice' : 'station ident'
     return {
       ok: true,
       isStationId: true,
-      title: 'station ident',
+      title: entryTitle,
       album: '',
-      artist: artist || 'd7tun6 fm',
+      artist: 'd7tun6 fm',
       coverUrl: '',
       year: '',
-      trackKey: 'sys:jingle',
+      trackKey: scheduleEntry?.trackKey || 'sys:jingle',
       genre: 'station-id',
       likes: 0,
       liked: false,
-      duration: 0,
-      elapsed,
+      duration,
+      elapsed: duration > 0 ? Math.min(elapsed, duration) : elapsed,
       position: elapsed,
       startTimestamp: liveTrackStartedAt,
       source: 'live' as const,
-      upcoming: upcomingTracks(playedTitle, 5, hasEnabledJingles(db), localHour() < 6),
+      upcoming,
     }
   }
 
-  const likes = meta && db ? likeCounts(db).get(meta.trackKey) || 0 : 0
-  const liked = meta && db ? isLikedBy(db, meta.trackKey, clientId) : false
+  if (scheduleEntry && scheduleEntry.bucket === 'placeholder') {
+    return {
+      ok: true,
+      isStationId: false,
+      title: scheduleEntry.title,
+      album: '',
+      artist: scheduleEntry.artist || 'd7tun6',
+      coverUrl: '',
+      year: '',
+      trackKey: scheduleEntry.trackKey,
+      genre: scheduleEntry.genre,
+      likes: 0,
+      liked: false,
+      duration: scheduleEntry.duration,
+      elapsed: scheduleEntry.duration > 0 ? Math.min(elapsed, scheduleEntry.duration) : elapsed,
+      position: elapsed,
+      startTimestamp: liveTrackStartedAt,
+      source: 'live' as const,
+      upcoming,
+    }
+  }
+
+  const track = scheduleEntry?.kind === 'track'
+    ? trackByKey.get(scheduleEntry.trackKey) || meta
+    : meta
+  const likes = track && db ? likeCounts(db).get(track.trackKey) || 0 : 0
+  const liked = track && db ? isLikedBy(db, track.trackKey, clientId) : false
 
   return {
     ok: true,
     isStationId: false,
-    title: meta?.title || bed?.title || playedTitle,
-    album: meta?.album || (bed ? 'nocturne' : source.album || ''),
-    artist: meta?.artist || artist || 'd7tun6',
-    coverUrl: meta?.coverUrl || '',
-    year: meta?.year || '',
-    trackKey: meta?.trackKey || bed?.trackKey || '',
-    genre: meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
+    title: scheduleEntry?.kind === 'track' ? scheduleEntry.title : meta?.title || bed?.title || playedTitle,
+    album: scheduleEntry?.kind === 'track' ? scheduleEntry.album : meta?.album || (bed ? 'nocturne' : source.album || ''),
+    artist: scheduleEntry?.kind === 'track' ? scheduleEntry.artist : meta?.artist || artist || 'd7tun6',
+    coverUrl: scheduleEntry?.kind === 'track' ? scheduleEntry.coverUrl : meta?.coverUrl || '',
+    year: scheduleEntry?.kind === 'track' ? scheduleEntry.year : meta?.year || '',
+    trackKey: scheduleEntry?.kind === 'track' ? scheduleEntry.trackKey : meta?.trackKey || bed?.trackKey || '',
+    genre: scheduleEntry?.kind === 'track' ? scheduleEntry.genre : meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
     likes,
     liked,
     duration,
@@ -372,7 +390,7 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     position: elapsed,
     startTimestamp: liveTrackStartedAt,
     source: 'live' as const,
-    upcoming: upcomingTracks(playedTitle, 5, hasEnabledJingles(db), localHour() < 6),
+    upcoming,
   }
 }
 
@@ -387,6 +405,7 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
   // track at elapsed 0, so the progress bar starts mid-song while the metadata
   // is already right. The poller keeps the air anchor within a second.
   void refreshCatalog().then(() => {
+    startRadioScheduler(ROOT, db)
     const pollAirplay = () => {
       fetchIcecastSource()
         .then((source) => {
@@ -399,10 +418,9 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
   })
   // Reflect admin edits / manifest changes without a server restart.
   setInterval(() => void refreshCatalog(), 5 * 60_000).unref()
-  // Keep the weighted playlists reasonably fresh without restarting airplay
-  // every few minutes; likes are applied on the next natural rebuild.
+  // Likes feed the next linear cycle without interrupting the current one.
   setInterval(() => {
-    buildRadioPlaylists(ROOT, db).catch((err) => console.error('radio: playlist refresh failed', err))
+    requestRadioRebuild(ROOT, db, { live: false })
   }, 30 * 60_000).unref()
 
   router.get('/state', async (_req, res) => {
@@ -411,6 +429,7 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
     const liveTitle = source ? source.title || source.metadata?.title || null : null
     const liveArtist = source ? source.artist || source.metadata?.artist || null : null
     const genres = [...new Set(catalog.tracks.map((t) => t.genre).filter(Boolean))]
+    const runtime = getRadioRuntimeState()
     const state: RadioState = {
       isLive: Boolean(source),
       listeners: Math.max(source?.listeners ?? 0, activeListeners.size),
@@ -419,11 +438,11 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
       schedule,
       trackCount: catalog.tracks.length,
       regeneratedAt: catalog.generatedAt,
-      mode: localHour() >= 0 && localHour() < 6 ? 'night' : 'day',
+      mode: runtime.mode,
       genres,
       analysed: catalog.analysed,
     }
-    res.json({ ok: true, ...state })
+    res.json({ ok: true, ...state, cycleId: runtime.active?.cycleId ?? null, cycleEndsAt: runtime.active?.endAt ?? null, rebuilding: runtime.rebuilding, placeholder: runtime.placeholderActive })
   })
 
   // Live ogg relay: /api/radio/stream -> loopback icecast /stream.ogg.
@@ -459,6 +478,55 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
       if (!res.headersSent) res.status(503).type('text/plain').send('Radio stream not available.')
       else res.destroy()
     }
+  })
+
+  // Dedicated slow-scan television stream. It is a separate Icecast mount so
+  // the robot voices / card tones never interrupt ordinary radio listeners.
+  router.get('/sstv', async (req, res) => {
+    const controller = new AbortController()
+    req.on('close', () => controller.abort())
+    try {
+      const upstream = await fetch(`${ICECAST_URL}${SSTV_MOUNT}`, {
+        signal: controller.signal,
+        headers: { 'Icy-MetaData': '0' },
+      })
+      if (!upstream.ok || !upstream.body) {
+        res.status(503).type('text/plain').send('SSTV stream not available.')
+        return
+      }
+      res.status(200)
+      res.setHeader('Content-Type', upstream.headers.get('content-type') || 'audio/ogg')
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
+      res.setHeader('X-Accel-Buffering', 'no')
+      res.flushHeaders()
+      const body = Readable.fromWeb(upstream.body as unknown as WebReadableStream)
+      body.on('error', () => {
+        controller.abort()
+        res.destroy()
+      })
+      res.on('close', () => {
+        controller.abort()
+        body.destroy()
+      })
+      body.pipe(res)
+    } catch {
+      if (!res.headersSent) res.status(503).type('text/plain').send('SSTV stream not available.')
+      else res.destroy()
+    }
+  })
+
+  // Latest SSTV card previews (day/night) for the radio UI and curious ears.
+  router.get('/sstv/:mode/latest.:ext', (req, res) => {
+    const mode = String(req.params.mode || '')
+    const ext = String(req.params.ext || '')
+    if ((mode !== 'day' && mode !== 'night') || !['jpg', 'png'].includes(ext)) {
+      res.status(404).json({ error: 'Not found' })
+      return
+    }
+    res.setHeader('Cache-Control', 'no-cache')
+    res.sendFile(path.join(RADIO_DIR, 'sstv', mode, `latest.${ext}`), (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: 'Not found' })
+    })
   })
 
   // Liquidsoap fetches these directly; no-cache is essential because the
@@ -529,11 +597,12 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
 
   router.get('/broadcast', async (_req, res) => {
     const source = await fetchIcecastSource()
+    const entry = findScheduleEntryByTitle(source?.title || '', Date.now())
     res.json({
       ok: true,
-      mode: localHour() >= 0 && localHour() < 6 ? 'night' : 'day',
+      mode: getRadioRuntimeState().mode,
       title: source?.title || null,
-      duration: findTrackByTitle(catalog, source?.title || '')?.duration || 0,
+      duration: entry?.duration || findTrackByTitle(catalog, source?.title || '')?.duration || 0,
     })
   })
 

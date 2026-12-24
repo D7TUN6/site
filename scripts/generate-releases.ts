@@ -5,6 +5,8 @@ import path from 'node:path'
 type Track = {
   index: number
   title: string
+  artist?: string | null
+  album?: string | null
   url: string
   streamUrl: string | null
   sourceUrl: string | null
@@ -47,7 +49,7 @@ const COLLECTIONS = [
   { label: 'exethyl', root: path.join(ROOT, 'public', 'media', 'exethyl'), out: path.join(GENERATED_DIR, 'exethyl-manifest.json') },
 ] as const
 
-const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|m4a|aac)$/i
+const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|opus|m4a|aac)$/i
 const COVER_EXT_RE = /\.(jpg|jpeg|png|webp|avif)$/i
 
 function slugify(value: string): string {
@@ -248,7 +250,7 @@ async function readPlaylistTracks(filePath: string): Promise<Array<{ title: stri
 }
 
 async function findTrackFiles(tracksDir: string): Promise<string[]> {
-  const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|m4a|aac)$/i
+  const TRACK_EXT_RE = /\.(wav|mp3|flac|ogg|opus|m4a|aac)$/i
 
   // First try source directory
   const sourceDir = path.join(tracksDir, 'source')
@@ -326,11 +328,11 @@ async function buildRelease(musicRoot: string, dirName: string, _force: boolean)
     if (parsed && typeof parsed === 'object') links = { ...links, ...parsed }
   } catch {}
 
-  // Per-track overrides: previewable (pre-order) and isMain (starred track).
-  // Stored as a flat map keyed by source filename in <album>/.track-meta.json
-  // (or nested under a "tracks" object). Defaults: previewable=true, isMain=false.
+  // Per-track overrides: previewable, isMain (starred track) and optional
+  // metadata overrides (title/artist/album) for mixed-format collections like
+  // exethyl. Keyed by source filename in <album>/.track-meta.json.
   const trackMetaFile = path.join(albumDir, '.track-meta.json')
-  let trackMeta: Record<string, { previewable?: boolean; isMain?: boolean }> = {}
+  let trackMeta: Record<string, { previewable?: boolean; isMain?: boolean; title?: string; artist?: string; album?: string }> = {}
   try {
     const m = await readFile(trackMetaFile, 'utf8')
     const parsed = JSON.parse(m)
@@ -371,9 +373,12 @@ async function buildRelease(musicRoot: string, dirName: string, _force: boolean)
     const previewEntry = matchAssetEntry(previewEntries, fileName)
     const previewFallback = previewEntry ? toPublicUrl(path.join(previewRoot, previewEntry)) : null
 
+    const override = trackMeta[fileName] || trackMeta[`source/${fileName}`] || {}
     return {
       index: i + 1,
-      title: pTrack?.title || normalizeTrackTitle(fileName),
+      title: override.title || pTrack?.title || normalizeTrackTitle(fileName),
+      artist: override.artist || null,
+      album: override.album || null,
       url: pTrack?.url || streamFallback || toPublicUrl(abs),
       streamUrl: pTrack?.url || streamFallback,
       sourceUrl: toPublicUrl(abs),
@@ -492,6 +497,20 @@ async function generateManifest(musicRoot: string, outPath: string, force: boole
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+  if (albumNames.length === 0) {
+    // Image builds and partial checkouts may not have every media collection
+    // mounted; keep an existing manifest instead of replacing it with an empty
+    // one.
+    try {
+      const existing = JSON.parse(await readFile(outPath, 'utf8')) as { releases?: unknown[] }
+      if (Array.isArray(existing.releases) && existing.releases.length > 0) {
+        console.log(`Kept existing ${label} manifest (${existing.releases.length} releases); ${musicRoot} is empty`)
+        return
+      }
+    } catch {
+      /* no existing manifest */
+    }
+  }
   const allReleases: Release[] = []
   for (const name of albumNames) allReleases.push(await buildRelease(musicRoot, name, force))
   // Filter out hidden releases from public manifest
