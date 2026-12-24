@@ -8,8 +8,7 @@ import {
   loadRadioCatalog,
   placeholderEntry,
   renderSstv,
-  SCHEDULE_DIR,
-  writeActiveCyclePlaylist,
+  writeScheduleJson,
   writeSchedulePlan,
   type RadioCatalog,
   type RadioMode,
@@ -18,10 +17,15 @@ import {
 } from './radio-programming.js'
 
 type SchedulerState = {
+  /** Newest scheduled plan. Its startAt may be slightly in the future while
+   * liquidsoap finishes the previous entry before watch-reloading it. */
   active: RadioSchedulePlan | null
+  /** Previous plan, truncated at the handover point, kept briefly so the
+   * entry still finishing on air keeps its metadata/upcoming. */
+  previous: RadioSchedulePlan | null
   pending: RadioSchedulePlan | null
+  pendingLive: boolean
   rebuilding: boolean
-  promoteOnFinish: boolean
   placeholderActive: boolean
   placeholderStart: number
   lastFingerprint: string
@@ -29,14 +33,17 @@ type SchedulerState = {
   sstvRunning: boolean
   nonce: number
   rebuildQueued: boolean
+  rebuildQueuedLive: boolean
+  publishing: boolean
   startedAt: number
 }
 
 const state: SchedulerState = {
   active: null,
+  previous: null,
   pending: null,
+  pendingLive: false,
   rebuilding: false,
-  promoteOnFinish: false,
   placeholderActive: false,
   placeholderStart: 0,
   lastFingerprint: '',
@@ -44,10 +51,13 @@ const state: SchedulerState = {
   sstvRunning: false,
   nonce: 0,
   rebuildQueued: false,
+  rebuildQueuedLive: false,
+  publishing: false,
   startedAt: 0,
 }
 
 let timer: ReturnType<typeof setInterval> | null = null
+let tickRunning = false
 let rootRef = ''
 let dbRef: DatabaseSync | null = null
 
@@ -58,6 +68,14 @@ const MANIFEST_FILES = [
   'unreleases-manifest.json',
   'radio-analysis.json',
 ]
+
+// Liquidsoap mirrors the cycle playlist every 2s. Publishing a replacement
+// playlist at least this long before the current entry ends lets it arrive
+// before the next entry starts, even when the handover is mid-cycle.
+const MIN_TRANSITION_LEAD_MS = 6_000
+// Prebuild the next cycle/mode well before the handover so no placeholder is
+// needed during normal zero-downtime transitions.
+const PREBUILD_LEAD_MS = 120_000
 
 export function modeAt(ms = Date.now()): RadioMode {
   const hour = new Date(ms).getHours()
@@ -76,19 +94,20 @@ function nextModeBoundary(now = Date.now()): number {
 }
 
 function retimePlan(plan: RadioSchedulePlan, startAt: number): RadioSchedulePlan {
-  let cursor = startAt
+  let cursor = Math.round(startAt)
   const entries = plan.entries.map((entry) => {
     const duration = Math.max(1, entry.duration)
+    const endAt = Math.round(cursor + duration * 1000)
     const next: RadioScheduleEntry = {
       ...entry,
       startAt: cursor,
-      endAt: cursor + duration * 1000,
+      endAt,
       startLocal: localIso(cursor),
     }
-    cursor = next.endAt
+    cursor = endAt
     return next
   })
-  return { ...plan, startAt, endAt: cursor, generatedAt: new Date().toISOString(), entries }
+  return { ...plan, startAt: Math.round(startAt), endAt: cursor, generatedAt: new Date().toISOString(), entries }
 }
 
 function localIso(ms: number): string {
@@ -135,8 +154,8 @@ async function refreshSstv(force = false): Promise<void> {
   state.sstvRunning = true
   try {
     const catalog: RadioCatalog = await loadRadioCatalog(rootRef)
-    const dayPlan = state.active?.mode === 'day' ? state.active : state.pending?.mode === 'day' ? state.pending : null
-    const nightPlan = state.active?.mode === 'night' ? state.active : state.pending?.mode === 'night' ? state.pending : null
+    const dayPlan = state.active?.mode === 'day' ? state.active : state.previous?.mode === 'day' ? state.previous : state.pending?.mode === 'day' ? state.pending : null
+    const nightPlan = state.active?.mode === 'night' ? state.active : state.previous?.mode === 'night' ? state.previous : state.pending?.mode === 'night' ? state.pending : null
     const plan = buildSstvPlan(
       catalog,
       entryTitleWindow(dayPlan, now),
@@ -152,7 +171,35 @@ async function refreshSstv(force = false): Promise<void> {
   }
 }
 
+function onAirPlan(now: number): RadioSchedulePlan | null {
+  if (state.placeholderActive) return null
+  if (state.active && now < state.active.startAt && state.previous) return state.previous
+  return state.active
+}
+
+function planTransitioning(now: number): boolean {
+  return Boolean(state.active && state.previous && now < state.active.startAt)
+}
+
+function currentEntryAt(plan: RadioSchedulePlan | null, now: number): RadioScheduleEntry | null {
+  if (!plan) return null
+  return plan.entries.find((e) => now >= e.startAt && now < e.endAt) ?? null
+}
+
 async function publish(plan: RadioSchedulePlan, placeholderActive: boolean): Promise<void> {
+  const old = state.active
+  if (old && old.endAt + 2_000 >= plan.startAt) {
+    // Keep only the old entries that have started before the handover. The
+    // still-airing one is last; later old entries are skipped by liquidsoap
+    // when the replacement playlist arrives.
+    const entries = old.entries.filter((e) => e.startAt < plan.startAt)
+    state.previous =
+      entries.length > 0
+        ? { ...old, entries, endAt: entries[entries.length - 1].endAt }
+        : null
+  } else {
+    state.previous = null
+  }
   state.active = plan
   state.placeholderActive = placeholderActive
   if (placeholderActive) state.placeholderStart = Date.now()
@@ -162,31 +209,27 @@ async function publish(plan: RadioSchedulePlan, placeholderActive: boolean): Pro
 async function buildPending(mode: RadioMode, promoteOnFinish: boolean): Promise<void> {
   if (state.rebuilding) {
     state.rebuildQueued = true
+    state.rebuildQueuedLive = state.rebuildQueuedLive || promoteOnFinish
     return
   }
   state.rebuilding = true
-  state.promoteOnFinish = promoteOnFinish
   const started = Date.now()
   const startedFp = await fingerprint().catch(() => '')
   try {
     const plan = await buildLinearSchedule(rootRef, dbRef, mode, started, ++state.nonce)
-    // The schedule may have taken a few seconds to assemble (voice/asset
-    // scanning). Re-time it at promotion/publish time so local start times
-    // stay truthful.
     const now = Date.now()
     if (state.placeholderActive || !state.active) {
       const published = retimePlan(plan, now)
       await publish(published, false)
       console.log(`radio: deployed ${published.mode} cycle ${published.cycleId} (${published.entries.length} entries)`)
-    } else if (promoteOnFinish) {
-      // New tracks deployed live: finish rebuilding in the background, then
-      // restart the transmission with the new cycle immediately.
-      const published = retimePlan(plan, now)
-      await publish(published, false)
-      console.log(`radio: live deploy restarted ${published.mode} cycle ${published.cycleId}`)
     } else {
       state.pending = plan
-      console.log(`radio: prepared ${mode} cycle ${plan.cycleId} for next boundary`)
+      state.pendingLive = promoteOnFinish
+      console.log(
+        promoteOnFinish
+          ? `radio: live rebuild ${mode} cycle ${plan.cycleId} queued for next entry boundary`
+          : `radio: prepared ${mode} cycle ${plan.cycleId} for next boundary`,
+      )
     }
     state.lastFingerprint = startedFp
     void refreshSstv(true)
@@ -195,98 +238,189 @@ async function buildPending(mode: RadioMode, promoteOnFinish: boolean): Promise<
   } finally {
     state.rebuilding = false
     const queued = state.rebuildQueued
+    const queuedLive = state.rebuildQueuedLive
     state.rebuildQueued = false
+    state.rebuildQueuedLive = false
     if (queued) {
-      const modeNow = modeAt()
-      void buildPending(modeNow, true)
+      const modeNow = state.active?.mode ?? modeAt()
+      void buildPending(modeNow, queuedLive)
     }
   }
 }
 
-async function promotePending(): Promise<boolean> {
-  if (!state.pending) return false
-  const plan = retimePlan(state.pending, Date.now())
-  state.pending = null
-  await publish(plan, false)
-  state.lastSstvAt = 0
-  void refreshSstv(true)
-  console.log(`radio: promoted ${plan.mode} cycle ${plan.cycleId}`)
-  return true
+function findFollowUpEntries(entry: RadioScheduleEntry, count: number): RadioScheduleEntry[] {
+  if (state.previous) {
+    const index = state.previous.entries.findIndex((e) => e.id === entry.id)
+    if (index >= 0) {
+      if (index === state.previous.entries.length - 1 && state.active) {
+        // Previous plan ended (or was truncated) here; liquidsoap's next
+        // queued audio comes from the newly published cycle.
+        return state.active.entries.slice(0, count)
+      }
+      return state.previous.entries.slice(index + 1, index + 1 + count)
+    }
+  }
+  if (state.active) {
+    const index = state.active.entries.findIndex((e) => e.id === entry.id)
+    if (index >= 0) {
+      const next = state.active.entries.slice(index + 1, index + 1 + count)
+      if (next.length < count && state.pending) {
+        next.push(...state.pending.entries.slice(0, count - next.length))
+      }
+      return next
+    }
+  }
+  return []
+}
+
+/**
+ * Move a prepared plan onto the air at the end of the current entry. The
+ * replacement playlist is written early; liquidsoap keeps playing the current
+ * track and starts entry 1 of the new plan exactly when it finishes.
+ */
+async function tryPromotePending(now: number): Promise<boolean> {
+  if (!state.pending || state.publishing) return false
+  if (planTransitioning(now)) return false
+  const pending = state.pending
+
+  if (state.placeholderActive || !state.active) {
+    state.publishing = true
+    try {
+      state.pending = null
+      state.pendingLive = false
+      const published = retimePlan(pending, Date.now())
+      await publish(published, false)
+      state.lastSstvAt = 0
+      void refreshSstv(true)
+      console.log(`radio: deployed ${published.mode} cycle ${published.cycleId} from placeholder`)
+      return true
+    } finally {
+      state.publishing = false
+    }
+  }
+
+  const nowTs = Date.now()
+  const onAir = onAirPlan(nowTs)
+  if (!onAir) return false
+  const current = currentEntryAt(onAir, nowTs)
+  if (!current) return false
+
+  const desiredMode = modeAt(nowTs)
+  const lastEntry = onAir.entries[onAir.entries.length - 1]
+  const modeChange = !state.pendingLive && pending.mode === desiredMode && onAir.mode !== desiredMode
+  const liveRebuild = state.pendingLive
+  const naturalEnd = !state.pendingLive && pending.mode === onAir.mode && current.id === lastEntry?.id
+  if (!modeChange && !liveRebuild && !naturalEnd) return false
+
+  const boundary = current.endAt
+  if (boundary - nowTs < MIN_TRANSITION_LEAD_MS) return false
+
+  state.publishing = true
+  try {
+    state.pending = null
+    state.pendingLive = false
+    const published = retimePlan(pending, boundary)
+    await publish(published, false)
+    state.lastSstvAt = 0
+    void refreshSstv(true)
+    console.log(
+      `radio: ${modeChange ? 'mode handover' : liveRebuild ? 'live rebuild' : 'cycle handover'} -> ${published.mode} cycle ${published.cycleId}`,
+    )
+    return true
+  } finally {
+    state.publishing = false
+  }
 }
 
 async function tick(): Promise<void> {
-  if (!rootRef) return
-  const now = Date.now()
-
-  // Catalog changes (new manifests, analysis, enabled jingles) are a live
-  // deployment: rebuild the current mode in the background immediately.
+  if (!rootRef || tickRunning) return
+  tickRunning = true
   try {
-    const fp = await fingerprint()
-    if (!state.lastFingerprint) {
-      state.lastFingerprint = fp
-    } else if (fp !== state.lastFingerprint) {
-      state.lastFingerprint = fp
-      if (!state.rebuilding) {
-        void buildPending(state.active?.mode ?? modeAt(now), true)
-      } else {
+    const now = Date.now()
+
+    // Catalog changes (new manifests, analysis, enabled jingles) are queued
+    // for the next entry boundary so the current track is never cut off.
+    try {
+      const fp = await fingerprint()
+      if (!state.lastFingerprint) {
+        state.lastFingerprint = fp
+      } else if (fp !== state.lastFingerprint) {
+        state.lastFingerprint = fp
+        if (!state.rebuilding) {
+          void buildPending(state.active?.mode ?? modeAt(now), true)
+        } else {
+          state.rebuildQueued = true
+          state.rebuildQueuedLive = true
+        }
+      }
+    } catch {
+      /* ignore transient stat errors */
+    }
+
+    if (planTransitioning(now)) {
+      void refreshSstv(false)
+      return
+    }
+
+    const boundary = nextModeBoundary(now)
+    const desiredMode = modeAt(now)
+    const onAir = onAirPlan(now)
+
+    // Discard a stale prebuilt plan for a mode that is no longer wanted.
+    if (state.pending && !state.pendingLive && onAir && onAir.mode !== desiredMode && state.pending.mode !== desiredMode) {
+      state.pending = null
+    }
+
+    // Prebuild near a mode boundary or the end of the active cycle.
+    if (!state.pending && !state.rebuilding && state.active) {
+      const activeRemaining = state.active.endAt - now
+      const boundaryRemaining = boundary - now
+      if (state.active.startAt <= now && activeRemaining <= PREBUILD_LEAD_MS && activeRemaining > -5_000) {
+        const nextMode = state.active.endAt >= boundary ? modeAt(boundary + 1000) : state.active.mode
+        if (!onAir || onAir.mode === nextMode || onAir.mode !== desiredMode) {
+          void buildPending(nextMode, false)
+        }
+      } else if (onAir && boundaryRemaining <= PREBUILD_LEAD_MS && modeAt(boundary + 1000) !== onAir.mode) {
+        void buildPending(modeAt(boundary + 1000), false)
+      }
+    }
+
+    // A pending plan for the current desired mode / live rebuild is promoted
+    // at the next entry boundary; natural cycle changes wait for the last entry.
+    if (onAir && onAir.mode !== desiredMode) {
+      if (!state.pending && !state.rebuilding) {
+        void buildPending(desiredMode, false)
+      } else if (!state.pending && state.rebuilding) {
         state.rebuildQueued = true
       }
     }
-  } catch {
-    /* ignore transient stat errors */
-  }
+    await tryPromotePending(now)
 
-  const boundary = nextModeBoundary(now)
-  const desiredMode = modeAt(now)
-
-  // A local-time mode boundary (00:00 / 06:00) ends the current cycle even if
-  // it has tracks left. Try to have the next mode ready beforehand.
-  if (state.active && state.active.mode !== desiredMode) {
-    if (state.pending && state.pending.mode === desiredMode) {
-      await promotePending()
-    } else if (!state.rebuilding) {
-      // Keep the old cycle on air until the new-mode cycle is genuinely ready
-      // (or its files run out and the placeholder takes over). This leaves the
-      // other cycle untouched and avoids showing a placeholder that is not on
-      // air yet.
-      void buildPending(desiredMode, false)
-    }
-    return
-  }
-
-  // Prebuild the next cycle shortly before it is needed so the normal handoff
-  // has no placeholder at all.
-  if (state.active) {
-    const remaining = state.active.endAt - now
-    if (remaining <= 90_000 && remaining > -5_000 && !state.pending && !state.rebuilding) {
-      const nextMode = state.active.endAt >= boundary ? modeAt(boundary + 1000) : state.active.mode
-      void buildPending(nextMode, false)
-    }
-  }
-
-  // Cycle end.
-  if (state.active && now >= state.active.endAt) {
-    if (state.pending) {
-      await promotePending()
-    } else {
-      if (!state.placeholderActive) {
-        state.placeholderActive = true
-        state.placeholderStart = now
-        console.log('radio: cycle ended before rebuild finished - playing placeholder')
-      }
-      if (!state.rebuilding) {
+    // Cycle exhausted before a replacement was promoted: fall back to the
+    // placeholder already configured in liquidsoap, then recover on the next
+    // prepared cycle as soon as it exists.
+    const activeEnded = state.active && now >= state.active.endAt
+    if (activeEnded && !state.placeholderActive) {
+      state.placeholderActive = true
+      state.placeholderStart = now
+      console.log('radio: cycle ended before rebuild finished - playing placeholder')
+      if (!state.rebuilding && !state.pending) {
         void buildPending(modeAt(now), false)
       }
     }
-  }
+    if (state.placeholderActive && state.pending) {
+      await tryPromotePending(Date.now())
+    }
 
-  // If a pending cycle was prepared for the current time but we were already
-  // in placeholder, deploy as soon as it is ready.
-  if (state.placeholderActive && state.pending) {
-    await promotePending()
-  }
+    // Old plan is only needed while the previous entry can still be on air.
+    if (state.previous && state.active && state.active.startAt <= now && now - state.active.startAt > 5 * 60_000) {
+      state.previous = null
+    }
 
-  void refreshSstv(false)
+    void refreshSstv(false)
+  } finally {
+    tickRunning = false
+  }
 }
 
 export function startRadioScheduler(root: string, db: DatabaseSync | null): void {
@@ -295,7 +429,9 @@ export function startRadioScheduler(root: string, db: DatabaseSync | null): void
   if (timer) return
   state.startedAt = Date.now()
   state.active = null
+  state.previous = null
   state.pending = null
+  state.pendingLive = false
   state.placeholderActive = false
   state.lastFingerprint = ''
   state.lastSstvAt = 0
@@ -316,7 +452,7 @@ export function startRadioScheduler(root: string, db: DatabaseSync | null): void
   })()
   timer = setInterval(() => {
     void tick().catch((err) => console.error('radio: scheduler tick failed', err))
-  }, 2_000)
+  }, 1_000)
   timer.unref?.()
 }
 
@@ -328,6 +464,7 @@ export function requestRadioRebuild(root: string, db: DatabaseSync | null, opts:
   const mode = state.active?.mode ?? modeAt()
   if (state.rebuilding) {
     state.rebuildQueued = true
+    state.rebuildQueuedLive = state.rebuildQueuedLive || opts.live !== false
     return
   }
   void buildPending(mode, opts.live !== false)
@@ -345,20 +482,64 @@ export type RadioRuntimeState = {
 
 export function getRadioRuntimeState(): RadioRuntimeState {
   const now = Date.now()
-  const mode = state.active?.mode ?? modeAt(now)
+  const plan = onAirPlan(now)
+  const mode = plan?.mode ?? modeAt(now)
   const placeholder =
-    state.placeholderActive || !state.active
+    state.placeholderActive || !plan
       ? placeholderEntry(state.placeholderStart || now)
       : null
   return {
-    active: state.active,
+    active: plan,
     pending: state.pending,
     rebuilding: state.rebuilding,
-    placeholderActive: state.placeholderActive || !state.active,
+    placeholderActive: state.placeholderActive || !plan,
     placeholderStart: state.placeholderStart,
     mode,
     placeholder,
   }
+}
+
+
+/**
+ * Re-anchor the active cycle to the moment liquidsoap actually starts
+ * streaming it. Liquidsoap takes several seconds (sometimes longer) to
+ * initialise after the playlist becomes available; without this correction
+ * every schedule timestamp, progress bar and handover would stay that far
+ * ahead of the audio. The playlist itself carries only durations/metadata, so
+ * shifting the in-memory/json plan does not require reloading liquidsoap.
+ */
+export function alignActivePlanStart(observedStart: number, title?: string): RadioScheduleEntry | null {
+  const plan = state.active
+  if (!plan || plan.entries.length === 0) return null
+  if (title) {
+    const key = title.trim().toLowerCase().replace(/\s+/g, ' ')
+    if (key && !entryMatchesTitle(plan.entries[0], key)) return null
+  }
+  const delta = Math.round(observedStart) - plan.entries[0].startAt
+  if (Math.abs(delta) < 1_000) return plan.entries[0]
+  // A fresh stream can only be a few minutes away from the plan it just
+  // loaded; refuse wild jumps from stale Icecast metadata.
+  if (Math.abs(delta) > 15 * 60_000) return null
+  const entries = plan.entries.map((entry) => {
+    const startAt = entry.startAt + delta
+    const endAt = entry.endAt + delta
+    return { ...entry, startAt, endAt, startLocal: localIso(startAt) }
+  })
+  const shifted: RadioSchedulePlan = {
+    ...plan,
+    startAt: plan.startAt + delta,
+    endAt: plan.endAt + delta,
+    generatedAt: new Date().toISOString(),
+    entries,
+  }
+  state.active = shifted
+  // A new liquidsoap stream starts on the new cycle's first entry, not on any
+  // leftover transition state from the previous process.
+  state.previous = null
+  state.placeholderActive = false
+  if (rootRef) void writeScheduleJson(rootRef, shifted).catch(() => {})
+  console.log(`radio: aligned cycle ${shifted.cycleId} to air start (${Math.round(delta / 1000)}s shift)`)
+  return shifted.entries[0]
 }
 
 /** Find the schedule entry currently on air (or nearest match by title). */
@@ -375,27 +556,76 @@ export function findScheduleEntry(now = Date.now()): RadioScheduleEntry | null {
   return null
 }
 
-export function findScheduleEntryByTitle(title: string, now = Date.now()): RadioScheduleEntry | null {
-  const rt = getRadioRuntimeState()
-  const key = title.trim().toLowerCase().replace(/\s+/g, ' ')
-  const matches = (entry: RadioScheduleEntry) => {
-    const candidates = [
-      entry.title,
-      `${entry.artist} - ${entry.title}`,
-    ].map((v) => v.trim().toLowerCase().replace(/\s+/g, ' '))
-    return candidates.some((c) => c === key || key.endsWith(` - ${c}`) || key.endsWith(c))
+export function findScheduleEntryById(id: string | null): RadioScheduleEntry | null {
+  if (!id) return null
+  if (state.active) {
+    const hit = state.active.entries.find((e) => e.id === id)
+    if (hit) return hit
   }
-  if (rt.placeholderActive || !rt.active) {
+  if (state.previous) {
+    const hit = state.previous.entries.find((e) => e.id === id)
+    if (hit) return hit
+  }
+  return null
+}
+
+function entryMatchesTitle(entry: RadioScheduleEntry, key: string): boolean {
+  const candidates = [entry.title, `${entry.artist} - ${entry.title}`].map((v) =>
+    v.trim().toLowerCase().replace(/\s+/g, ' '),
+  )
+  return candidates.some((c) => c === key || key.endsWith(` - ${c}`))
+}
+
+export function findScheduleEntryByTitle(
+  title: string,
+  now = Date.now(),
+  afterEntryId: string | null = null,
+): RadioScheduleEntry | null {
+  const key = title.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!key) return null
+  const rt = getRadioRuntimeState()
+  if (rt.placeholderActive || (!state.active && !state.previous)) {
     if (key.includes('night transmission 01')) return rt.placeholder
     return null
   }
-  const found = rt.active.entries.filter(matches)
+
+  // Prefer the next entry in the real linear order when we know the previous
+  // airing. This disambiguates repeated titles (idents, same-named tracks) and
+  // keeps next-up accurate even if wall clocks drift a few seconds.
+  if (afterEntryId) {
+    let source: RadioSchedulePlan | null = null
+    let index = -1
+    if (state.active) {
+      index = state.active.entries.findIndex((e) => e.id === afterEntryId)
+      if (index >= 0) source = state.active
+    }
+    if (!source && state.previous) {
+      index = state.previous.entries.findIndex((e) => e.id === afterEntryId)
+      if (index >= 0) source = state.previous
+    }
+    if (source && index >= 0) {
+      let continuation: RadioScheduleEntry[]
+      if (source === state.previous && index === source.entries.length - 1 && state.active) {
+        continuation = state.active.entries
+      } else {
+        continuation = source.entries.slice(index + 1)
+      }
+      const next = continuation.find((entry) => entryMatchesTitle(entry, key))
+      if (next) return next
+    }
+  }
+
+  const candidates: RadioScheduleEntry[] = []
+  if (state.active) candidates.push(...state.active.entries)
+  if (state.previous) candidates.push(...state.previous.entries)
+  const found = candidates.filter((entry) => entryMatchesTitle(entry, key))
   if (found.length === 0) return null
   if (found.length === 1) return found[0]
-  // Prefer the occurrence closest to the current clock.
-  return found.reduce((best, entry) =>
-    Math.abs(entry.startAt - now) < Math.abs(best.startAt - now) ? entry : best,
-  )
+  const distance = (entry: RadioScheduleEntry): number => {
+    if (now >= entry.startAt && now < entry.endAt) return 0
+    return Math.abs(now - entry.startAt)
+  }
+  return found.reduce((best, entry) => (distance(entry) < distance(best) ? entry : best))
 }
 
 export function scheduleUpcoming(now = Date.now(), count = 5): RadioScheduleEntry[] {
@@ -404,26 +634,23 @@ export function scheduleUpcoming(now = Date.now(), count = 5): RadioScheduleEntr
     const placeholder = rt.placeholder ?? placeholderEntry(now)
     return Array.from({ length: 1 }, () => placeholder)
   }
-  const tracks = rt.active.entries.filter((e) => e.endAt > now)
-  if (tracks.length > 0) return tracks.slice(0, count)
-  // Cycle about to end: show the pending cycle's opening entries if ready.
+  const entries = rt.active.entries.filter((e) => e.endAt > now)
+  if (entries.length > 0) return entries.slice(0, count)
   if (rt.pending) return rt.pending.entries.slice(0, count)
   return []
 }
 
 /** Next entries after a specific on-air entry in the real linear schedule. */
 export function scheduleAfter(entry: RadioScheduleEntry | null, count = 5): RadioScheduleEntry[] {
-  const rt = getRadioRuntimeState()
   if (!entry) return scheduleUpcoming(Date.now(), count)
+  const rt = getRadioRuntimeState()
   if (entry.kind === 'voice' && entry.bucket === 'placeholder') {
     return rt.pending ? rt.pending.entries.slice(0, count) : [entry]
   }
-  if (!rt.active) return []
-  const index = rt.active.entries.findIndex((e) => e.id === entry.id)
-  if (index < 0) return []
-  const next = rt.active.entries.slice(index + 1, index + 1 + count)
-  if (next.length < count && rt.pending) {
-    next.push(...rt.pending.entries.slice(0, count - next.length))
+  const next = findFollowUpEntries(entry, count)
+  if (next.length === 0 && state.previous && state.previous.entries.some((e) => e.id === entry.id)) {
+    // Last entry of a finished cycle and a new plan is already active.
+    if (state.active) return state.active.entries.slice(0, count)
   }
   return next
 }

@@ -59,16 +59,25 @@ def sync_playlist(name) =
   end
 end
 
-def sync_all() =
-  sync_playlist("broadcast_cycle")
+def sync_slow() =
   sync_playlist("placeholder")
   sync_playlist("voice_overlay")
   sync_playlist("sstv_day")
   sync_playlist("sstv_night")
 end
 
+def sync_all() =
+  sync_playlist("broadcast_cycle")
+  sync_slow()
+end
+
 ignore(sync_all())
-thread.run(delay = 5., every = 5., sync_all)
+# The cycle playlist is watched by playlist() and swapped only when its
+# content really changes. Poll it often enough that a handover published a few
+# seconds before the current entry ends arrives in time; the other playlists
+# change rarely and can sync slower.
+thread.run(delay = 2., every = 2., fun () -> sync_playlist("broadcast_cycle"))
+thread.run(delay = 5., every = 5., sync_slow)
 
 # ── sources ──
 # playlist() is fallible while its file is missing/reloading; mksafe keeps a
@@ -81,21 +90,26 @@ def pl(name, keep_looping) =
   playlist(
     "#{state_dir}/#{name}.m3u8",
     mode = "normal",
-    reload_mode = "seconds",
-    reload = 5,
+    reload_mode = "watch",
     loop = keep_looping
   )
 end
 
-# The active cycle is a finite linear playlist. When it ends and the site has
-# not promoted a new cycle yet, fallback switches to the existing placeholder
-# transmission: night transmission 01, blank cover, static hum. The site
-# updates broadcast_cycle.m3u8 as soon as the background rebuild finishes;
-# fade.in gives the deployed cycle a long 0 -> track volume fade-in.
+# The active cycle is a finite linear playlist. playlist() watches the file
+# and only swaps its queue when the content really changes; a replacement
+# cycle written before an entry boundary lets the current track finish, then
+# starts entry 1 exactly at that boundary. When the cycle ends and the site
+# has not promoted a new one yet, fallback switches to the existing
+# placeholder transmission: night transmission 01, blank cover, static hum.
 placeholder = safe(pl("placeholder", true))
 
 cycle = pl("broadcast_cycle", false)
-cycle = fade.in(duration = 12., cycle)
+# Smooth per-track fades (overridden to zero for short SAM voice clips by the
+# playlist metadata). fade.in/out track-sensitive does not overlap tracks, so
+# the linear schedule timestamps/durations stay exact while the audio still
+# fades out and back in smoothly at every transition.
+cycle = fade.out(duration = 2.5, track_sensitive = true, override_duration = "liq_fade_out", cycle)
+cycle = fade.in(duration = 2.5, track_sensitive = true, override_duration = "liq_fade_in", cycle)
 broadcast = fallback(track_sensitive = false, [cycle, placeholder])
 broadcast = safe(broadcast)
 

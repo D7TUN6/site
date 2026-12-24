@@ -59,6 +59,18 @@ function fmtTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
+type CollectionTag = 'release' | 'unrelease' | 'analogue'
+
+// Radio entries carry the collection in their trackKey prefix (music tracks
+// have no prefix, exethyl is a released album too, unreleases/analogue are
+// explicit). System idents/voices have no collection badge.
+function collectionTagFor(trackKey?: string | null): CollectionTag | null {
+  if (!trackKey || trackKey.startsWith('sys:')) return null
+  if (trackKey.startsWith('unreleases:')) return 'unrelease'
+  if (trackKey.startsWith('analogue:')) return 'analogue'
+  return 'release'
+}
+
 export function RadioPage(_props: { lang: Lang }) {
   const player = usePlayer()
   const [state, { refetch }] = createResource(getRadioStateStable)
@@ -116,6 +128,7 @@ export function RadioPage(_props: { lang: Lang }) {
     if (!np || np.duration <= 0) return 0
     return Math.max(0, Math.min(100, (np.elapsed / np.duration) * 100))
   }
+  const collectionTag = () => collectionTagFor(nowPlaying()?.trackKey)
 
   const toggle = () => {
     if (player.state.radioActive) player.stopRadio()
@@ -154,7 +167,18 @@ export function RadioPage(_props: { lang: Lang }) {
       </div>
 
       <Show when={nowPlaying()}>
-        <div class="radio-now-playing" classList={{ 'radio-now-station-id': nowPlaying()!.isStationId }}>
+        <div
+          class="radio-now-playing"
+          classList={{
+            'radio-now-station-id': nowPlaying()!.isStationId,
+            'radio-now-has-tag': Boolean(collectionTag()),
+          }}
+        >
+          <Show when={collectionTag()}>
+            {(tag) => (
+              <span class={`radio-collection-tag radio-collection-tag-${tag()}`}>{`[${tag()}]`}</span>
+            )}
+          </Show>
           <Show when={nowPlaying()!.coverUrl}>
             <img
               class="radio-now-cover"

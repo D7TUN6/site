@@ -470,8 +470,10 @@ async function wavDurationSeconds(file: string, fallback: number): Promise<numbe
   try {
     const info = await stat(file)
     // Every generated jingle/voice/status clip is 44.1 kHz stereo 16-bit PCM.
+    // Keep the fractional duration: rounding every clip to whole seconds makes
+    // the published linear schedule drift away from the decoded audio.
     const bytesPerSecond = 44100 * 2 * 2
-    if (info.size > 44) return Math.max(1, Math.round((info.size - 44) / bytesPerSecond))
+    if (info.size > 44) return Math.max(1, (info.size - 44) / bytesPerSecond)
   } catch {
     /* missing file */
   }
@@ -516,7 +518,7 @@ async function collectVoiceAssets(root: string, db: DatabaseSync | null): Promis
 }
 
 function entryFromTrack(track: RadioTrack, entryId: string, startAt: number): RadioScheduleEntry {
-  const duration = Math.max(1, Math.round(track.duration || 180))
+  const duration = Math.max(1, Number(track.duration) || 180)
   return {
     id: entryId,
     kind: 'track',
@@ -539,7 +541,7 @@ function entryFromTrack(track: RadioTrack, entryId: string, startAt: number): Ra
 
 function entryFromVoice(asset: VoiceAsset, entryId: string, startAt: number, fallbackDuration = 8): RadioScheduleEntry {
   const isCollage = asset.slug === 'hour-collage' || asset.slug === 'collage'
-  const duration = fallbackDuration === 8 ? asset.duration || fallbackDuration : fallbackDuration
+  const duration = Math.max(1, fallbackDuration === 8 ? asset.duration || fallbackDuration : fallbackDuration)
   return {
     id: entryId,
     kind: isCollage ? 'collage' : asset.kind === 'voice' ? 'voice' : 'jingle',
@@ -561,9 +563,13 @@ function entryFromVoice(asset: VoiceAsset, entryId: string, startAt: number, fal
 }
 
 function schedulePlaylistEntry(entry: RadioScheduleEntry): string {
+  // Liquidsoap fades every music track in/out without shortening its
+  // metadata timeline; short SAM voice clips/idents stay unfaded so they
+  // remain intelligible.
+  const fade = entry.kind === 'track' ? '2.5' : '0.0'
   return [
-    `#EXTINF:${entry.duration},${metaValue(entry.artist)} - ${metaValue(entry.title)}`,
-    `annotate:title="${metaValue(entry.title)}",artist="${metaValue(entry.artist)}",album="${metaValue(entry.album)}",year="${metaValue(entry.year)}",cover="${metaValue(entry.coverUrl)}",track_key="${metaValue(entry.trackKey)}",genre="${metaValue(entry.genre)}",bucket="${metaValue(entry.bucket)}":${entry.filePath}`,
+    `#EXTINF:${entry.duration.toFixed(3)},${metaValue(entry.artist)} - ${metaValue(entry.title)}`,
+    `annotate:title="${metaValue(entry.title)}",artist="${metaValue(entry.artist)}",album="${metaValue(entry.album)}",year="${metaValue(entry.year)}",cover="${metaValue(entry.coverUrl)}",track_key="${metaValue(entry.trackKey)}",genre="${metaValue(entry.genre)}",bucket="${metaValue(entry.bucket)}",liq_fade_in="${fade}",liq_fade_out="${fade}":${entry.filePath}`,
   ].join('\n')
 }
 
@@ -649,6 +655,7 @@ export async function buildLinearSchedule(
     : null
 
   const entries: RadioScheduleEntry[] = []
+  const entryPrefix = `${mode}-${nonce}`
   let cursor = startAt
   let sequence = 0
   const nextEntry = (entry: RadioScheduleEntry) => {
@@ -679,26 +686,30 @@ export async function buildLinearSchedule(
     return asset
   }
 
-  for (const track of pool) {
+  for (let poolIndex = 0; poolIndex < pool.length; poolIndex++) {
+    const track = pool[poolIndex]
     // Insert top-of-hour collage when the local hour rolls over.
     const currentHour = new Date(cursor).getHours()
     if (collageAsset && currentHour !== lastHour) {
       lastHour = currentHour
-      nextEntry(entryFromVoice(collageAsset, `${mode}-${sequence}`, cursor, collageAsset.duration))
+      nextEntry(entryFromVoice(collageAsset, `${entryPrefix}-${sequence}`, cursor, collageAsset.duration))
     }
 
-    nextEntry(entryFromTrack(track, `${mode}-${sequence}`, cursor))
+    nextEntry(entryFromTrack(track, `${entryPrefix}-${sequence}`, cursor))
 
     // Heavy voice presence: an ident/status voice between tracks, plus a
     // second voice after every third track (and always one before a bucket
     // transition) so SAM is present "during and between" the programme.
     const every = mode === 'night' ? 2 : 2
-    if (sequence % every === 0 || track === pool[pool.length - 1]) {
+    // End the cycle on the last track (no trailing ident): the scheduler uses
+    // the last entry's duration to hand over to the next cycle cleanly.
+    const isLastTrack = poolIndex === pool.length - 1
+    if (!isLastTrack && sequence % every === 0) {
       const asset = nextVoice()
-      if (asset) nextEntry(entryFromVoice(asset, `${mode}-${sequence}`, cursor, asset.duration))
+      if (asset) nextEntry(entryFromVoice(asset, `${entryPrefix}-${sequence}`, cursor, asset.duration))
       if (sequence % 6 === 0) {
         const extra = nextVoice()
-        if (extra) nextEntry(entryFromVoice(extra, `${mode}-${sequence}`, cursor, extra.duration))
+        if (extra) nextEntry(entryFromVoice(extra, `${entryPrefix}-${sequence}`, cursor, extra.duration))
       }
     }
   }
@@ -707,7 +718,7 @@ export async function buildLinearSchedule(
   // cycle is never a one-track stub.
   if (entries.filter((e) => e.kind === 'track').length < 2 && pool.length > 0) {
     for (const track of pool) {
-      nextEntry(entryFromTrack(track, `${mode}-${sequence}`, cursor))
+      nextEntry(entryFromTrack(track, `${entryPrefix}-${sequence}`, cursor))
     }
   }
 
@@ -721,13 +732,17 @@ export async function buildLinearSchedule(
   }
 }
 
-export async function writeSchedulePlan(root: string, plan: RadioSchedulePlan, active: boolean): Promise<void> {
+export async function writeScheduleJson(root: string, plan: RadioSchedulePlan): Promise<void> {
   const dir = path.join(root, SCHEDULE_DIR)
   await mkdir(dir, { recursive: true })
   const planPath = path.join(dir, `${plan.mode}.json`)
   const tmpPlan = `${planPath}.tmp-${process.pid}`
   await writeFile(tmpPlan, `${JSON.stringify(plan, null, 2)}\n`, 'utf8')
   await rename(tmpPlan, planPath)
+}
+
+export async function writeSchedulePlan(root: string, plan: RadioSchedulePlan, active: boolean): Promise<void> {
+  await writeScheduleJson(root, plan)
   if (active) await writeActiveCyclePlaylist(root, plan)
 }
 
