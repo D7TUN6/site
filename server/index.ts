@@ -173,6 +173,10 @@ app.use('/api/payments/yookassa', requireFeature('shop'), createYooKassaRouter({
 app.use('/api/gallery', requireFeature('gallery'), createGalleryRouter({ db }))
 app.use('/api/video', requireFeature('video'), createVideoRouter({ db }))
 app.use('/api/storage', createStorageRouter())
+// Build the station's SAM idents, night beds, placeholder and SSTV cards before
+// the scheduler takes its first snapshot so the opening cycle already has all
+// generative assets.
+await ensureRadioAssets(ROOT, db).catch((err) => console.error('radio: initial asset build failed', err))
 app.use('/api/radio', requireFeature('radio'), createRadioRouter({ manifestPath: MANIFEST_PATH, db }))
 app.use('/api/home', createHomeRouter())
 app.use(
@@ -363,11 +367,6 @@ const errorHandler: express.ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(500).json({ error: err instanceof Error ? err.message : 'Internal Server Error' })
 }
 app.use(errorHandler)
-
-// Build the station's SAM idents, night beds and playlists before the first
-// listener arrives. Liquidsoap re-reads the playlists while on air, so this is
-// only needed for a cold start (or after an admin rebuild).
-await ensureRadioAssets(ROOT, db).catch((err) => console.error('radio: initial asset build failed', err))
 
 const server = app.listen(port, host, () => {
     console.log(`${process.env.SITE_NAME || process.env.VITE_SITE_TITLE || 'd7tun6-site'} api listening on http://${host}:${port}`)

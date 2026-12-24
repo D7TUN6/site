@@ -108,6 +108,7 @@ async function main(): Promise<void> {
     process.env.ICECAST_HOST ||= '127.0.0.1'
     process.env.ICECAST_PORT ||= '8000'
     process.env.ICECAST_MOUNT ||= '/stream.ogg'
+    process.env.ICECAST_SSTV_MOUNT ||= '/sstv.ogg'
     process.exit(await run('/usr/bin/liquidsoap', ['/app/radio/liquidsoap.liq']))
   }
   console.error(`unknown role: ${role}`)

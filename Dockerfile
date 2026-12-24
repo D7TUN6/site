@@ -23,7 +23,7 @@ RUN mkdir -p /libs && for b in /usr/bin/bash /usr/bin/curl /usr/bin/cp /usr/bin/
 FROM docker.io/library/python:3.14-slim-trixie AS venv
 RUN python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel \
  && python3 -m venv /opt/radio-venv \
- && /opt/radio-venv/bin/pip install --no-cache-dir --upgrade pip setuptools wheel essentia
+ && /opt/radio-venv/bin/pip install --no-cache-dir --upgrade pip setuptools wheel essentia pillow pysstv
 RUN mkdir -p /libs && for b in /usr/local/bin/python3.14; do ldd "$b" 2>/dev/null | awk '/=> \// {print $3}'; ldd "$b" 2>/dev/null | awk '/^\// {print $1}'; done > /tmp/libs.txt \
  && find /opt/radio-venv -name '*.so' -exec ldd {} + 2>/dev/null | awk '/=> \// {print $3}' >> /tmp/libs.txt \
  && sort -u /tmp/libs.txt | while read -r lib; do realdir=$(readlink -f "$(dirname "$lib")"); dest="/libs$realdir/$(basename "$lib")"; mkdir -p "$(dirname "$dest")"; cp -aL "$lib" "$dest" 2>/dev/null || true; done

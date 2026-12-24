@@ -16,10 +16,10 @@ import {
 } from '../../lib/radio-stats.js'
 import {
   JINGLE_DIR,
-  buildRadioPlaylists,
   ensureRadioAssets,
   loadRadioCatalog,
 } from '../../lib/radio-programming.js'
+import { requestRadioRebuild } from '../../lib/radio-scheduler.js'
 
 const RADIO_ROOT = path.join(ROOT, 'public', 'media', 'radio')
 
@@ -58,7 +58,17 @@ function startAnalysis(manifestPath: string, db: DatabaseSync): boolean {
   if (analyzeState.running) return false
   const out = path.join(ROOT, 'src', 'generated', 'radio-analysis.json')
   analyzeState = { running: true, startedAt: Date.now(), error: null, output: '' }
-  const child = spawn('bash', [path.join(ROOT, 'scripts', 'radio', 'analyze.sh'), manifestPath, out, '--jobs', '3'], {
+  const args = [
+    manifestPath,
+    out,
+    '--extra-manifest',
+    path.join(ROOT, 'src', 'generated', 'analogue-manifest.json'),
+    '--extra-manifest',
+    path.join(ROOT, 'src', 'generated', 'exethyl-manifest.json'),
+    '--jobs',
+    '3',
+  ]
+  const child = spawn('bash', [path.join(ROOT, 'scripts', 'radio', 'analyze.sh'), ...args], {
     cwd: ROOT,
     env: { ...process.env, RADIO_ROOT: ROOT },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -80,7 +90,7 @@ function startAnalysis(manifestPath: string, db: DatabaseSync): boolean {
       output: tail,
     }
     if (code === 0) {
-      void buildRadioPlaylists(ROOT, db).catch((err) => console.error('radio: rebuild after analysis failed', err))
+      requestRadioRebuild(ROOT, db, { live: true })
     }
   })
   return true
@@ -118,6 +128,12 @@ export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync;
           deep: catalog.deep.length,
           night: catalog.night.length,
           rejected: catalog.rejected.length,
+          hard: catalog.hard.length,
+          normal: catalog.normal.length,
+          ambient: catalog.ambient.length,
+          light: catalog.light.length,
+          liminal: catalog.liminal.length,
+          day: catalog.day.length,
         },
         stats: topTrackStats(db, 15),
       })
@@ -142,6 +158,7 @@ export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync;
   router.post('/rebuild', enforceSameOrigin, requireAdmin, async (_req, res) => {
     try {
       const result = await ensureRadioAssets(ROOT, db)
+      requestRadioRebuild(ROOT, db, { live: true })
       return res.json({ ok: true, ...result })
     } catch (err) {
       console.error('admin radio rebuild failed', err)
@@ -153,6 +170,7 @@ export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync;
   router.post('/regenerate-stream', enforceSameOrigin, requireAdmin, async (_req, res) => {
     try {
       const result = await ensureRadioAssets(ROOT, db)
+      requestRadioRebuild(ROOT, db, { live: true })
       return res.json({ ok: true, ...result })
     } catch (err) {
       console.error('admin radio regenerate failed', err)
@@ -166,6 +184,7 @@ export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync;
     try {
       const jingle = createJingle(db, input)
       await ensureRadioAssets(ROOT, db)
+      requestRadioRebuild(ROOT, db, { live: true })
       return res.json({ ok: true, jingle: getJingle(db, jingle.id) })
     } catch (err) {
       console.error('admin radio create jingle failed', err)
@@ -180,6 +199,7 @@ export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync;
       const jingle = updateJingle(db, id, jingleInput(req.body || {}))
       if (!jingle) return res.status(404).json({ error: 'Jingle not found' })
       await ensureRadioAssets(ROOT, db)
+      requestRadioRebuild(ROOT, db, { live: true })
       return res.json({ ok: true, jingle })
     } catch (err) {
       console.error('admin radio update jingle failed', err)
@@ -196,6 +216,7 @@ export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync;
       // Touch updated_at so ensureRadioAssets re-renders this file.
       updateJingle(db, id, { text: jingle.text })
       await ensureRadioAssets(ROOT, db)
+      requestRadioRebuild(ROOT, db, { live: true })
       return res.json({ ok: true })
     } catch (err) {
       console.error('admin radio regenerate jingle failed', err)
@@ -212,6 +233,7 @@ export function createAdminRadioRouter({ db, manifestPath }: { db: DatabaseSync;
       deleteJingle(db, id)
       await rm(path.join(ROOT, JINGLE_DIR, jingle.fileName), { force: true }).catch(() => {})
       await ensureRadioAssets(ROOT, db)
+      requestRadioRebuild(ROOT, db, { live: true })
       return res.json({ ok: true })
     } catch (err) {
       console.error('admin radio delete jingle failed', err)

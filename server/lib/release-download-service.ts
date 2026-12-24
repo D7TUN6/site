@@ -31,8 +31,8 @@ export type DownloadOptions = {
   bitrate: number
 }
 
-type ManifestTrack = { index: number; title: string; sourceUrl: string | null; previewUrl?: string | null; sourceSampleRate?: number | null }
-type ManifestRelease = { slug: string; sourceDirName?: string; albumName?: string; coverUrl?: string | null; releaseDate?: string; releaseType?: string | null; genre?: { en?: string; ru?: string }; tracks: ManifestTrack[] }
+type ManifestTrack = { index: number; title: string; artist?: string | null; album?: string | null; sourceUrl: string | null; previewUrl?: string | null; sourceSampleRate?: number | null }
+type ManifestRelease = { slug: string; sourceDirName?: string; albumName?: string; artist?: string; coverUrl?: string | null; releaseDate?: string; releaseType?: string | null; genre?: { en?: string; ru?: string }; tracks: ManifestTrack[] }
 
 class PublicRequestError extends Error {
   status: number
@@ -473,8 +473,8 @@ export class ReleaseDownloadService {
   }
 
   #metadataForTrack(release: ManifestRelease, track: ManifestTrack): AudioMetadata {
-    const artist = 'D7TUN6'
-    const album = release.albumName || release.slug
+    const artist = track.artist || release.artist || 'D7TUN6'
+    const album = track.album || release.albumName || release.slug
     return {
       title: track.title,
       artist,

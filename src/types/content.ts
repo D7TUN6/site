@@ -90,6 +90,8 @@ export type AudioBitrateMode = 'cbr' | 'vbr'
 export type ReleaseTrack = {
   index: number
   title: string
+  artist?: string | null
+  album?: string | null
   url: string
   streamUrl: string | null
   sourceUrl: string | null
@@ -185,6 +187,10 @@ export type RadioState = {
   mode?: 'night' | 'day'
   genres?: string[]
   analysed?: number
+  cycleId?: string | null
+  cycleEndsAt?: number | null
+  rebuilding?: boolean
+  placeholder?: boolean
 }
 
 export type NowPlayingInfo = {
@@ -206,7 +212,7 @@ export type NowPlayingInfo = {
   /** Epoch ms (server clock) identity of the current airing. */
   startTimestamp?: number
   source?: 'live' | 'estimated'
-  upcoming?: { title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean }[]
+  upcoming?: { title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean; trackKey?: string }[]
   regeneratedAt?: string | null
 }
 

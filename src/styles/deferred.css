@@ -13383,3 +13383,112 @@ html.tier-0 .site-pip,
 html.tier-1 .site-pip {
   box-shadow: none;
 }
+
+/* Long radio / release titles: keep the progress bar and player controls from
+   being crushed by a single very long track name. The title truncates inside
+   a bounded meta column on the bottom bar and wraps inside the radio card. */
+.now-playing-bar-inner {
+  min-width: 0;
+}
+
+.now-playing-info {
+  flex: 0 1 280px;
+  max-width: min(34vw, 360px);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.now-playing-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.now-playing-title,
+.now-playing-artist {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now-playing-seek {
+  flex: 1 1 260px;
+  min-width: 180px;
+}
+
+.now-playing-seek-time {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.radio-now-info {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.radio-now-track {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.radio-now-artist,
+.radio-now-album {
+  overflow-wrap: anywhere;
+}
+
+.radio-now-progress {
+  min-width: 0;
+  width: 100%;
+}
+
+.radio-now-bar {
+  flex: 1 1 auto;
+  min-width: 80px;
+  width: 0;
+}
+
+.radio-now-elapsed,
+.radio-now-duration {
+  flex: 0 0 auto;
+}
+
+.now-playing-fullscreen-meta h2,
+.now-playing-fullscreen-meta p,
+.now-playing-fullscreen-artist {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .now-playing-info {
+    flex: 1 1 auto;
+    max-width: min(52vw, 220px);
+  }
+
+  .now-playing-seek {
+    min-width: 140px;
+  }
+
+  .radio-now-playing {
+    flex-wrap: nowrap;
+  }
+
+  .radio-now-cover {
+    flex: 0 0 72px;
+    height: 72px;
+    width: 72px;
+  }
+
+  .radio-now-progress {
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+  }
+}
