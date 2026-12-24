@@ -282,6 +282,7 @@ async function findTrackFiles(tracksDir: string): Promise<string[]> {
 
 type FlatMeta = {
   title?: string
+  slug?: string
   artist?: string
   date?: string
   cover?: string
@@ -412,8 +413,9 @@ async function buildFlatRelease(albumDir: string, dirName: string, meta: FlatMet
 
   const genreEn = genres.main[0] || 'electronic'
   const genreRu = genres.main[0] || 'electronic'
+  const slug = String(meta.slug || '').trim() || slugify(dirName)
   return {
-    slug: slugify(dirName),
+    slug: slug,
     albumName,
     sourceDirName: dirName,
     artist,

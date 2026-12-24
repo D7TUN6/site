@@ -48,6 +48,8 @@ COPY --from=sysdeps /usr/share/liquidsoap-lang /usr/share/liquidsoap-lang
 COPY --from=sysdeps /usr/lib/x86_64-linux-gnu/ocaml /usr/lib/x86_64-linux-gnu/ocaml
 COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=venv /usr/local/bin/python3.14 /usr/local/bin/python3.14
+COPY --from=venv /usr/local/bin/python3 /usr/local/bin/python3
+COPY --from=venv /usr/local/bin/python /usr/local/bin/python
 COPY --from=venv /usr/local/lib/python3.14 /usr/local/lib/python3.14
 COPY --from=venv /opt/radio-venv /opt/radio-venv
 

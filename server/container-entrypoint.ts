@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chownSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const role = process.argv[2] ?? 'web'
@@ -25,9 +25,15 @@ function secretEnv(file: string, envName: string): void {
   }
 }
 
-function run(cmd: string, args: string[], cwd?: string): Promise<number> {
+function run(cmd: string, args: string[], cwd?: string, uid?: number, gid?: number): Promise<number> {
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd, stdio: 'inherit', env: process.env })
+    const child = spawn(cmd, args, {
+      cwd,
+      stdio: 'inherit',
+      env: process.env,
+      ...(uid !== undefined ? { uid } : {}),
+      ...(gid !== undefined ? { gid } : {}),
+    })
     for (const signal of ['SIGTERM', 'SIGINT'] as const) {
       process.on(signal, () => {
         try {
@@ -66,6 +72,40 @@ function seedGenerated(): void {
   }
 }
 
+// liquidsoap creates its playlist sources while evaluating liquidsoap.liq. If
+// the state files do not exist yet (the web allocation may still be starting),
+// those sources can stay stuck on their failed initial request. Wait for the
+// site playlists and seed them before spawning liquidsoap.
+async function seedRadioPlaylists(stateDir: string): Promise<void> {
+  const base = `http://${process.env.PLAYLIST_HOST}:${process.env.PLAYLIST_PORT}/api/radio/playlist`
+  const required = ['broadcast_cycle', 'placeholder', 'voice_overlay']
+  const optional = ['sstv_day', 'sstv_night']
+  const have = new Set<string>()
+  const deadline = Date.now() + 120_000
+  while (Date.now() < deadline && !required.every((name) => have.has(name))) {
+    for (const name of [...required, ...optional]) {
+      if (have.has(name)) continue
+      try {
+        const res = await fetch(`${base}/${name}.m3u8`, { signal: AbortSignal.timeout(5_000) })
+        if (!res.ok) continue
+        const body = await res.text()
+        if (!body.trim()) continue
+        writeFileSync(join(stateDir, `${name}.m3u8`), body)
+        have.add(name)
+      } catch {
+        // Web allocation not reachable yet; retry on the next pass.
+      }
+    }
+    if (required.every((name) => have.has(name))) break
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+  }
+  for (const name of [...required, ...optional]) {
+    if (have.has(name)) continue
+    const dest = join(stateDir, `${name}.m3u8`)
+    if (!existsSync(dest)) writeFileSync(dest, '#EXTM3U\n')
+  }
+}
+
 function templateIcecast(): string {
   secretEnv('/run/secrets/icecast-source-password', 'ICE_SOURCE_PASSWORD')
   secretEnv('/run/secrets/icecast-relay-password', 'ICE_RELAY_PASSWORD')
@@ -97,7 +137,16 @@ async function main(): Promise<void> {
     process.exit(await run(process.execPath, ['index.ts'], '/app/worker'))
   }
   if (role === 'icecast') {
-    process.exit(await run('/usr/bin/icecast', ['-c', templateIcecast()]))
+    const config = templateIcecast()
+    if (process.getuid?.() === 0) {
+      // Icecast refuses to run as root. Drop to the distroless nonroot uid
+      // after templating secrets and chowning the tmp dirs it writes to.
+      for (const path of ['/tmp/icecast-state', '/tmp/icecast-logs', config]) {
+        chownSync(path, 65532, 65532)
+      }
+      process.exit(await run('/usr/bin/icecast', ['-c', config], undefined, 65532, 65532))
+    }
+    process.exit(await run('/usr/bin/icecast', ['-c', config]))
   }
   if (role === 'liquidsoap') {
     process.env.RADIO_STATE_DIR ||= '/tmp/radio-state'
@@ -109,6 +158,7 @@ async function main(): Promise<void> {
     process.env.ICECAST_PORT ||= '8000'
     process.env.ICECAST_MOUNT ||= '/stream.ogg'
     process.env.ICECAST_SSTV_MOUNT ||= '/sstv.ogg'
+    await seedRadioPlaylists(process.env.RADIO_STATE_DIR)
     process.exit(await run('/usr/bin/liquidsoap', ['/app/radio/liquidsoap.liq']))
   }
   console.error(`unknown role: ${role}`)

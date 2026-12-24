@@ -8,6 +8,10 @@
 # the background rebuild finishes, and streams to Icecast. Nothing is decided
 # randomly in liquidsoap.
 
+# The production rootless container maps container uid 0 to the host site user
+# so it can read the media tree; allow that explicitly.
+settings.init.allow_root := true
+
 # ── logging ──
 set("log.file", false)
 set("log.stdout", true)
