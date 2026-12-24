@@ -644,7 +644,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                     collection={() => {
                       const key = player.state.radioTrack?.trackKey ?? ''
                       const prefix = key.split(':')[0]
-                      return prefix === 'analogue' || prefix === 'exethyl' ? prefix : undefined
+                      return prefix === 'analogue' || prefix === 'exethyl' || prefix === 'unreleases' ? prefix : undefined
                     }}
                   />
               </div>

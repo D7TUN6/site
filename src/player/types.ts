@@ -22,7 +22,7 @@ export type GlobalPlayerTrack = {
 
 export type GlobalPlayerQueue = {
   queueKey: string
-  collection?: 'music' | 'analogue' | 'exethyl'
+  collection?: 'music' | 'analogue' | 'exethyl' | 'unreleases'
   artist: string
   albumTitle: string
   coverUrl: string
@@ -71,7 +71,7 @@ export type PlayerState = {
 
 export type PersistedPlayerState = {
   queueKey: string
-  collection?: 'music' | 'analogue' | 'exethyl'
+  collection?: 'music' | 'analogue' | 'exethyl' | 'unreleases'
   currentIndex: number
   /** Original 1-based track index of the current item — survives queue reshapes (e.g. pre-order filtering). */
   trackIndex?: number | null

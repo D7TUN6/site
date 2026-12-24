@@ -97,7 +97,7 @@ function getCore() {
 
 async function buildQueueFromReleaseSlug(
   slug: string,
-  collection?: 'music' | 'analogue' | 'exethyl',
+  collection?: 'music' | 'analogue' | 'exethyl' | 'unreleases',
 ): Promise<GlobalPlayerQueue | null> {
   const release = getCollectionManifest(collection ?? 'music').getBySlug(slug)
   if (!release) return null

@@ -7,7 +7,7 @@ export type { GlobalPlayerTrack }
 export function buildPlayerQueueFromRelease(
   release: ReleaseEntry,
   _lang: Lang,
-  collection?: 'music' | 'analogue' | 'exethyl',
+  collection?: 'music' | 'analogue' | 'exethyl' | 'unreleases',
 ): GlobalPlayerQueue {
   // During pre-order only previewable tracks are queued.
   const queueTracks = isPreOrder(release) ? release.tracks.filter((t) => !isTrackLocked(release, t)) : release.tracks

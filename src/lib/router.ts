@@ -68,7 +68,7 @@ export function resolvePageTitle(route: string, lang: Lang): string {
     const release = getReleaseBySlug(route.slice('music/'.length))
     if (release) return `${release.albumName.toLowerCase()} - ${SITE_TITLE}`
   } else if (
-    (section === 'analogue' || section === 'exethyl') &&
+    (section === 'analogue' || section === 'exethyl' || section === 'unreleases') &&
     route.startsWith(`${section}/`)
   ) {
     const release = getCollectionManifest(section).getBySlug(route.slice(section.length + 1))

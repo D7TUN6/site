@@ -53,6 +53,7 @@ const PUBLIC_DIR = path.join(ROOT, 'public')
 const MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'release-manifest.json')
 const ANALOGUE_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'analogue-manifest.json')
 const EXETHYL_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'exethyl-manifest.json')
+const UNRELEASES_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'unreleases-manifest.json')
 const CONTENT_ROOT = path.join(ROOT, 'content', 'mdx')
 const APP_ORIGIN_URL = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
 const SITE_HOST = new URL(APP_ORIGIN_URL).hostname
@@ -136,6 +137,13 @@ const exethylService = new ReleaseDownloadService({
 })
 await exethylService.bootstrap()
 onRebuildComplete(() => exethylService.reloadManifest())
+const unreleasesService = new ReleaseDownloadService({
+  root: ROOT,
+  manifestPath: UNRELEASES_MANIFEST_PATH,
+  mediaRelDir: 'unreleases',
+})
+await unreleasesService.bootstrap()
+onRebuildComplete(() => unreleasesService.reloadManifest())
 const orderHub = createOrderHub()
 
 app.use('/api/releases', createReleaseRouter({ db }))
@@ -144,6 +152,8 @@ app.use('/api/analogue/releases', createReleaseRouter({ db, manifestPath: ANALOG
 app.use('/api/analogue/releases', createDownloadRouter(analogueService))
 app.use('/api/exethyl/releases', createReleaseRouter({ db, manifestPath: EXETHYL_MANIFEST_PATH }))
 app.use('/api/exethyl/releases', createDownloadRouter(exethylService))
+app.use('/api/unreleases/releases', createReleaseRouter({ db, manifestPath: UNRELEASES_MANIFEST_PATH }))
+app.use('/api/unreleases/releases', createDownloadRouter(unreleasesService))
 app.use('/api/auth', createAuthRouter({ db }))
 app.use(
   '/api/admin',
@@ -182,7 +192,7 @@ app.use('/api/home', createHomeRouter())
 app.use(
   '/api',
   createStreamRouter(
-    { music: MANIFEST_PATH, analogue: ANALOGUE_MANIFEST_PATH, exethyl: EXETHYL_MANIFEST_PATH },
+    { music: MANIFEST_PATH, analogue: ANALOGUE_MANIFEST_PATH, exethyl: EXETHYL_MANIFEST_PATH, unreleases: UNRELEASES_MANIFEST_PATH },
     PUBLIC_DIR,
   ),
 )
