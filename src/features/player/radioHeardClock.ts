@@ -3,11 +3,12 @@
  *
  * The listener hears the live Ogg stream behind the air metadata: the browser
  * keeps a decoded buffer of a few seconds, so the server's startTimestamp /
- * elapsed describes the encoder, not the speaker. Liquidsoap starts the next
- * track inside a ~4 s crossfade, so the announcement also lands a few seconds
- * before the previous file's nominal duration has elapsed. Waiting for the
- * element to reach that file duration therefore leaves the title and the bar
- * several seconds behind what is being heard — the reported lag.
+ * elapsed describes the encoder, not the speaker. Every track transition
+ * happens on the linear schedule boundary (no overlapping crossfade), but the
+ * announcement still reaches the client before the ear has played through the
+ * decoded buffer lead. Waiting for the element to reach that file duration
+ * without accounting for the lead leaves the title and bar behind what is
+ * being heard.
  *
  * This clock keeps the track the *ear* is in:
  *

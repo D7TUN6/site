@@ -13424,11 +13424,61 @@ html.tier-1 .site-pip {
   white-space: nowrap;
 }
 
+.radio-now-playing {
+  position: relative;
+}
+
 .radio-now-info {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
+}
+
+.radio-now-has-tag .radio-now-info {
+  padding-top: 22px;
+}
+
+.radio-collection-tag {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-10);
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-6);
+  border: 1px solid transparent;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-07);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.radio-collection-tag-release {
+  background: #4b1f8f;
+  border-color: #7c3aed;
+  color: #f5edff;
+}
+
+.radio-collection-tag-unrelease {
+  background: #ff69b4;
+  border-color: #ff9ac9;
+  color: #2a0d1d;
+}
+
+.radio-collection-tag-analogue {
+  background: #d3d3d3;
+  border-color: #efefef;
+  color: #1c1922;
+}
+
+.radio-like-btn {
+  align-self: flex-start;
+  width: auto;
+  white-space: nowrap;
 }
 
 .radio-now-track {

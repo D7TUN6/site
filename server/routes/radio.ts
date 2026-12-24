@@ -15,6 +15,8 @@ import {
   type RadioTrack,
 } from '../lib/radio-programming.js'
 import {
+  alignActivePlanStart,
+  findScheduleEntryById,
   findScheduleEntryByTitle,
   getRadioRuntimeState,
   requestRadioRebuild,
@@ -64,6 +66,8 @@ type IcecastSource = {
   album?: string
   genre?: string
   listeners?: number
+  stream_start?: string
+  stream_start_iso8601?: string
   metadata?: Record<string, string>
   /** Ring buffer of the most recent airings; the current track is last. */
   playlist?: { trackList?: Array<IcecastTrackEntry | null> }
@@ -121,6 +125,8 @@ let trackByKey = new Map<string, RadioTrack>()
 // the first time we observed each title to derive an elapsed time. The same
 // transition is what records a play exactly once.
 let liveTrackKey: string | null = null
+let liveScheduleEntryId: string | null = null
+let liveStreamKey: string | null = null
 let liveTrackStartedAt = 0
 let liveTrackDuration = 0
 // Icecast keeps the last N airings (current last). A same-title re-airing
@@ -181,6 +187,7 @@ function isIdentLikeTitle(rawTitle: string): boolean {
   if (!needle) return false
   return (
     needle.includes('[sys_id') ||
+    needle.includes('[sys_voice') ||
     /(?:^|\s-\s)station[\s_-]*id(?:ent)?\s*$/.test(needle) ||
     /(?:^|\s-\s)top of hour\s*$/.test(needle)
   )
@@ -241,6 +248,30 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   const artist = source.artist || source.metadata?.artist || ''
   const now = Date.now()
 
+  // A freshly started source always begins on entry 1 of the freshly written
+  // cycle (liquidsoap was seeded from broadcast_cycle.m3u8). Liquidsoap takes
+  // seconds to boot after that file appears; anchor the published plan to the
+  // real stream start so elapsed/duration/next-up describe what is heard.
+  const parsedStreamStarts = [source.stream_start_iso8601, source.stream_start]
+    .map((value) => (value ? Date.parse(value) : NaN))
+    .filter((value) => Number.isFinite(value))
+  const streamStartMs = parsedStreamStarts.length > 0 ? parsedStreamStarts[0] : NaN
+  if (Number.isFinite(streamStartMs) && Math.abs(now - streamStartMs) < 180_000) {
+    const streamKey = String(streamStartMs)
+    if (streamKey !== liveStreamKey) {
+      const aligned = alignActivePlanStart(streamStartMs, rawTitle)
+      if (aligned) {
+        liveStreamKey = streamKey
+        liveTrackKey = null
+        liveTrackListSignature = null
+        liveScheduleEntryId = null
+        liveTrackStartedAt = 0
+        liveTrackDuration = 0
+        lastMusicTrack = null
+      }
+    }
+  }
+
   // Icecast titles come from the annotate metadata we generated in the linear
   // playlist. Match the on-air title back to that exact planned entry so the
   // cover/album/duration and the next-up list come from the real schedule.
@@ -250,12 +281,60 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     const parts = rawTitle.split(' - ')
     for (let i = 1; i < parts.length; i++) rawTitleCandidates.push(parts.slice(i).join(' - '))
   }
-  let scheduleEntry: RadioScheduleEntry | null = null
-  for (const candidate of rawTitleCandidates) {
-    scheduleEntry = findScheduleEntryByTitle(candidate, now)
-    if (scheduleEntry) break
+  const findEntry = (afterId: string | null): RadioScheduleEntry | null => {
+    for (const candidate of rawTitleCandidates) {
+      const hit = findScheduleEntryByTitle(candidate, now, afterId)
+      if (hit) return hit
+    }
+    return null
   }
+
   const normalizedRaw = rawTitle.trim().toLowerCase().replace(/\s+/g, ' ')
+  const list = (source.playlist?.trackList ?? []).filter(
+    (entry): entry is IcecastTrackEntry => Boolean(entry),
+  )
+  const listSignature = list.length > 0 ? JSON.stringify(list) : null
+  const lastEntry = list.length > 0 ? list[list.length - 1] : null
+  const lastEntryTitle = (lastEntry?.title || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  const lastEntryMatches = Boolean(
+    lastEntryTitle &&
+      (lastEntryTitle === normalizedRaw ||
+        normalizedRaw.endsWith(lastEntryTitle) ||
+        (resolvedCatalog &&
+          resolvedCatalog.title.trim().toLowerCase().replace(/\s+/g, ' ') === lastEntryTitle)),
+  )
+
+  const rawKey = `${artist}\u0000${rawTitle}`
+  const titleChanged = rawKey !== liveTrackKey
+  // A repeated title produces no metadata change, but Icecast appends it to
+  // the history ring. Treat that shift as a new airing.
+  const listAdvanced =
+    !titleChanged &&
+    liveTrackListSignature !== null &&
+    listSignature !== null &&
+    listSignature !== liveTrackListSignature &&
+    lastEntryMatches
+  // Last resort when the whole ring is the same title: the file has clearly
+  // outlived its scheduled duration, so a new airing must have started.
+  const durationExpired =
+    !titleChanged &&
+    !listAdvanced &&
+    liveTrackStartedAt > 0 &&
+    liveTrackDuration > 0 &&
+    now - liveTrackStartedAt > (liveTrackDuration + REPEAT_GRACE_SECONDS) * 1000
+  const boundary = titleChanged || listAdvanced || durationExpired
+
+  // On a boundary advance through the linear schedule from the previous
+  // entry, which disambiguates repeated idents/track titles. Between
+  // boundaries keep the same planned entry instead of re-matching by title
+  // against a newly published/previous plan (that used to reset progress).
+  let scheduleEntry: RadioScheduleEntry | null
+  if (boundary) {
+    scheduleEntry = findEntry(liveScheduleEntryId) ?? findEntry(null)
+  } else {
+    scheduleEntry = findScheduleEntryById(liveScheduleEntryId) ?? findEntry(null)
+  }
+
   const isIdent =
     isIdentLikeTitle(rawTitle) ||
     Boolean(scheduleEntry?.isStationId) ||
@@ -270,43 +349,15 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   const bed = meta ? null : findBedByTitle(playedTitle)
   const duration = scheduleEntry?.duration || meta?.duration || bed?.duration || 0
 
-  const list = (source.playlist?.trackList ?? []).filter(
-    (entry): entry is IcecastTrackEntry => Boolean(entry),
-  )
-  const listSignature = list.length > 0 ? JSON.stringify(list) : null
-  const lastEntry = list.length > 0 ? list[list.length - 1] : null
-  const lastEntryMatches = Boolean(
-    lastEntry &&
-      (lastEntry.title === playedTitle ||
-        (lastEntry.title && playedTitle.endsWith(lastEntry.title))),
-  )
-
-  const key = `${scheduleEntry?.id || ''}\u0000${artist}\u0000${playedTitle}`
-  const titleChanged = key !== liveTrackKey
-  // A repeated title produces no metadata change, but Icecast appends it to
-  // the history ring. Treat that shift as a new airing.
-  const listAdvanced =
-    !titleChanged &&
-    liveTrackListSignature !== null &&
-    listSignature !== null &&
-    listSignature !== liveTrackListSignature &&
-    lastEntryMatches
-  // Last resort when the whole ring is the same title: the file has clearly
-  // outlived its scheduled duration, so a new airing must have started.
-  const durationExpired =
-    !titleChanged &&
-    !listAdvanced &&
-    liveTrackDuration > 0 &&
-    now - liveTrackStartedAt > (liveTrackDuration + REPEAT_GRACE_SECONDS) * 1000
-  const boundary = titleChanged || listAdvanced || durationExpired
-
   if (boundary) {
-    liveTrackKey = key
-    // If the server just restarted mid-track, the linear schedule already
-    // knows when this entry started; keep that anchor instead of zeroing the
-    // progress bar.
+    liveTrackKey = rawKey
+    liveScheduleEntryId = scheduleEntry?.id ?? null
+    // If the server started mid-track, the linear schedule knows when this
+    // entry began; keep that anchor instead of zeroing the progress bar.
     const scheduledStart =
-      scheduleEntry && now >= scheduleEntry.startAt && now < scheduleEntry.endAt ? scheduleEntry.startAt : now
+      scheduleEntry && now >= scheduleEntry.startAt - 2_000 && now < scheduleEntry.endAt + 1_000
+        ? scheduleEntry.startAt
+        : now
     liveTrackStartedAt = scheduledStart
     liveTrackDuration = duration
     if (!isIdent) {
@@ -315,8 +366,6 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
       } else if (played && db) {
         recordPlay(db, played.trackKey, played.title, played.album)
       }
-    }
-    if (!isIdent) {
       lastMusicTrack = {
         title: scheduleEntry?.title || meta?.title || bed?.title || playedTitle,
         artist: scheduleEntry?.artist || meta?.artist || artist || 'd7tun6',
@@ -610,7 +659,7 @@ export function createRadioRouter({ db }: { manifestPath?: string; db: DatabaseS
 
   router.get('/broadcast', async (_req, res) => {
     const source = await fetchIcecastSource()
-    const entry = findScheduleEntryByTitle(source?.title || '', Date.now())
+    const entry = findScheduleEntryByTitle(source?.title || '', Date.now(), liveScheduleEntryId)
     res.json({
       ok: true,
       mode: getRadioRuntimeState().mode,

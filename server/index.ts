@@ -183,6 +183,11 @@ app.use('/api/payments/yookassa', requireFeature('shop'), createYooKassaRouter({
 app.use('/api/gallery', requireFeature('gallery'), createGalleryRouter({ db }))
 app.use('/api/video', requireFeature('video'), createVideoRouter({ db }))
 app.use('/api/storage', createStorageRouter())
+// A freshly started web process builds a new linear cycle anchored to now.
+// Drop the previous process's cycle file before the API starts listening so a
+// newly started liquidsoap waits for the fresh playlist instead of briefly
+// playing the stale cycle left on persistent media.
+await rm(path.join(PUBLIC_DIR, 'media', 'radio', 'playlists', 'broadcast_cycle.m3u8'), { force: true }).catch(() => {})
 // Build the station's SAM idents, night beds, placeholder and SSTV cards before
 // the scheduler takes its first snapshot so the opening cycle already has all
 // generative assets.
