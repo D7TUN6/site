@@ -107,6 +107,9 @@ cycle = pl("broadcast_cycle", false)
 # Pre-buffer decoded audio so a slow network-file read or a heavy FLAC/WAV
 # cannot leave the main clock emitting silence while the overlay still plays.
 cycle = buffer(buffer = 3.0, max = 12.0, fallible = true, cycle)
+# Last-resort watchdog: if a stalled decoder still produces prolonged silence
+# inside a track, advance past that entry so the broadcast recovers by itself.
+cycle = blank.skip(threshold = -48.0, max_blank = 6.0, min_noise = 0.3, track_sensitive = false, cycle)
 # Smooth per-track fades (small positive fade on the rare top-of-hour ident so
 # Liquidsoap's on_end/fade bookkeeping always sees a nonzero fade duration;
 # liq_fade_out="0.0" breaks the fade wrapper at track boundaries). fade.in/out
@@ -117,18 +120,6 @@ cycle = fade.out(duration = 2.5, track_sensitive = true, override_duration = "li
 cycle = fade.in(duration = 2.5, track_sensitive = true, override_duration = "liq_fade_in", cycle)
 broadcast = fallback(track_sensitive = false, [cycle, placeholder])
 broadcast = safe(broadcast)
-
-# Last-resort watchdog: if a stalled decoder still produces prolonged silence
-# inside a track, advance past that entry so the broadcast recovers by itself.
-broadcast = blank.detect(max_blank = 6.0, min_noise = 0.3, threshold = -48.0, track_sensitive = false, broadcast)
-last_silence_skip = ref(0.0)
-broadcast.on_blank(synchronous = false, fun () ->
-  if time() - last_silence_skip() > 20.0 then
-    last_silence_skip := time()
-    log("radio: prolonged silence detected, skipping stalled broadcast entry")
-    ignore(cycle.skip())
-  end
-)
 
 # SAM voice messages stay sparse and intentional: only station idents from
 # voice_overlay, spaced twelve minutes apart by stereo silent chunks, and
