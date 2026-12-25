@@ -23,6 +23,7 @@ import {
   startRadioScheduler,
 } from '../lib/radio-scheduler.js'
 import { isLikedBy, likeCounts, recordPlay, toggleTrackLike } from '../lib/radio-stats.js'
+import { parseIcecastStatus, pickRadioSource, type IcecastSource, type IcecastTrackEntry } from '../lib/icecast-status.js'
 
 const ROOT = process.cwd()
 const RADIO_DIR = path.join(ROOT, 'public', 'media', 'radio')
@@ -51,47 +52,12 @@ const PLAYABLE_PLAYLISTS = new Set([
   'sstv_night',
 ])
 
-type IcecastTrackEntry = {
-  title?: string
-  creator?: string
-  album?: string
-  trackNum?: number
-}
-
-type IcecastSource = {
-  title?: string
-  artist?: string
-  album?: string
-  genre?: string
-  listeners?: number
-  stream_start?: string
-  stream_start_iso8601?: string
-  metadata?: Record<string, string>
-  /** Ring buffer of the most recent airings; the current track is last. */
-  playlist?: { trackList?: Array<IcecastTrackEntry | null> }
-}
-
 async function fetchIcecastSource(): Promise<IcecastSource | null> {
   try {
     const res = await fetch(ICECAST_STATUS_URL, { signal: AbortSignal.timeout(2_000) })
     if (!res.ok) return null
-    const data = (await res.json()) as { icestats?: { source?: IcecastSource | IcecastSource[] } }
-    const src = data.icestats?.source
-    if (!src) return null
-    const sources = Array.isArray(src) ? src : [src]
-    // Icecast lists the SSTV mount alongside the music stream; always pick the
-    // source matching our radio mount, never the first title-bearing entry.
-    const mount = (item: IcecastSource): string => {
-      const raw = (item as { listenurl?: string }).listenurl || ''
-      return raw.replace(/^[a-z]+:\/\/[^/]+/i, '')
-    }
-    return (
-      sources.find((item) => mount(item) === RADIO_MOUNT) ??
-      sources.find((item) => mount(item) && mount(item) !== SSTV_MOUNT) ??
-      sources.find((item) => item?.title) ??
-      sources[0] ??
-      null
-    )
+    const data = parseIcecastStatus(await res.text())
+    return pickRadioSource(data, RADIO_MOUNT, SSTV_MOUNT)
   } catch {
     return null
   }

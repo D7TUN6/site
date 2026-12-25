@@ -1739,8 +1739,22 @@ body.has-now-playing-bar{--now-playing-offset:56px}
   min-height: 74px;
 }
 
-.music-filters + .now-listening-module {
+/* The moved visualizer keeps the height it had in the whois top row, where
+   the grid matched it to the system status panel. On the music page it spans
+   full width, so the scope takes the freed vertical space. */
+.music-filters + .home-block-now {
   margin-top: var(--space-13);
+  min-height: 285px;
+}
+
+.music-filters + .home-block-now .home-now-idle {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.music-filters + .home-block-now .home-scope {
+  flex: 1 1 auto;
+  min-height: 74px;
 }
 
 .now-listening-card {
