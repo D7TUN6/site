@@ -437,18 +437,6 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
       ? player.state.radioTrack?.artist || 'D7TUN6 · radio'
       : `${player.state.queue!.artist} // ${player.state.queue!.albumTitle}`
 
-  createEffect(() => {
-    if (isPlaying() && !scopeNode) acquireScope()
-  })
-
-  const acquireScope = () => {
-    const engine = getAudioEngine()
-    const got = engine.createScopeAnalyser()
-    if (!got || !canvasRef) return
-    scopeNode = got
-    drawScope()
-  }
-
   let freqBuf: Uint8Array<ArrayBuffer> | null = null
   let scopeW = 0
   let scopeH = 0
@@ -459,6 +447,36 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
   const rawVals = new Float32Array(SPECTRUM_BANDS)
   let lastTrackKey = ''
 
+  const releaseScope = () => {
+    cancelAnimationFrame(raf)
+    raf = 0
+    scopeNode?.disconnect()
+    scopeNode = null
+    scopeW = 0
+    scopeH = 0
+    scopeDpr = 0
+  }
+
+  createEffect(() => {
+    if (isPlaying()) acquireScope()
+    else releaseScope()
+  })
+
+  const acquireScope = () => {
+    if (scopeNode) return
+    const engine = getAudioEngine()
+    const got = engine.createScopeAnalyser()
+    if (!got || !canvasRef) return
+    scopeNode = got
+    // The idle/playing swap recreates the canvas element, resetting its
+    // backing store to 300x150. Drop cached CSS dimensions so the next draw
+    // resizes it to the live layout again.
+    scopeW = 0
+    scopeH = 0
+    scopeDpr = 0
+    drawScope()
+  }
+
   const drawScope = () => {
     const canvas = canvasRef
     const node = scopeNode
@@ -467,9 +485,7 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
     // restarts it via the playing observer. The spectrum also runs with
     // effects off (low-perf tiers) — it is cheap and expected alive.
     if (!isPlaying()) {
-      node.disconnect()
-      scopeNode = null
-      raf = 0
+      releaseScope()
       return
     }
     const dpr = window.devicePixelRatio || 1
@@ -479,12 +495,14 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
       raf = requestAnimationFrame(drawScope)
       return
     }
-    if (w !== scopeW || h !== scopeH || dpr !== scopeDpr) {
+    const backingW = Math.max(1, Math.floor(w * dpr))
+    const backingH = Math.max(1, Math.floor(h * dpr))
+    if (w !== scopeW || h !== scopeH || dpr !== scopeDpr || canvas.width !== backingW || canvas.height !== backingH) {
       scopeW = w
       scopeH = h
       scopeDpr = dpr
-      canvas.width = Math.max(1, Math.floor(w * dpr))
-      canvas.height = Math.max(1, Math.floor(h * dpr))
+      canvas.width = backingW
+      canvas.height = backingH
     }
     const ctx = canvas.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -546,9 +564,7 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
   })
 
   onCleanup(() => {
-    cancelAnimationFrame(raf)
-    scopeNode?.disconnect()
-    scopeNode = null
+    releaseScope()
   })
 
   const progress = () => {
