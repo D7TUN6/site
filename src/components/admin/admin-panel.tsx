@@ -22,7 +22,6 @@ import { AdminArticleManager } from './admin-article-manager'
 import { AdminPageEditor } from './admin-page-editor'
 import { AdminSpecialEditor } from './admin-special-editor'
 import { AdminShopEditorFields } from './admin-shop-editor-fields'
-import { AdminUnreleasesPanel } from './admin-unreleases-panel'
 import { AdminPermissionsPanel } from './admin-permissions-panel'
 
 const TABS = [
@@ -145,7 +144,14 @@ export function AdminPanel(props: AdminPanelProps) {
         </div>
 
         <Switch>
-          <Match when={props.adminTab() === 'releases' || props.adminTab() === 'analogue' || props.adminTab() === 'exethyl'}>
+          <Match
+            when={
+              props.adminTab() === 'releases' ||
+              props.adminTab() === 'analogue' ||
+              props.adminTab() === 'exethyl' ||
+              props.adminTab() === 'unreleases'
+            }
+          >
             <AdminReleasesPanel
               lang={props.lang}
               releases={props.adminReleases}
@@ -162,9 +168,6 @@ export function AdminPanel(props: AdminPanelProps) {
               loadAdminData={props.loadAdminData}
               basePath={props.releaseBasePath()}
             />
-          </Match>
-          <Match when={props.adminTab() === 'unreleases'}>
-            <AdminUnreleasesPanel lang={props.lang} />
           </Match>
           <Match when={props.adminTab() === 'gallery'}>
             <AdminGalleryPanel lang={props.lang} reorderImages={props.reorderAdminGalleryImages} />

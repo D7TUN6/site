@@ -6,6 +6,7 @@ import type { ReleaseDownloadService } from '../../lib/release-download-service.
 import { createAdminAuthRouter } from './auth.js'
 import { createAdminOrdersRouter } from './orders.js'
 import { createAdminReleasesRouter } from './releases.js'
+import { createAdminFlatUnreleasesRouter } from './unreleases.js'
 import { createPermissionsRouter } from './permissions.js'
 import { requireSection } from '../../lib/grants.js'
 import path from 'node:path'
@@ -30,8 +31,10 @@ export function createAdminRouter({
   releaseService,
   analogueService,
   exethylService,
+  unreleasesService,
   analogueManifestPath,
   exethylManifestPath,
+  unreleasesManifestPath,
   contentRoot,
 }: {
   db: DatabaseSync
@@ -39,8 +42,10 @@ export function createAdminRouter({
   releaseService: ReleaseDownloadService
   analogueService?: ReleaseDownloadService
   exethylService?: ReleaseDownloadService
+  unreleasesService?: ReleaseDownloadService
   analogueManifestPath?: string
   exethylManifestPath?: string
+  unreleasesManifestPath?: string
   contentRoot: string
 }) {
   const router = express.Router()
@@ -85,6 +90,20 @@ export function createAdminRouter({
         generateEnv: {
           MUSIC_ROOT: path.join(ROOT, 'public', 'media', 'exethyl'),
           RELEASE_MANIFEST_OUT: exethylManifestPath,
+        },
+      }),
+    )
+  }
+  if (unreleasesService && unreleasesManifestPath) {
+    router.use(
+      '/unreleases/releases',
+      createAdminFlatUnreleasesRouter({
+        releaseService: unreleasesService,
+        root: path.join(ROOT, 'public', 'media', 'unreleases'),
+        manifestPath: unreleasesManifestPath,
+        generateEnv: {
+          MUSIC_ROOT: path.join(ROOT, 'public', 'media', 'unreleases'),
+          RELEASE_MANIFEST_OUT: unreleasesManifestPath,
         },
       }),
     )

@@ -64,6 +64,7 @@ export function useAdminController(options: AdminControllerOptions) {
     const tab = adminTab()
     if (tab === 'analogue') return '/api/admin/analogue/releases'
     if (tab === 'exethyl') return '/api/admin/exethyl/releases'
+    if (tab === 'unreleases') return '/api/admin/unreleases/releases'
     return '/api/admin/releases'
   }
   const [adminShop, setAdminShop] = createSignal<AdminShopProduct[]>([])

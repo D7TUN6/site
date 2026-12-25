@@ -13,6 +13,10 @@ export class AudioEngineManager {
   #internalReload = false
   #playRetryTimer: ReturnType<typeof setTimeout> | null = null
   #playRetryAttempts = 0
+  // Incremented whenever pending/queued playback is cancelled (radio stop,
+  // source swap). In-flight async play requests compare it after every await
+  // so a stale request can neither start nor retry over the new source.
+  #playGeneration = 0
 
   get playRequestInFlight() {
     return this.#playRequestInFlight
@@ -95,17 +99,25 @@ export class AudioEngineManager {
       this.#playRequestQueued = true
       return
     }
+    const generation = this.#playGeneration
     this.#playRequestInFlight = true
     this.#pendingAutoplay = false
     try {
       const engine = getAudioEngine()
       if (!(await engine.prepareForPlayback())) return
+      if (generation !== this.#playGeneration) return
       const playPromise = this.#audio.play()
       await engine.resume()
+      if (generation !== this.#playGeneration) {
+        playPromise.catch(() => {})
+        return
+      }
       await playPromise
+      if (generation !== this.#playGeneration) return
       this.#playRetryAttempts = 0
       this.#clearPlayRetryTimer()
     } catch {
+      if (generation !== this.#playGeneration) return
       console.warn('Failed to request immediate playback')
       // A play() issued right after load() on a transcoding stream can be
       // interrupted before any data arrives. Keep the autoplay intent so the
@@ -116,10 +128,12 @@ export class AudioEngineManager {
         this.#schedulePlayRetry()
       }
     } finally {
-      this.#playRequestInFlight = false
-      if (this.#playRequestQueued) {
-        this.#playRequestQueued = false
-        void this.requestImmediatePlayback()
+      if (generation === this.#playGeneration) {
+        this.#playRequestInFlight = false
+        if (this.#playRequestQueued) {
+          this.#playRequestQueued = false
+          void this.requestImmediatePlayback()
+        }
       }
     }
   }
@@ -131,7 +145,10 @@ export class AudioEngineManager {
   }
 
   cancelPendingPlay() {
+    this.#playGeneration++
     this.#pendingAutoplay = false
+    this.#playRequestQueued = false
+    this.#playRequestInFlight = false
     this.#playRetryAttempts = 0
     this.#clearPlayRetryTimer()
   }
@@ -147,8 +164,10 @@ export class AudioEngineManager {
     if (this.#playRetryTimer !== null || this.#playRetryAttempts >= 8) return
     this.#playRetryAttempts += 1
     const delay = Math.min(400 * this.#playRetryAttempts, 2000)
+    const generation = this.#playGeneration
     this.#playRetryTimer = setTimeout(() => {
       this.#playRetryTimer = null
+      if (generation !== this.#playGeneration) return
       if (this.#pendingAutoplay) this.flushPendingAutoplay()
     }, delay)
   }

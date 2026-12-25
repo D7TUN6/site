@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { chmod, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, open, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { DatabaseSync } from 'node:sqlite'
-import { likeCounts, listJingles, type RadioJingle } from './radio-stats.js'
+import { likeCounts, listJingles, normalizeRadioSpeechText, type RadioJingle } from './radio-stats.js'
 
 const runFile = promisify(execFile)
 
@@ -16,6 +16,13 @@ const NIGHT_DIR = path.join('public', 'media', 'radio', 'night')
 export const SCHEDULE_DIR = path.join('public', 'media', 'radio', 'schedules')
 export const SSTV_DIR = path.join('public', 'media', 'radio', 'sstv')
 const RADIO_DIR = path.join('public', 'media', 'radio')
+
+// A real SSTV transmission starts at the first track boundary after each
+// wall-clock half hour. The block is one locked-on card repeated three times
+// (concatenated into sstv/<mode>/transmission.wav by sstv.py), preceded by the
+// SAM starting voice. The linear schedule entry is what next-up marks.
+export const SSTV_TRANSMISSION_OFFSET_MS = 30 * 60 * 1000
+export const SSTV_TRANSMISSION_FILE = 'transmission.wav'
 
 export type RadioMode = 'day' | 'night'
 export type RadioBucket = 'heavy_rotation' | 'deep_cuts' | 'rejected'
@@ -425,14 +432,14 @@ function jingleEntry(jingle: RadioJingle, jingleDir: string): string | null {
   const file = path.join(jingleDir, jingle.fileName)
   if (!existsSync(file)) return null
   return [
-    '#EXTINF:10,d7tun6 fm - station ident',
-    `annotate:title="[sys_id // 04]",artist="d7tun6 fm",album="",year="",cover="",track_key="sys:jingle:${metaValue(jingle.slug)}",genre="station-id":${file}`,
+    '#EXTINF:10,d7tun6 F M - station ident',
+    `annotate:title="[sys_id // 04]",artist="d7tun6 F M",album="",year="",cover="",track_key="sys:jingle:${metaValue(jingle.slug)}",genre="station-id":${file}`,
   ].join('\n')
 }
 
 export type RadioScheduleEntry = {
   id: string
-  kind: 'track' | 'jingle' | 'voice' | 'collage'
+  kind: 'track' | 'jingle' | 'voice' | 'collage' | 'sstv'
   trackKey: string
   title: string
   artist: string
@@ -469,48 +476,97 @@ function localIso(ms: number): string {
 async function wavDurationSeconds(file: string, fallback: number): Promise<number> {
   try {
     const info = await stat(file)
-    // Every generated jingle/voice/status clip is 44.1 kHz stereo 16-bit PCM.
-    // Keep the fractional duration: rounding every clip to whole seconds makes
-    // the published linear schedule drift away from the decoded audio.
-    const bytesPerSecond = 44100 * 2 * 2
-    if (info.size > 44) return Math.max(1, (info.size - 44) / bytesPerSecond)
+    if (info.size <= 44) return fallback
+    // Read the RIFF header: jingles/voices are 44.1 kHz stereo 16-bit PCM,
+    // while SSTV cards are 48 kHz mono 16-bit. Guessing the layout makes the
+    // published linear schedule drift from the decoded audio. Keep fractional
+    // seconds for the same reason.
+    const handle = await open(file, 'r')
+    try {
+      const buf = Buffer.alloc(Math.min(info.size, 65_536))
+      const { bytesRead } = await handle.read(buf, 0, buf.length, 0)
+      let offset = 12
+      let byteRate = 0
+      let dataSize = 0
+      while (offset + 8 <= bytesRead) {
+        const id = buf.toString('ascii', offset, offset + 4)
+        const size = buf.readUInt32LE(offset + 4)
+        const body = offset + 8
+        if (id === 'fmt ' && body + 16 <= bytesRead) {
+          const channels = buf.readUInt16LE(body + 2)
+          const sampleRate = buf.readUInt32LE(body + 4)
+          const bits = buf.readUInt16LE(body + 14)
+          byteRate = buf.readUInt32LE(body + 8) || channels * sampleRate * Math.max(1, Math.ceil(bits / 8))
+        } else if (id === 'data') {
+          dataSize = size
+          if (!dataSize || dataSize === 0xffffffff || body + dataSize > info.size) dataSize = info.size - body
+          break
+        }
+        offset = body + size + (size % 2)
+      }
+      if (byteRate > 0 && dataSize > 0) return Math.max(0.01, dataSize / byteRate)
+    } finally {
+      await handle.close()
+    }
+    return Math.max(1, (info.size - 44) / (44100 * 2 * 2))
   } catch {
     /* missing file */
   }
   return fallback
 }
 
+// Only station identity idents belong in the looping overlay. Event reports
+// ("cycle finished before rebuild", "signal restored", "system error detected",
+// "slow scan television transmission starting", mode announcements, etc.) are
+// true/false depending on what the station is actually doing, so playing them
+// on a timer produces false positives during normal track playback.
+const OVERLAY_EVENT_SLUGS = new Set([
+  'system-error',
+  'end-of-line',
+  'rebuilding',
+  'signal-restored',
+  'slow-scan',
+  'day-rotation',
+  'night-transmission',
+  'status-hold',
+  'status-online',
+  'status-rebuild',
+  'status-ready',
+  'status-day',
+  'status-night',
+  'status-sstv',
+  'status-on-air',
+  'status-sam',
+  'status-freq',
+  'hour-collage',
+  'sstv-transmission',
+])
+
+const OVERLAY_EVENT_TEXT_RE =
+  /(system error|rebuild|restored|holding transmission|before rebuild|transmission ended|end of line|offline|standby|starting|sstv|slow[\s-]*scan|rotation active|new cycle|deploying|signal lost|failure|retry|cycle finished)/i
+
+function isEventStatusMessage(slug: string, text = ''): boolean {
+  const key = slug.trim().toLowerCase()
+  if (key.startsWith('status-') || key.startsWith('voice-') || OVERLAY_EVENT_SLUGS.has(key)) return true
+  return OVERLAY_EVENT_TEXT_RE.test(text)
+}
+
 async function collectVoiceAssets(root: string, db: DatabaseSync | null): Promise<VoiceAsset[]> {
   const assets: VoiceAsset[] = []
   if (db) {
     for (const jingle of listJingles(db).filter((j) => j.enabled)) {
+      // Event/status lines are never chosen at random; the only status voice
+      // that plays on air (status-sstv) is scheduled with a real transmission.
+      if (isEventStatusMessage(jingle.slug, jingle.text)) continue
       const file = path.join(root, JINGLE_DIR, jingle.fileName)
       if (!existsSync(file)) continue
       assets.push({
-        title: jingle.text.slice(0, 48),
+        title: normalizeRadioSpeechText(jingle.text).slice(0, 48),
         file,
         slug: jingle.slug,
         kind: 'jingle',
         isStationId: true,
         duration: await wavDurationSeconds(file, 8),
-      })
-    }
-  }
-  for (const dir of [VOICE_DIR, JINGLE_DIR]) {
-    const names = await readdir(path.join(root, dir)).catch(() => [] as string[])
-    for (const name of names.sort()) {
-      if (!/^(status|voice)-.*\.wav$/i.test(name)) continue
-      const full = path.join(root, dir, name)
-      const slug = name.replace(/\.wav$/i, '')
-      if (assets.some((a) => a.slug === slug)) continue
-      const title = slug.replace(/^(status|voice)-/, '').replace(/-/g, ' ').slice(0, 48)
-      assets.push({
-        title,
-        file: full,
-        slug,
-        kind: 'voice',
-        isStationId: true,
-        duration: await wavDurationSeconds(full, 5),
       })
     }
   }
@@ -547,7 +603,7 @@ function entryFromVoice(asset: VoiceAsset, entryId: string, startAt: number, fal
     kind: isCollage ? 'collage' : asset.kind === 'voice' ? 'voice' : 'jingle',
     trackKey: `sys:${asset.kind === 'voice' ? 'voice' : 'jingle'}:${asset.slug}`,
     title: asset.kind === 'voice' ? `[sys_voice // ${asset.slug}]` : '[sys_id // 04]',
-    artist: 'd7tun6 fm',
+    artist: 'd7tun6 F M',
     album: '',
     year: '',
     coverUrl: '',
@@ -560,6 +616,35 @@ function entryFromVoice(asset: VoiceAsset, entryId: string, startAt: number, fal
     endAt: startAt + duration * 1000,
     startLocal: localIso(startAt),
   }
+}
+
+function entryFromSstv(asset: VoiceAsset, entryId: string, startAt: number): RadioScheduleEntry {
+  return {
+    id: entryId,
+    kind: 'sstv',
+    trackKey: 'sys:sstv:transmission',
+    title: 'sstv transmission',
+    artist: 'd7tun6 F M',
+    album: 'slow scan television',
+    year: '',
+    coverUrl: '',
+    genre: 'sstv',
+    bucket: 'sstv',
+    duration: asset.duration,
+    filePath: asset.file,
+    isStationId: true,
+    startAt,
+    endAt: startAt + asset.duration * 1000,
+    startLocal: localIso(startAt),
+  }
+}
+
+function nextSstvTarget(ms: number): number {
+  const hourStart = new Date(ms)
+  hourStart.setMinutes(0, 0, 0)
+  let target = hourStart.getTime() + SSTV_TRANSMISSION_OFFSET_MS
+  if (target < ms) target += 60 * 60 * 1000
+  return target
 }
 
 function schedulePlaylistEntry(entry: RadioScheduleEntry): string {
@@ -656,6 +741,34 @@ export async function buildLinearSchedule(
       }
     : null
 
+  // The transmission itself is real audio on the main stream: one locked-on
+  // card repeated three times. Only when that block exists do we schedule its
+  // starting voice, so the "transmission starting" line can never play on its
+  // own from the overlay or a stale cycle.
+  const sstvTransmissionFile = path.join(root, SSTV_DIR, mode, SSTV_TRANSMISSION_FILE)
+  const sstvTransmission: VoiceAsset | null = existsSync(sstvTransmissionFile)
+    ? {
+        title: 'sstv transmission',
+        file: sstvTransmissionFile,
+        slug: 'sstv-transmission',
+        kind: 'voice',
+        isStationId: true,
+        duration: await wavDurationSeconds(sstvTransmissionFile, 381),
+      }
+    : null
+  const sstvVoiceFile = path.join(root, VOICE_DIR, 'status-sstv.wav')
+  const sstvVoice: VoiceAsset | null = sstvTransmission && existsSync(sstvVoiceFile)
+    ? {
+        title: 'sstv starting',
+        file: sstvVoiceFile,
+        slug: 'status-sstv',
+        kind: 'voice',
+        isStationId: true,
+        duration: await wavDurationSeconds(sstvVoiceFile, 4.5),
+      }
+    : null
+  let sstvTarget = sstvTransmission ? nextSstvTarget(startAt) : Infinity
+
   const entries: RadioScheduleEntry[] = []
   const entryPrefix = `${mode}-${nonce}`
   let cursor = startAt
@@ -677,6 +790,15 @@ export async function buildLinearSchedule(
     if (collageAsset && currentHour !== lastHour) {
       lastHour = currentHour
       nextEntry(entryFromVoice(collageAsset, `${entryPrefix}-${sequence}`, cursor, collageAsset.duration))
+    }
+
+    // Start a real SSTV transmission at the first track boundary at/after the
+    // wall-clock half hour: the SAM starting voice introduces the actual SSTV
+    // card block, and next-up marks that entry as an SSTV transmission.
+    while (sstvTransmission && cursor >= sstvTarget) {
+      if (sstvVoice) nextEntry(entryFromVoice(sstvVoice, `${entryPrefix}-${sequence}`, cursor, sstvVoice.duration))
+      nextEntry(entryFromSstv(sstvTransmission, `${entryPrefix}-${sequence}`, cursor))
+      sstvTarget = nextSstvTarget(cursor + 1)
     }
 
     nextEntry(entryFromTrack(track, `${entryPrefix}-${sequence}`, cursor))
@@ -719,7 +841,7 @@ export async function writeActiveCyclePlaylist(root: string, plan: RadioSchedule
   await mkdir(dir, { recursive: true })
   const lines = [
     '#EXTM3U',
-    `# d7tun6 fm ${plan.mode} cycle ${plan.cycleId}`,
+    `# d7tun6 F M ${plan.mode} cycle ${plan.cycleId}`,
     ...plan.entries.map(schedulePlaylistEntry),
   ]
   const target = path.join(dir, 'broadcast_cycle.m3u8')
@@ -730,7 +852,7 @@ export async function writeActiveCyclePlaylist(root: string, plan: RadioSchedule
   const modeTmp = `${modeTarget}.tmp-${process.pid}`
   await writeFile(modeTmp, `${lines.join('\n')}\n`, 'utf8')
   await rename(modeTmp, modeTarget)
-  await makeRadioAssetsReadable(root, plan.entries.filter((e) => e.kind === 'track').map((e) => e.filePath))
+  await makeRadioAssetsReadable(root, plan.entries.filter((e) => e.kind === 'track' || e.kind === 'sstv').map((e) => e.filePath))
 }
 
 export async function readSchedulePlan(root: string, mode: RadioMode): Promise<RadioSchedulePlan | null> {
@@ -802,7 +924,7 @@ export function buildSstvPlan(
   const dayCurrent = dayEntries.slice(0, 3)
   const nightCurrent = nightEntries.slice(0, 3)
   return {
-    title: 'D7TUN6 FM',
+    title: 'D7TUN6 F M',
     modes: {
       day: [
         dayCurrent.length > 0 ? dayCurrent : pickFuture(catalog.day, 3, 11),
@@ -912,22 +1034,27 @@ export async function buildRadioPlaylists(root: string, db: DatabaseSync | null)
     'hour_collage',
     'top of hour collage',
     [
-      '#EXTINF:15,d7tun6 fm - top of hour',
-      `annotate:title="[sys_id // 04]",artist="d7tun6 fm",album="",year="",cover="",track_key="sys:hour",genre="station-id":${path.join(jingleDir, 'hour-collage.wav')}`,
+      '#EXTINF:15,d7tun6 F M - top of hour',
+      `annotate:title="[sys_id // 04]",artist="d7tun6 F M",album="",year="",cover="",track_key="sys:hour",genre="station-id":${path.join(jingleDir, 'hour-collage.wav')}`,
     ],
   )
 
-  // Voice-over bed: a long silent spacer and a SAM ident/status clip mixed
-  // over the main broadcast by liquidsoap.
+  // Voice-over bed: intentional SAM station idents are mixed over the main
+  // broadcast by liquidsoap, but sparingly. A silent 60s stereo chunk is
+  // repeated twelve times before each ident (12 minutes apart).
   const longSilence = path.join(jingleDir, 'silence-long.wav')
   await renderSilenceFile(longSilence, 60)
+  const spacerChunks = 12
+  const silenceEntry = [
+    '#EXTINF:60,d7tun6 F M - silence',
+    `annotate:title="",artist="",album="",year="",cover="",track_key="",genre="":${longSilence}`,
+  ].join('\n')
   const voiceLines: string[] = []
   for (const asset of voiceAssets) {
+    for (let i = 0; i < spacerChunks; i++) voiceLines.push(silenceEntry)
     voiceLines.push(
-      `#EXTINF:60,d7tun6 fm - silence`,
-      `annotate:title="",artist="",album="",year="",cover="",track_key="",genre="":${longSilence}`,
-      `#EXTINF:6,d7tun6 fm - ${metaValue(asset.title)}`,
-      `annotate:title="${metaValue(asset.title)}",artist="d7tun6 fm",album="",year="",cover="",track_key="sys:overlay:${metaValue(asset.slug)}",genre="station-voice":${asset.file}`,
+      `#EXTINF:${asset.duration.toFixed(3)},d7tun6 F M - ${metaValue(asset.title)}`,
+      `annotate:title="${metaValue(asset.title)}",artist="d7tun6 F M",album="",year="",cover="",track_key="sys:overlay:${metaValue(asset.slug)}",genre="station-voice":${asset.file}`,
     )
   }
   await writePlaylist(root, 'voice_overlay', `sam voice overlay - ${voiceAssets.length} entries`, voiceLines)
@@ -954,7 +1081,7 @@ async function renderJingle(root: string, jingle: RadioJingle): Promise<void> {
   await mkdir(path.dirname(out), { recursive: true })
   const payload = {
     out,
-    text: jingle.text,
+    text: normalizeRadioSpeechText(jingle.text),
     variant: jingle.variant,
     speed: jingle.speed,
     pitch: jingle.pitch,
@@ -967,13 +1094,13 @@ async function renderJingle(root: string, jingle: RadioJingle): Promise<void> {
   })
 }
 
-async function renderVoice(root: string, name: string, text: string, variant: string, speed: number, pitch: number): Promise<void> {
+async function renderVoice(root: string, name: string, text: string, variant: string, speed: number, pitch: number, force = false): Promise<void> {
   const out = path.join(root, VOICE_DIR, `${name}.wav`)
-  if (existsSync(out)) return
+  if (!force && existsSync(out)) return
   await mkdir(path.dirname(out), { recursive: true })
   const payload = {
     out,
-    text,
+    text: normalizeRadioSpeechText(text),
     variant,
     speed,
     pitch,
@@ -986,24 +1113,20 @@ async function renderVoice(root: string, name: string, text: string, variant: st
   })
 }
 
+// Only the SSTV-start announcement is rendered. The old status-rebuild,
+// status-hold ("cycle finished before rebuild"), status-online ("signal
+// restored") and mode/status idents described transient events that were
+// previously pulled into the looping overlay at random and played during
+// healthy track playback. Do not bring them back without real event gating.
 const STATUS_VOICES: Array<{ name: string; text: string; variant: string; speed: number; pitch: number }> = [
-  { name: 'status-on-air', text: 'd7tun6 fm. you are listening to the live broadcast.', variant: 'cassette', speed: 72, pitch: 64 },
-  { name: 'status-day', text: 'day rotation active. all tracks are online.', variant: 'radio', speed: 74, pitch: 60 },
-  { name: 'status-night', text: 'night transmission active. slow signals from the dark.', variant: 'vocoder', speed: 64, pitch: 58 },
-  { name: 'status-rebuild', text: 'rebuilding transmission. background assembly in progress.', variant: 'radio', speed: 70, pitch: 62 },
-  { name: 'status-ready', text: 'new cycle ready. deploying tracks now.', variant: 'cassette', speed: 72, pitch: 64 },
-  { name: 'status-hold', text: 'cycle finished before rebuild. holding transmission.', variant: 'radio', speed: 66, pitch: 58 },
-  { name: 'status-online', text: 'signal restored. welcome back to d7tun6 fm.', variant: 'vocoder', speed: 72, pitch: 62 },
-  { name: 'status-sam', text: 'commodore sixty four voice online. all is d7tun6.', variant: 'clean', speed: 76, pitch: 64 },
   { name: 'status-sstv', text: 'slow scan television transmission starting. three repeats.', variant: 'radio', speed: 70, pitch: 62 },
-  { name: 'status-freq', text: 'frequency locked. d7tun6 fm electronic intelligence.', variant: 'cassette', speed: 70, pitch: 66 },
 ]
 
-async function renderStatusVoices(root: string): Promise<void> {
+async function renderStatusVoices(root: string, force = false): Promise<void> {
   await mkdir(path.join(root, VOICE_DIR), { recursive: true })
   for (const voice of STATUS_VOICES) {
     try {
-      await renderVoice(root, voice.name, voice.text, voice.variant, voice.speed, voice.pitch)
+      await renderVoice(root, voice.name, voice.text, voice.variant, voice.speed, voice.pitch, force)
     } catch (err) {
       console.error(`radio: failed to render voice ${voice.name}`, err)
     }
@@ -1037,10 +1160,28 @@ async function renderBeds(root: string): Promise<void> {
   }
 }
 
-async function renderSilenceFile(out: string, seconds: number): Promise<void> {
-  if (existsSync(out)) return
+async function renderSilenceFile(out: string, seconds: number, force = false): Promise<void> {
+  if (!force && existsSync(out)) {
+    // Older silence-long.wav files were mono while every SAM WAV is stereo;
+    // switching channel layout on each overlay entry forces Liquidsoap to
+    // renegotiate its audio frame format mid-stream.
+    const header = Buffer.alloc(44)
+    const handle = await open(out, 'r').catch(() => null)
+    if (handle) {
+      try {
+        await handle.read(header, 0, header.length, 0)
+        if (header.readUInt16LE(22) === 2) return
+      } catch {
+        /* fall through and rewrite */
+      } finally {
+        await handle.close()
+      }
+    }
+  }
   const sampleRate = 44100
-  const dataSize = sampleRate * seconds * 2
+  const channels = 2
+  const bytesPerSample = 2
+  const dataSize = sampleRate * seconds * channels * bytesPerSample
   const buf = Buffer.alloc(44 + dataSize)
   buf.write('RIFF', 0)
   buf.writeUInt32LE(36 + dataSize, 4)
@@ -1048,10 +1189,10 @@ async function renderSilenceFile(out: string, seconds: number): Promise<void> {
   buf.write('fmt ', 12)
   buf.writeUInt32LE(16, 16)
   buf.writeUInt16LE(1, 20)
-  buf.writeUInt16LE(1, 22)
+  buf.writeUInt16LE(channels, 22)
   buf.writeUInt32LE(sampleRate, 24)
-  buf.writeUInt32LE(sampleRate * 2, 28)
-  buf.writeUInt16LE(2, 32)
+  buf.writeUInt32LE(sampleRate * channels * bytesPerSample, 28)
+  buf.writeUInt16LE(channels * bytesPerSample, 32)
   buf.writeUInt16LE(16, 34)
   buf.write('data', 36)
   buf.writeUInt32LE(dataSize, 40)
@@ -1215,15 +1356,23 @@ async function makeRadioAssetsReadable(root: string, trackFiles: string[] = []):
  * status voices, the top-of-hour collage, the ambient night beds, the
  * placeholder, SSTV cards and the linear schedule assets.
  */
+const VOICE_REVISION = 'sam-fm-pauses-v4'
+const VOICE_REVISION_FILE = '.voice-revision'
+
 export async function ensureRadioAssets(root: string, db: DatabaseSync | null): Promise<BuildResult> {
   await mkdir(path.join(root, JINGLE_DIR), { recursive: true })
   await mkdir(path.join(root, NIGHT_DIR), { recursive: true })
   await mkdir(path.join(root, VOICE_DIR), { recursive: true })
 
+  const revisionPath = path.join(root, JINGLE_DIR, VOICE_REVISION_FILE)
+  const revision = await readFile(revisionPath, 'utf8').catch(() => '')
+  const forceVoices = revision.trim() !== VOICE_REVISION
+
   if (db) {
-    const jingles = listJingles(db).filter((j) => j.enabled)
-    for (const jingle of jingles) {
-      if (await needsRender(root, jingle)) {
+    const allJingles = listJingles(db)
+    const jingles = allJingles.filter((j) => j.enabled)
+    for (const jingle of allJingles) {
+      if (forceVoices || await needsRender(root, jingle)) {
         try {
           await renderJingle(root, jingle)
         } catch (err) {
@@ -1245,9 +1394,12 @@ export async function ensureRadioAssets(root: string, db: DatabaseSync | null): 
   }
 
   try {
-    await renderStatusVoices(root)
+    await renderStatusVoices(root, forceVoices)
   } catch (err) {
     console.error('radio: failed to render SAM status voices', err)
+  }
+  if (forceVoices) {
+    await writeFile(revisionPath, `${VOICE_REVISION}\n`, 'utf8').catch(() => {})
   }
 
   try {

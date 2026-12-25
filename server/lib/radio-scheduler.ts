@@ -500,46 +500,55 @@ export function getRadioRuntimeState(): RadioRuntimeState {
 }
 
 
-/**
- * Re-anchor the active cycle to the moment liquidsoap actually starts
- * streaming it. Liquidsoap takes several seconds (sometimes longer) to
- * initialise after the playlist becomes available; without this correction
- * every schedule timestamp, progress bar and handover would stay that far
- * ahead of the audio. The playlist itself carries only durations/metadata, so
- * shifting the in-memory/json plan does not require reloading liquidsoap.
- */
-export function alignActivePlanStart(observedStart: number, title?: string): RadioScheduleEntry | null {
-  const plan = state.active
-  if (!plan || plan.entries.length === 0) return null
-  if (title) {
-    const key = title.trim().toLowerCase().replace(/\s+/g, ' ')
-    if (key && !entryMatchesTitle(plan.entries[0], key)) return null
-  }
-  const delta = Math.round(observedStart) - plan.entries[0].startAt
-  if (Math.abs(delta) < 1_000) return plan.entries[0]
-  // A fresh stream can only be a few minutes away from the plan it just
-  // loaded; refuse wild jumps from stale Icecast metadata.
-  if (Math.abs(delta) > 15 * 60_000) return null
+function shiftPlan(plan: RadioSchedulePlan, delta: number): RadioSchedulePlan {
   const entries = plan.entries.map((entry) => {
     const startAt = entry.startAt + delta
     const endAt = entry.endAt + delta
     return { ...entry, startAt, endAt, startLocal: localIso(startAt) }
   })
-  const shifted: RadioSchedulePlan = {
+  return {
     ...plan,
     startAt: plan.startAt + delta,
     endAt: plan.endAt + delta,
     generatedAt: new Date().toISOString(),
     entries,
   }
-  state.active = shifted
-  // A new liquidsoap stream starts on the new cycle's first entry, not on any
-  // leftover transition state from the previous process.
-  state.previous = null
-  state.placeholderActive = false
-  if (rootRef) void writeScheduleJson(rootRef, shifted).catch(() => {})
-  console.log(`radio: aligned cycle ${shifted.cycleId} to air start (${Math.round(delta / 1000)}s shift)`)
-  return shifted.entries[0]
+}
+
+/**
+ * Align the published timeline with the moment liquidsoap actually starts an
+ * entry. Icecast metadata changes on the real audio timeline, so observing a
+ * title transition at `observedAt` gives the true start of the matched entry.
+ * Shifting the in-memory/json plan does not require reloading liquidsoap (the
+ * playlist carries durations/metadata only). This absorbs both slow container
+ * startup and the rolling-deploy window where liquidsoap briefly plays the
+ * previous allocation's cycle before the fresh one is synced.
+ */
+export function alignScheduleEntryStart(entryId: string, observedAt: number): RadioScheduleEntry | null {
+  if (!entryId) return null
+  const activeEntry = state.active?.entries.find((e) => e.id === entryId) ?? null
+  const previousEntry = state.previous?.entries.find((e) => e.id === entryId) ?? null
+  const entry = activeEntry ?? previousEntry
+  if (!entry) return null
+  const delta = Math.round(observedAt) - entry.startAt
+  // Small offsets are Icecast metadata polling jitter, not a real timeline
+  // shift; ignore them so repeated corrections cannot accumulate drift.
+  if (Math.abs(delta) < 3_000) return entry
+  // A live cycle can only be a few minutes away from the plan it loaded;
+  // refuse wild jumps from stale or bogus metadata.
+  if (Math.abs(delta) > 15 * 60_000) return entry
+
+  if (state.active) state.active = shiftPlan(state.active, delta)
+  if (state.previous) state.previous = shiftPlan(state.previous, delta)
+  const updated =
+    state.active?.entries.find((e) => e.id === entryId) ??
+    state.previous?.entries.find((e) => e.id === entryId) ??
+    null
+  if (rootRef && state.active) void writeScheduleJson(rootRef, state.active).catch(() => {})
+  console.log(
+    `radio: aligned ${activeEntry ? 'active' : 'previous'} entry ${entryId} to air time (${Math.round(delta / 1000)}s shift)`,
+  )
+  return updated
 }
 
 /** Find the schedule entry currently on air (or nearest match by title). */
