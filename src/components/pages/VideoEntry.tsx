@@ -179,8 +179,8 @@ export function VideoEntryPage(props: {
           <div class="video-entry-main">
             <a
               class="content-link-plain"
-              href={`/${props.lang}/video`}
-              onClick={(e) => props.navigate(`/${props.lang}/video`, e)}
+              href={`/arts/video`}
+              onClick={(e) => props.navigate(`/arts/video`, e)}
             >
               {props.back}
             </a>
@@ -209,8 +209,8 @@ export function VideoEntryPage(props: {
             <div class="video-entry-main">
               <a
                 class="content-link-plain"
-                href={`/${props.lang}/video`}
-                onClick={(e) => props.navigate(`/${props.lang}/video`, e)}
+                href={`/arts/video`}
+                onClick={(e) => props.navigate(`/arts/video`, e)}
               >
                 {props.back}
               </a>

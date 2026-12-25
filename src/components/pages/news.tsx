@@ -39,8 +39,8 @@ export function NewsIndex(props: {
                   post={post}
                   index={i()}
                   animate={firstSeen}
-                  href={`/${props.lang}/news/${post.slug}`}
-                  onClick={(e) => props.navigate(`/${props.lang}/news/${post.slug}`, e)}
+                  href={`/media-space/news/${post.slug}`}
+                  onClick={(e) => props.navigate(`/media-space/news/${post.slug}`, e)}
                 />
               )
             }}
@@ -85,8 +85,8 @@ export function NewsPost(props: {
         <article class="blog-post">
           <a
             class="content-link-plain"
-            href={`/${props.lang}/news`}
-            onClick={(e) => props.navigate(`/${props.lang}/news`, e)}
+            href={`/media-space/news`}
+            onClick={(e) => props.navigate(`/media-space/news`, e)}
           >
             {props.newsBack}
           </a>

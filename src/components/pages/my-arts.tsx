@@ -1,10 +1,10 @@
-import { For, Show, createEffect, createMemo, createSignal } from 'solid-js'
+import { For, Show, createEffect, createMemo } from 'solid-js'
 import { MusicPage } from './music'
 import { RadioPage } from './radio'
 import { VideoPage } from './videos'
 import { GalleryPage } from './gallery'
 import { ProjectsIndex } from '../projects-index'
-import { readTab, writeTab } from '@/lib/tabMemory'
+import { writeTab } from '@/lib/tabMemory'
 import type { Lang } from '@/types/content'
 import type { PublicConfig } from '@/lib/api/config'
 
@@ -24,17 +24,19 @@ export function MyArtsPage(props: {
   publicConfig?: PublicConfig | null
   initialTab?: ArtsTab
 }) {
-  const [tab, setTab] = createSignal<ArtsTab>(props.initialTab ?? readTab('my-stuff', 'music'))
+  const tab = () => props.initialTab ?? 'music'
   const choose = (next: ArtsTab) => {
-    setTab(next)
     writeTab('my-stuff', next)
+    props.navigate(`/arts/${next}`)
   }
   const available = createMemo(() =>
     TABS.filter((entry) => props.publicConfig?.features?.[entry.feature] !== false),
   )
   createEffect(() => {
     const tabs = available()
-    if (tabs.length > 0 && !tabs.some((entry) => entry.id === tab())) setTab(tabs[0].id)
+    if (tabs.length > 0 && !tabs.some((entry) => entry.id === tab())) {
+      props.navigate(`/arts/${tabs[0].id}`)
+    }
   })
   return (
     <div class="my-arts-page">

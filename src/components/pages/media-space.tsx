@@ -1,7 +1,7 @@
-import { Show, createEffect, createSignal } from 'solid-js'
+import { Show } from 'solid-js'
 import { NewsIndex } from './news'
 import { BlogIndex } from './blog'
-import { readTab, writeTab } from '@/lib/tabMemory'
+import { writeTab } from '@/lib/tabMemory'
 import type { Lang } from '@/types/content'
 
 export function MediaSpacePage(props: {
@@ -11,15 +11,10 @@ export function MediaSpacePage(props: {
   navBlog: string
   initialTab?: 'news' | 'blog'
 }) {
-  const [tab, setTab] = createSignal<'news' | 'blog'>(props.initialTab ?? readTab('media-space', 'news'))
-  createEffect(() => {
-    if (props.initialTab) pick(props.initialTab)
-  })
+  const tab = () => props.initialTab ?? 'news'
   const pick = (next: 'news' | 'blog') => {
-    setTab(next)
     writeTab('media-space', next)
-    const href = `/${props.lang}/media-space/${next}`
-    if (window.location.pathname !== href) window.history.replaceState({}, '', href)
+    props.navigate(`/media-space/${next}`)
   }
   return (
     <div class="media-space-page">

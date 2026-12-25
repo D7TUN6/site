@@ -59,8 +59,8 @@ export function VideoPage(props: { lang: Lang; navigate: (href: string, event?: 
             {(entry) => (
               <a
                 class="video-card"
-                href={`/${props.lang}/video/${entry.slug}`}
-                onClick={(e) => props.navigate(`/${props.lang}/video/${entry.slug}`, e)}
+                href={`/arts/video/${entry.slug}`}
+                onClick={(e) => props.navigate(`/arts/video/${entry.slug}`, e)}
               >
                 <div class="video-thumb-wrap">
                   <ProgressiveImage

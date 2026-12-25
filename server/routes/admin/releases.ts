@@ -164,7 +164,7 @@ async function writeReleaseMdx(
   })), null, 2)
 
   function mdxContent(lang: string, genre: string, backText: string, notesTitle: string): string {
-    const back = '/en/arts'
+    const back = '/arts/music'
     const escapedNotes = notes.replace(/\\|`/g, (ch) => '\\' + ch)
     const date = mRelease?.releaseDate ?? ''
     return `import ReleasePlayer from "@/components/ReleasePlayer.vue";

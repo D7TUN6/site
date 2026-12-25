@@ -571,7 +571,7 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
             <div class="home-now-idle-signal">
               {'[ standby // no signal ]'}
             </div>
-            <button class="home-now-nominal" type="button" onClick={() => props.navigate(`/${props.lang}/music`)}>
+            <button class="home-now-nominal" type="button" onClick={() => props.navigate(`/arts/music`)}>
               {'> start some music'}
             </button>
           </div>
@@ -584,7 +584,7 @@ function NowPlayingBlock(props: { lang: Lang; navigate: HomeNavigate }) {
               type="button"
               onClick={() =>
                 props.navigate(
-                  isRadio() ? `/${props.lang}/radio` : `/${props.lang}/music/${player.state.queue!.queueKey}`,
+                  isRadio() ? `/arts/radio` : `/arts/music/${player.state.queue!.queueKey}`,
                 )
               }
             >
@@ -692,8 +692,8 @@ function FeedBlock(props: { lang: Lang; navigate: HomeNavigate }) {
             {(post) => (
               <li>
                 <a
-                  href={`/${props.lang}/news/${post.slug}`}
-                  onClick={(e) => props.navigate(`/${props.lang}/news/${post.slug}`, e)}
+                  href={`/media-space/news/${post.slug}`}
+                  onClick={(e) => props.navigate(`/media-space/news/${post.slug}`, e)}
                 >
                   {post.title}
                 </a>
@@ -710,8 +710,8 @@ function FeedBlock(props: { lang: Lang; navigate: HomeNavigate }) {
             {(post) => (
               <li>
                 <a
-                  href={`/${props.lang}/blog/${post.slug}`}
-                  onClick={(e) => props.navigate(`/${props.lang}/blog/${post.slug}`, e)}
+                  href={`/media-space/blog/${post.slug}`}
+                  onClick={(e) => props.navigate(`/media-space/blog/${post.slug}`, e)}
                 >
                   {post.title}
                 </a>
@@ -746,8 +746,8 @@ function DiscographyBlock(props: { lang: Lang; navigate: HomeNavigate }) {
                 <span class="home-disk-date">{release.releaseDate}</span>
                 <span class="home-disk-type">{String(release.releaseType || 'album').toUpperCase()}</span>
                 <a
-                  href={`/${props.lang}/music/${release.slug}`}
-                  onClick={(e) => props.navigate(`/${props.lang}/music/${release.slug}`, e)}
+                  href={`/arts/music/${release.slug}`}
+                  onClick={(e) => props.navigate(`/arts/music/${release.slug}`, e)}
                 >
                   {release.albumName}
                 </a>

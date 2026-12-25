@@ -85,17 +85,21 @@ async function main() {
   const urls: SitemapUrl[] = []
   const push = (route: string, priority: number, lastmod?: string) => {
     const suffix = route ? `/${route.replace(/^\/+/, '')}` : ''
-    urls.push({ loc: `${ORIGIN}/en${suffix}`, priority, lastmod })
+    urls.push({ loc: `${ORIGIN}${suffix}`, priority, lastmod })
   }
 
   const staticPages: Array<{ route: string; priority: number }> = [
     { route: '', priority: 1.0 },
     { route: 'whois', priority: 0.9 },
-    { route: 'arts', priority: 0.9 },
+    { route: 'arts/music', priority: 0.9 },
+    { route: 'arts/projects', priority: 0.7 },
+    { route: 'arts/radio', priority: 0.7 },
+    { route: 'arts/video', priority: 0.7 },
+    { route: 'arts/gallery', priority: 0.7 },
     { route: 'media-space/news', priority: 0.8 },
     { route: 'media-space/blog', priority: 0.8 },
-    { route: 'projects', priority: 0.7 },
-    { route: 'give-money', priority: 0.7 },
+    { route: 'give-money/merch', priority: 0.7 },
+    { route: 'give-money/donate', priority: 0.7 },
     { route: 'midiverb', priority: 0.6 },
     { route: 'legal', priority: 0.4 },
     { route: 'contact', priority: 0.5 },
@@ -104,7 +108,7 @@ async function main() {
   for (const { route, priority } of staticPages) push(route, priority)
 
   for (const release of await readReleaseSlugs('release-manifest.json')) {
-    push(`music/${release.slug}`, 0.8, release.lastmod)
+    push(`arts/music/${release.slug}`, 0.8, release.lastmod)
   }
   for (const release of await readReleaseSlugs('analogue-manifest.json')) {
     push(`analogue/${release.slug}`, 0.8, release.lastmod)
@@ -119,24 +123,24 @@ async function main() {
   try {
     const manifest = JSON.parse(await readFile(path.join(MANIFEST_DIR, 'shop-manifest.json'), 'utf-8'))
     for (const product of manifest.products ?? []) {
-      if (typeof product?.slug === 'string' && product.slug) push(`shop/${product.slug}`, 0.7)
+      if (typeof product?.slug === 'string' && product.slug) push(`give-money/merch/${product.slug}`, 0.7)
     }
   } catch (e) {
     console.error('Failed to read shop manifest:', e)
   }
 
-  for (const slug of await readContentSlugs('news')) push(`news/${slug}`, 0.6)
-  for (const slug of await readContentSlugs('blog')) push(`blog/${slug}`, 0.6)
+  for (const slug of await readContentSlugs('news')) push(`media-space/news/${slug}`, 0.6)
+  for (const slug of await readContentSlugs('blog')) push(`media-space/blog/${slug}`, 0.6)
 
   const sections = [
-    ['static pages', (u: SitemapUrl) => !/\/(music|analogue|exethyl|unreleases|shop|news|blog)\//.test(u.loc)],
-    ['music releases', (u: SitemapUrl) => /\/music\//.test(u.loc)],
+    ['static pages', (u: SitemapUrl) => !/\/(arts\/music|analogue|exethyl|unreleases|give-money\/merch|media-space\/news|media-space\/blog)\//.test(u.loc)],
+    ['music releases', (u: SitemapUrl) => /\/arts\/music\//.test(u.loc)],
     ['analogue releases', (u: SitemapUrl) => /\/analogue\//.test(u.loc)],
     ['exethyl releases', (u: SitemapUrl) => /\/exethyl\//.test(u.loc)],
     ['unreleases releases', (u: SitemapUrl) => /\/unreleases\//.test(u.loc)],
-    ['shop products', (u: SitemapUrl) => /\/shop\//.test(u.loc)],
-    ['news posts', (u: SitemapUrl) => /\/news\//.test(u.loc)],
-    ['blog posts', (u: SitemapUrl) => /\/blog\//.test(u.loc)],
+    ['shop products', (u: SitemapUrl) => /\/give-money\/merch\//.test(u.loc)],
+    ['news posts', (u: SitemapUrl) => /\/media-space\/news\//.test(u.loc)],
+    ['blog posts', (u: SitemapUrl) => /\/media-space\/blog\//.test(u.loc)],
   ] as const
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

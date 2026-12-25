@@ -39,8 +39,8 @@ export function CartPage(props: {
             {props.copy.cartEmpty}
             <a
               class="content-link-plain"
-              href={`/${props.lang}/shop`}
-              onClick={(event) => props.navigate(`/${props.lang}/shop`, event)}
+              href={`/give-money/merch`}
+              onClick={(event) => props.navigate(`/give-money/merch`, event)}
             >to shop</a>
           </p>
         }
@@ -52,9 +52,9 @@ export function CartPage(props: {
                 <div class="cart-line">
                   <a
                     class="cart-line-cover-link"
-                    href={line.product ? `/${props.lang}/shop/${line.product.slug}` : '#'}
+                    href={line.product ? `/give-money/merch/${line.product.slug}` : '#'}
                     onClick={(event) =>
-                      line.product && props.navigate(`/${props.lang}/shop/${line.product.slug}`, event)
+                      line.product && props.navigate(`/give-money/merch/${line.product.slug}`, event)
                     }
                   >
                     <Show
@@ -79,8 +79,8 @@ export function CartPage(props: {
                       <Show when={line.product}>
                         {(product) => (
                           <a
-                            href={`/${props.lang}/shop/${product().slug}`}
-                            onClick={(event) => props.navigate(`/${props.lang}/shop/${product().slug}`, event)}
+                            href={`/give-money/merch/${product().slug}`}
+                            onClick={(event) => props.navigate(`/give-money/merch/${product().slug}`, event)}
                           >
                             {product().title}
                           </a>

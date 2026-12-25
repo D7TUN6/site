@@ -426,39 +426,41 @@ function NewsSkeleton() {
 }
 
 export function PageSkeleton(props: { route: string }) {
-  const route = () => props.route
+  const kind = () => {
+    const route = props.route
+    if (route === 'music' || route === 'arts/music') return 'music'
+    if (route.startsWith('music/') || route.startsWith('arts/music/')) return 'release'
+    if (route === 'gallery' || route === 'arts/gallery') return 'gallery'
+    if (route.startsWith('gallery/') || route.startsWith('arts/gallery/')) return 'gallery-entry'
+    if (route === 'video' || route === 'arts/video') return 'video'
+    if (route.startsWith('video/') || route.startsWith('arts/video/')) return 'video-entry'
+    if (route === 'radio' || route === 'arts/radio') return 'radio'
+    if (route === 'shop' || route === 'give-money/merch') return 'shop'
+    if (route.startsWith('shop/') || route.startsWith('give-money/merch/')) return 'shop-product'
+    if (route === 'account') return 'account'
+    if (route === 'projects' || route === 'arts/projects') return 'projects'
+    if (route === 'projects/oss-migrator' || route === 'arts/projects/oss-migrator') return 'oss-migrator'
+    if (route === 'blog' || route === 'media-space/blog' || route.startsWith('media-space/blog/')) return 'blog'
+    if (route === 'news' || route === 'media-space/news' || route.startsWith('media-space/news/')) return 'news'
+    return 'default'
+  }
   return (
     <div class="sk-page">
-      {route() === 'music' && <MusicSkeleton />}
-      {route().startsWith('music/') && <ReleaseSkeleton />}
-      {route() === 'gallery' && <GallerySkeleton />}
-      {route().startsWith('gallery/') && <GalleryEntrySkeleton />}
-      {route() === 'video' && <VideoSkeleton />}
-      {route().startsWith('video/') && <VideoEntrySkeleton />}
-      {route() === 'radio' && <RadioSkeleton />}
-      {route() === 'shop' && <ShopSkeleton />}
-      {route().startsWith('shop/') && <ShopProductSkeleton />}
-      {route() === 'account' && <AccountSkeleton />}
-      {route() === 'projects' && <ProjectSkeleton />}
-      {route() === 'projects/oss-migrator' && <OssMigrationSkeleton />}
-      {route() === 'blog' && <BlogSkeleton />}
-      {route() === 'news' && <NewsSkeleton />}
-      {![
-        'music',
-        'gallery',
-        'video',
-        'radio',
-        'shop',
-        'account',
-        'projects',
-        'projects/oss-migrator',
-        'blog',
-        'news',
-      ].includes(route()) &&
-        !route().startsWith('music/') &&
-        !route().startsWith('gallery/') &&
-        !route().startsWith('video/') &&
-        !route().startsWith('shop/') && <DefaultSkeleton />}
+      {kind() === 'music' && <MusicSkeleton />}
+      {kind() === 'release' && <ReleaseSkeleton />}
+      {kind() === 'gallery' && <GallerySkeleton />}
+      {kind() === 'gallery-entry' && <GalleryEntrySkeleton />}
+      {kind() === 'video' && <VideoSkeleton />}
+      {kind() === 'video-entry' && <VideoEntrySkeleton />}
+      {kind() === 'radio' && <RadioSkeleton />}
+      {kind() === 'shop' && <ShopSkeleton />}
+      {kind() === 'shop-product' && <ShopProductSkeleton />}
+      {kind() === 'account' && <AccountSkeleton />}
+      {kind() === 'projects' && <ProjectSkeleton />}
+      {kind() === 'oss-migrator' && <OssMigrationSkeleton />}
+      {kind() === 'blog' && <BlogSkeleton />}
+      {kind() === 'news' && <NewsSkeleton />}
+      {kind() === 'default' && <DefaultSkeleton />}
     </div>
   )
 }

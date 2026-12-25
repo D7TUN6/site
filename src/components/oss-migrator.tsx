@@ -135,7 +135,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
 
   function updateUrl() {
     const q = encodeAnswers(answers())
-    const path = `/${props.lang}/projects/oss-migrator`
+    const path = `/arts/projects/oss-migrator`
     const url = q ? `${path}?a=${encodeURIComponent(q)}` : path
     window.history.replaceState({}, '', url)
   }
@@ -344,7 +344,7 @@ export function OssMigrationWizard(props: { lang: Lang }) {
 
   const shareUrl = createMemo(() => {
     const q = encodeAnswers(answers())
-    const path = `/${props.lang}/projects/oss-migrator`
+    const path = `/arts/projects/oss-migrator`
     return q ? `${path}?a=${encodeURIComponent(q)}` : path
   })
 

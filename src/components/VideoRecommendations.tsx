@@ -17,8 +17,8 @@ export function VideoRecommendations(props: {
         {(entry) => (
           <a
             class="video-recs-card"
-            href={`/${props.lang}/video/${entry.slug}`}
-            onClick={(e) => props.navigate(`/${props.lang}/video/${entry.slug}`, e)}
+            href={`/arts/video/${entry.slug}`}
+            onClick={(e) => props.navigate(`/arts/video/${entry.slug}`, e)}
           >
             <div class="video-recs-thumb-wrap">
               <ProgressiveImage

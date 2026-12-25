@@ -48,7 +48,7 @@ the web role also serves `/media/` straight from the bind-mounted media tree, so
 
 ## what it does
 
-- localized site under `/en` and `/ru`
+- English-only site with canonical unprefixed routes (`/arts/music`, `/media-space/news`, `/give-money/merch`, ...) and legacy `/en`/`/ru` path aliases normalized client-side
 - music release pages from `public/media/music`
 - hls audio streaming with segmented playback
 - fullscreen now-playing player

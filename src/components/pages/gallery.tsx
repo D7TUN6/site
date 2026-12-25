@@ -80,8 +80,8 @@ export function GalleryPage(props: { lang: Lang; navigate: (href: string, event?
               {(entry) => (
                 <div class="gallery-card">
                   <a
-                    href={`/${props.lang}/gallery/${entry.slug}`}
-                    onClick={(e) => props.navigate(`/${props.lang}/gallery/${entry.slug}`, e)}
+                    href={`/arts/gallery/${entry.slug}`}
+                    onClick={(e) => props.navigate(`/arts/gallery/${entry.slug}`, e)}
                   >
                     <ProgressiveImage
                       imgClass="gallery-card-cover"
@@ -143,8 +143,8 @@ export function GalleryEntryPage(props: {
           <>
             <a
               class="content-link-plain"
-              href={`/${props.lang}/gallery`}
-              onClick={(e) => props.navigate(`/${props.lang}/gallery`, e)}
+              href={`/arts/gallery`}
+              onClick={(e) => props.navigate(`/arts/gallery`, e)}
             >
               {props.back}
             </a>

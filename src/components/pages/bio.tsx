@@ -992,7 +992,7 @@ export function BioSections(props: { afterMusic?: JSX.Element; afterIntro?: JSX.
                 <a
                   href={
                     project.href?.startsWith('/')
-                      ? `/${props.lang ?? 'en'}${project.href}`
+                      ? project.href
                       : (project.href ?? `https://github.com/D7TUN6/${project.name}`)
                   }
                   target={project.href?.startsWith('/') ? undefined : '_blank'}

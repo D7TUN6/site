@@ -621,7 +621,7 @@ export function FlyingLogos(props: {
       p.nextAimAt = performance.now() + 5000 + Math.random() * 4000
     }
     return {
-      href: `/${props.lang}/${item.kind}`,
+      href: `/${item.kind}`,
       class: 'flying-logo',
       'aria-label': item.alt,
       draggable: false,
@@ -632,7 +632,7 @@ export function FlyingLogos(props: {
           e.preventDefault()
           return
         }
-        props.navigate(`/${props.lang}/${item.kind}`, e)
+        props.navigate(`/${item.kind}`, e)
       },
       onPointerEnter: () => {
         if (!pos[i].dragging) pos[i].paused = true

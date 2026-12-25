@@ -216,7 +216,7 @@ export function CommentsSection(props: { lang: Lang; slug: string }) {
       >
         <div class="comments-auth-note">
           {localized(props.lang, 'sign in to join the discussion', 'войдите, чтобы оставить комментарий')}&nbsp; →{' '}
-          <a class="content-link-plain" href={`/${props.lang}/account`}>
+          <a class="content-link-plain" href={`/account`}>
             {localized(props.lang, 'go to account', 'в аккаунт')}
           </a>
         </div>

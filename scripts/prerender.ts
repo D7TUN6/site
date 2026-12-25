@@ -180,16 +180,16 @@ async function buildDicts(): Promise<Record<'en', Record<string, unknown>>> {
 }
 
 // ── route plan ──────────────────────────────────────────────────────────────
-// English-only site. `whois` is the home page at `/` and `/en`; detail routes
+// English-only site. `whois` is the home page at `/` and `/whois`; detail routes
 // and API-driven pages are left to the SPA boot. Only routes whose markup can
 // render without a live API request are eligible for prerendering.
 const STATIC_ROUTES: Array<{ route: string; path: string; priority?: number }> = [
-  { route: 'whois', path: '' },
+  { route: 'whois', path: '/whois' },
   { route: 'legal', path: '/legal' },
   { route: 'contact', path: '/contact' },
   { route: 'git', path: '/git' },
-  { route: 'projects', path: '/projects' },
-  { route: 'give-money', path: '/give-money' },
+  { route: 'arts/projects', path: '/arts/projects' },
+  { route: 'give-money/merch', path: '/give-money/merch' },
   { route: 'media-space/news', path: '/media-space/news' },
   { route: 'media-space/blog', path: '/media-space/blog' },
 ]
@@ -200,9 +200,8 @@ function buildPlan(): Array<{ pathname: string; id: string; route: string }> {
   const push = (pathname: string, id: string, route: string) => plan.push({ pathname, id, route })
   push('/', 'en-main', 'whois')
   push('/index.html', 'en-main', 'whois')
-  push('/en', 'en-whois', 'whois')
   for (const { route, path } of STATIC_ROUTES) {
-    push(`/en${path}`, idFor(route), route)
+    push(path, idFor(route), route)
   }
   return plan
 }
@@ -216,12 +215,10 @@ const plan = buildPlan().filter((p) => (seen.has(p.pathname) ? false : (seen.add
 // memory and swap the SSR markup for an empty flash.
 const ROUTE_CHUNKS: Record<string, { module: string; name: string }> = {
   whois: { module: 'src/components/pages/home.tsx', name: 'home' },
-  projects: { module: 'src/components/projects-index.tsx', name: 'projects-index' },
-  'give-money': { module: 'src/components/pages/give-money.tsx', name: 'give-money' },
+  'arts/projects': { module: 'src/components/pages/my-arts.tsx', name: 'my-arts' },
+  'give-money/merch': { module: 'src/components/pages/give-money.tsx', name: 'give-money' },
   'media-space/news': { module: 'src/components/pages/media-space.tsx', name: 'media-space' },
   'media-space/blog': { module: 'src/components/pages/media-space.tsx', name: 'media-space' },
-  midiverb: { module: 'src/components/pages/midiverb.tsx', name: 'midiverb' },
-  arts: { module: 'src/components/pages/my-arts.tsx', name: 'my-arts' },
 }
 
 type ManifestEntry = { file?: string; name?: string; src?: string; imports?: string[] }

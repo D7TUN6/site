@@ -39,7 +39,7 @@ export function useAuthForm(options: AuthFormOptions) {
           setMessage(
             'Logged in as admin. Redirecting to /admin.',
           )
-          options.navigate(`/${options.lang()}/admin`)
+          options.navigate(`/admin`)
           return
         }
       }
