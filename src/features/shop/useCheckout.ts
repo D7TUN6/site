@@ -64,9 +64,8 @@ export function useCheckout(options: CheckoutOptions) {
   }
 
   async function placeOrder() {
-    const lang = options.lang()
     if (!options.session().authenticated) {
-      options.navigate(`/${lang}/account`)
+      options.navigate(`/account`)
       return
     }
     const pickupAddress = pickup().trim()
@@ -105,7 +104,7 @@ export function useCheckout(options: CheckoutOptions) {
       setMessage('Order created')
       const fresh = await getMyOrders().catch(() => null)
       if (fresh?.orders) options.setOrders(fresh.orders)
-      options.navigate(`/${lang}/account`)
+      options.navigate(`/account`)
     } catch (error) {
       fail(error instanceof Error ? error.message : 'Checkout failed')
     }

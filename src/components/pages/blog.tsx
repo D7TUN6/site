@@ -67,8 +67,8 @@ export function BlogIndex(props: {
                   post={post}
                   index={i()}
                   animate={firstSeen}
-                  href={`/${props.lang}/blog/${post.slug}`}
-                  onClick={(e) => props.navigate(`/${props.lang}/blog/${post.slug}`, e)}
+                  href={`/media-space/blog/${post.slug}`}
+                  onClick={(e) => props.navigate(`/media-space/blog/${post.slug}`, e)}
                 />
               )
             }}
@@ -207,8 +207,8 @@ export function BlogPost(props: {
                 <article class="blog-post">
                   <a
                     class="content-link-plain"
-                    href={`/${props.lang}/blog`}
-                    onClick={(e) => props.navigate(`/${props.lang}/blog`, e)}
+                    href={`/media-space/blog`}
+                    onClick={(e) => props.navigate(`/media-space/blog`, e)}
                   >
                     {props.blogBack}
                   </a>
@@ -337,7 +337,7 @@ export function BlogPost(props: {
                       type="button"
                       class="shop-btn shop-btn-secondary"
                       disabled={!prevPost()}
-                      onClick={(e) => prevPost() && props.navigate(`/${props.lang}/blog/${prevPost()!.slug}`, e)}
+                      onClick={(e) => prevPost() && props.navigate(`/media-space/blog/${prevPost()!.slug}`, e)}
                     >
                       ← {localized(props.lang, 'prev', 'пред')}
                     </button>
@@ -346,7 +346,7 @@ export function BlogPost(props: {
                       class="shop-btn"
                       onClick={(e) => {
                         const r = randomPost()
-                        if (r) props.navigate(`/${props.lang}/blog/${r.slug}`, e)
+                        if (r) props.navigate(`/media-space/blog/${r.slug}`, e)
                       }}
                     >
                       {localized(props.lang, 'random', 'случайно')}
@@ -355,7 +355,7 @@ export function BlogPost(props: {
                       type="button"
                       class="shop-btn shop-btn-secondary"
                       disabled={!nextPost()}
-                      onClick={(e) => nextPost() && props.navigate(`/${props.lang}/blog/${nextPost()!.slug}`, e)}
+                      onClick={(e) => nextPost() && props.navigate(`/media-space/blog/${nextPost()!.slug}`, e)}
                     >
                       {localized(props.lang, 'next', 'след')} →
                     </button>

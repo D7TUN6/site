@@ -3,7 +3,7 @@ import { getCollectionManifest, getReleaseBySlug } from '@/lib/releaseManifest'
 import { getShopProductDetails } from '@/lib/shop'
 import type { Lang } from '@/types/content'
 
-type RouteState = { lang: Lang; route: string }
+type RouteState = { lang: Lang; route: string; canonicalPath: string }
 
 const SITE_TITLE = import.meta.env.VITE_SITE_TITLE || 'D7TUN6'
 
@@ -32,40 +32,71 @@ const SECTION_TITLES: Record<string, string> = {
   git: 'Git',
 }
 
-export function parsePathname(pathname: string): RouteState {
-  const parts = pathname.split('/').filter(Boolean)
-  const lang: Lang = 'en'
-  if (parts.length === 0) return { lang, route: 'whois' }
-  // Only `/en` is a valid locale prefix (legacy `/ru` links render the en
-  // page). Anything else (e.g. `/donate`, `/garbage/en`) is not a routed
-  // node and must fall through to the 404 view.
-  if (parts[0] !== 'en' && parts[0] !== 'ru') {
-    return { lang, route: parts.join('/') }
+function resolveRoute(pathOnly: string): { route: string; canonicalPath: string } {
+  const parts = pathOnly.split('/').filter(Boolean)
+  // There is no second locale anymore. Strip legacy `/en` (and old `/ru`)
+  // prefixes so bookmarked links keep resolving to the canonical URL.
+  while (parts[0] === 'en' || parts[0] === 'ru') parts.shift()
+  const raw = parts.join('/')
+
+  const routeTo = (route: string, canonicalPath = `/${route}`) => ({ route, canonicalPath })
+
+  if (!raw || raw === 'index.html') return { route: 'whois', canonicalPath: '/' }
+  if (raw === 'whois' || raw === 'home' || raw === 'bio' || raw === 'whoami' || raw === 'main') {
+    return routeTo('whois')
   }
-  const rawRoute = parts.length <= 1 ? 'whois' : parts.slice(1).join('/')
-  const route =
-    rawRoute === 'bio' || rawRoute === 'home' || rawRoute === '' || rawRoute === 'whoami'
-      ? 'whois'
-      : rawRoute === 'music' || rawRoute === 'radio' || rawRoute === 'video' || rawRoute === 'gallery'
-        ? 'arts'
-        : rawRoute === 'shop' || rawRoute === 'donate'
-          ? 'give-money'
-          : rawRoute === 'news'
-            ? 'media-space/news'
-            : rawRoute === 'blog'
-              ? 'media-space/blog'
-              : rawRoute
-  return { lang, route }
+
+  // Legacy top-level pages now live inside the tabbed sections.
+  if (raw === 'arts') return routeTo('arts/music')
+  if (raw === 'music') return routeTo('arts/music')
+  if (raw.startsWith('music/')) return routeTo(`arts/music/${raw.slice('music/'.length)}`)
+
+  if (raw === 'projects') return routeTo('arts/projects')
+  if (raw.startsWith('projects/')) return routeTo(`arts/projects/${raw.slice('projects/'.length)}`)
+
+  if (raw === 'radio') return routeTo('arts/radio')
+  if (raw === 'video') return routeTo('arts/video')
+  if (raw.startsWith('video/')) return routeTo(`arts/video/${raw.slice('video/'.length)}`)
+  if (raw === 'gallery') return routeTo('arts/gallery')
+  if (raw.startsWith('gallery/')) return routeTo(`arts/gallery/${raw.slice('gallery/'.length)}`)
+
+  if (raw === 'media-space') return routeTo('media-space/news')
+  if (raw === 'news') return routeTo('media-space/news')
+  if (raw.startsWith('news/')) return routeTo(`media-space/news/${raw.slice('news/'.length)}`)
+  if (raw === 'blog') return routeTo('media-space/blog')
+  if (raw.startsWith('blog/')) return routeTo(`media-space/blog/${raw.slice('blog/'.length)}`)
+
+  if (raw === 'give-money') return routeTo('give-money/merch')
+  if (raw === 'give-money/nothing') return routeTo('give-money/donate')
+  if (raw === 'shop') return routeTo('give-money/merch')
+  if (raw.startsWith('shop/')) return routeTo(`give-money/merch/${raw.slice('shop/'.length)}`)
+  if (raw === 'donate') return routeTo('give-money/donate')
+
+  return routeTo(raw)
+}
+
+export function canonicalRoutePath(href: string): string {
+  const match = /^([^?#]*)([?#].*)?$/.exec(href)
+  const pathOnly = match?.[1] || '/'
+  const suffix = match?.[2] || ''
+  const { canonicalPath } = resolveRoute(pathOnly)
+  return `${canonicalPath}${suffix}`
+}
+
+export function parsePathname(pathname: string): RouteState {
+  const { route, canonicalPath } = resolveRoute(pathname)
+  return { lang: 'en', route, canonicalPath }
 }
 
 export function resolvePageTitle(route: string, lang: Lang): string {
   const section = route.split('/')[0]
-  const label = SECTION_TITLES[section]
+  const tab = route.split('/')[1]
+  const label =
+    section === 'arts' && tab && SECTION_TITLES[tab] ? SECTION_TITLES[tab] : SECTION_TITLES[section]
   if (!label) return `404 - ${SITE_TITLE}`
   void lang
-  const paragraph = label
-  if (section === 'music' && route.startsWith('music/')) {
-    const release = getReleaseBySlug(route.slice('music/'.length))
+  if (route.startsWith('arts/music/') && !route.startsWith('arts/music/tag/')) {
+    const release = getReleaseBySlug(route.slice('arts/music/'.length))
     if (release) return `${release.albumName.toLowerCase()} - ${SITE_TITLE}`
   } else if (
     (section === 'analogue' || section === 'exethyl' || section === 'unreleases') &&
@@ -73,17 +104,17 @@ export function resolvePageTitle(route: string, lang: Lang): string {
   ) {
     const release = getCollectionManifest(section).getBySlug(route.slice(section.length + 1))
     if (release) return `${release.albumName.toLowerCase()} - ${SITE_TITLE}`
-  } else if (section === 'shop' && route.startsWith('shop/') && route.replace('shop/', '')) {
-    const product = getShopProductDetails(lang, route.slice('shop/'.length))
+  } else if (route.startsWith('give-money/merch/')) {
+    const product = getShopProductDetails(lang, route.slice('give-money/merch/'.length))
     if (product) return `${product.title.toLowerCase()} - ${SITE_TITLE}`
-  } else if (section === 'news' && route.startsWith('news/')) {
-    const post = getNewsPostBySlug(lang, route.slice('news/'.length))
+  } else if (route.startsWith('media-space/news/')) {
+    const post = getNewsPostBySlug(lang, route.slice('media-space/news/'.length))
     if (post) return `${post.title.toLowerCase()} - ${SITE_TITLE}`
-  } else if (section === 'blog' && route.startsWith('blog/')) {
-    const post = getBlogPostBySlug(lang, route.slice('blog/'.length))
+  } else if (route.startsWith('media-space/blog/')) {
+    const post = getBlogPostBySlug(lang, route.slice('media-space/blog/'.length))
     if (post) return `${post.title.toLowerCase()} - ${SITE_TITLE}`
   }
-  return `${paragraph.toLowerCase()} - ${SITE_TITLE}`
+  return `${label.toLowerCase()} - ${SITE_TITLE}`
 }
 
 export function safeDecodeTag(raw: string): string {

@@ -30,7 +30,7 @@ export function NotFoundPage(props: { lang: Lang; path: string; navigate: (href:
       </h1>
       <p class="nf-sub">the requested fragment is missing from the archive. it may have been moved, deleted, or never existed.</p>
       <pre class="nf-log">{log()}</pre>
-      <a class="nf-home" href={`/${props.lang}`} onClick={(e) => props.navigate(`/${props.lang}`, e)}>← back to main</a>
+      <a class="nf-home" href="/" onClick={(e) => props.navigate('/', e)}>← back to main</a>
     </div>
   )
 }

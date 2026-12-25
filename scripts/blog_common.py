@@ -294,7 +294,7 @@ def make_content(
         if attachments:
             blocks.append("")
             blocks.extend(attachments)
-        blocks.append(f"[слушать альбом на сайте](/ru/music/{album})")
+        blocks.append(f"[слушать альбом на сайте](/arts/music/{album})")
     elif attachments:
         blocks.append("")
         blocks.extend(attachments)
@@ -322,5 +322,5 @@ def write_post(slug: str, content: str) -> None:
     BLOG_RU.mkdir(parents=True, exist_ok=True)
     BLOG_EN.mkdir(parents=True, exist_ok=True)
     BLOG_RU.joinpath(f"{slug}.mdx").write_text(content, encoding="utf-8")
-    en_content = content.replace("](/ru/music/", "](/en/music/")
+    en_content = content.replace("](/ru/music/", "](/arts/music/").replace("](/en/music/", "](/arts/music/")
     BLOG_EN.joinpath(f"{slug}.mdx").write_text(en_content, encoding="utf-8")

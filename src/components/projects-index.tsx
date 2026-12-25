@@ -124,7 +124,7 @@ export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, even
         <For each={projects}>
           {(project) => (
             <a
-              href={project.external ?? `/${props.lang}${project.route ?? `/projects${project.link}`}`}
+              href={project.external ?? `${project.route ?? `/arts/projects${project.link}`}`}
               class="release-card"
               target={project.external ? '_blank' : undefined}
               rel={project.external ? 'noopener noreferrer' : undefined}
@@ -135,7 +135,7 @@ export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, even
                   return
                 }
                 if (project.external) return
-                props.navigate(project.external ?? `/${props.lang}${project.route ?? `/projects${project.link}`}`, e)
+                props.navigate(project.external ?? `${project.route ?? `/arts/projects${project.link}`}`, e)
               }}
             >
               <div

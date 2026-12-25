@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
-import { parsePathname, resolvePageTitle } from '@/lib/router'
+import { canonicalRoutePath, parsePathname, resolvePageTitle } from '@/lib/router'
 
 export function useRouter() {
   const [path, setPath] = createSignal(window.location.pathname)
@@ -8,7 +8,16 @@ export function useRouter() {
   const route = createMemo(() => parsed().route)
 
   onMount(() => {
-    const onPop = () => setPath(window.location.pathname)
+    const syncFromWindow = () => {
+      const current = window.location.pathname + window.location.search + window.location.hash
+      const canonical = canonicalRoutePath(current)
+      if (canonical !== current) {
+        window.history.replaceState(window.history.state, '', canonical)
+      }
+      setPath(window.location.pathname)
+    }
+    syncFromWindow()
+    const onPop = () => syncFromWindow()
     window.addEventListener('popstate', onPop)
     onCleanup(() => window.removeEventListener('popstate', onPop))
   })
@@ -19,8 +28,9 @@ export function useRouter() {
 
   function navigate(href: string, event?: MouseEvent) {
     event?.preventDefault()
-    if (href === window.location.pathname) return
-    window.history.pushState({}, '', href)
+    const target = canonicalRoutePath(href)
+    if (target === window.location.pathname + window.location.search + window.location.hash) return
+    window.history.pushState({}, '', target)
     setPath(window.location.pathname)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -30,7 +40,8 @@ export function useRouter() {
     return (
       r === 'music' ||
       r.startsWith('music/') ||
-      r === 'arts' ||
+      r === 'arts/music' ||
+      r.startsWith('arts/music/') ||
       r === 'analogue' ||
       r.startsWith('analogue/') ||
       r === 'exethyl' ||
@@ -39,9 +50,6 @@ export function useRouter() {
       r.startsWith('unreleases/')
     )
   })
-  const isNewsRoute = createMemo(() => route() === 'news' || route().startsWith('news/'))
-  const isBlogRoute = createMemo(() => route() === 'blog' || route().startsWith('blog/'))
-  const isShopRoute = createMemo(() => route() === 'shop' || route().startsWith('shop/'))
   const isAccountRoute = createMemo(() => route() === 'account')
   const isCartRoute = createMemo(() => route() === 'cart')
   const isAdminRoute = createMemo(() => route() === 'admin')
@@ -53,9 +61,6 @@ export function useRouter() {
     route,
     navigate,
     isMusicRoute,
-    isNewsRoute,
-    isBlogRoute,
-    isShopRoute,
     isAccountRoute,
     isCartRoute,
     isAdminRoute,

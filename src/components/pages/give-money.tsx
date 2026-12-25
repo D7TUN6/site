@@ -1,9 +1,9 @@
-import { Show, createEffect, createSignal } from 'solid-js'
+import { Show, createEffect } from 'solid-js'
 import { ShopPage } from './shop'
 import { getPageMarkdown } from '@/lib/pages'
 import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
 import type { UiCopy } from '@/lib/uiText'
-import { readTab, writeTab } from '@/lib/tabMemory'
+import { writeTab } from '@/lib/tabMemory'
 import type { Lang } from '@/types/content'
 import type { PublicConfig } from '@/lib/api/config'
 
@@ -16,15 +16,16 @@ export function GiveMoneyPage(props: {
   incrementCart: (slug: string, delta?: number) => void
   cartTotalItems: () => number
   publicConfig?: PublicConfig | null
+  initialTab?: MoneyTab
 }) {
   const shopEnabled = () => props.publicConfig?.features?.shop !== false
-  const [tab, setTab] = createSignal<MoneyTab>(readTab('give-money', 'merch'))
+  const tab = () => (props.initialTab === 'nothing' || !shopEnabled() ? 'nothing' : 'merch')
   const choose = (next: MoneyTab) => {
-    setTab(next)
     writeTab('give-money', next)
+    props.navigate(next === 'merch' ? '/give-money/merch' : '/give-money/donate')
   }
   createEffect(() => {
-    if (!shopEnabled()) setTab('nothing')
+    if (!shopEnabled() && props.initialTab === 'merch') props.navigate('/give-money/donate')
   })
   return (
     <div class="give-money-page">

@@ -19,7 +19,7 @@ export function PlayheadShip(props: PlayheadShipProps) {
   const [spriteWidth, setSpriteWidth] = createSignal(48)
   const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let cycleTimer: number | null = null
-  let idle: Animation | null = null
+  let animation: Animation | null = null
 
   function clearCycle() {
     if (cycleTimer === null) return
@@ -27,47 +27,79 @@ export function PlayheadShip(props: PlayheadShipProps) {
     cycleTimer = null
   }
 
+  function resetSprite() {
+    if (!spriteRef) return
+    // Drop every fill-forwards animation before removing the inline override so
+    // a finished segment can never pin the sprite at its last keyframe.
+    for (const entry of spriteRef.getAnimations()) entry.cancel()
+    spriteRef.style.transform = ''
+  }
+
   function stopIdle() {
     clearCycle()
-    if (idle) {
-      idle.cancel()
-      idle = null
+    if (animation) {
+      animation.cancel()
+      animation = null
     }
+  }
+
+  function isNeutralTransform(transform: string): boolean {
+    return (
+      !transform ||
+      transform === 'none' ||
+      transform === NEUTRAL ||
+      /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(transform)
+    )
   }
 
   function settle() {
     if (!spriteRef) return
-    const current = getComputedStyle(spriteRef).transform
+    const current = reduceMotion ? '' : getComputedStyle(spriteRef).transform
     stopIdle()
-    if (reduceMotion) {
-      spriteRef.style.transform = ''
+    if (isNeutralTransform(current)) {
+      resetSprite()
       return
     }
-    const from = current && current !== 'none' ? current : NEUTRAL
-    idle = spriteRef.animate([{ transform: from }, { transform: NEUTRAL }], {
+    const settleAnim = spriteRef.animate([{ transform: current }, { transform: NEUTRAL }], {
       duration: 200,
       easing: 'ease-in-out',
       fill: 'forwards',
     })
+    animation = settleAnim
+    settleAnim.addEventListener(
+      'finish',
+      () => {
+        if (animation !== settleAnim) return
+        animation = null
+        resetSprite()
+      },
+      { once: true },
+    )
   }
 
   function runCycle() {
-    if (!spriteRef || reduceMotion) return
-    const cycle = buildHeadCycle()
-    if (idle) {
-      idle.cancel()
-      idle = null
+    cycleTimer = null
+    if (!spriteRef || reduceMotion || !props.active()) {
+      if (!reduceMotion) resetSprite()
+      return
     }
-    idle = spriteRef.animate(cycle.keyframes, { duration: cycle.duration, fill: 'forwards' })
-    cycleTimer = window.setTimeout(runCycle, cycle.duration + cycle.pause)
+    const cycle = buildHeadCycle()
+    stopIdle()
+    resetSprite()
+    const cycleAnim = spriteRef.animate(cycle.keyframes, { duration: cycle.duration, fill: 'forwards' })
+    animation = cycleAnim
+    cycleTimer = window.setTimeout(() => {
+      cycleTimer = null
+      if (props.active()) runCycle()
+      else settle()
+    }, cycle.duration + cycle.pause)
   }
 
   createEffect(() => {
-    if (props.active()) {
-      if (cycleTimer === null) runCycle()
-    } else {
-      settle()
-    }
+    // Always restart from a clean slate on the false -> true edge; relying on
+    // stale timer/animation references was what left the ship parked mid-lift.
+    if (props.active()) runCycle()
+    else settle()
   })
 
   onMount(() => {
@@ -82,7 +114,10 @@ export function PlayheadShip(props: PlayheadShipProps) {
     onCleanup(() => observer.disconnect())
   })
 
-  onCleanup(stopIdle)
+  onCleanup(() => {
+    stopIdle()
+    resetSprite()
+  })
 
   const shipSrc = createMemo(() => (props.collection?.() === 'exethyl' ? EXETHYL_SRC : HEAD_SRC))
   // Analogue playback: the cassette randomly pixelates 1x/2x/3x and back.

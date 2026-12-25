@@ -858,8 +858,8 @@ export function ReleasePlayer(props: {
                     {(g) => (
                       <a
                         class="release-player-genre"
-                        href={`/${props.lang}/music/tag/${encodeURIComponent(g)}`}
-                        onClick={(e) => props.navigate(`/${props.lang}/music/tag/${encodeURIComponent(g)}`, e)}
+                        href={`/arts/music/tag/${encodeURIComponent(g)}`}
+                        onClick={(e) => props.navigate(`/arts/music/tag/${encodeURIComponent(g)}`, e)}
                       >
                         #{g}
                       </a>
@@ -1332,8 +1332,8 @@ export function ReleasePlayer(props: {
             {(tag) => (
               <a
                 class="release-player-genre"
-                href={`/${props.lang}/music/tag/${encodeURIComponent(tag)}`}
-                onClick={(e) => props.navigate(`/${props.lang}/music/tag/${encodeURIComponent(tag)}`, e)}
+                href={`/arts/music/tag/${encodeURIComponent(tag)}`}
+                onClick={(e) => props.navigate(`/arts/music/tag/${encodeURIComponent(tag)}`, e)}
               >
                 #{tag}
               </a>

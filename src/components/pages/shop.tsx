@@ -77,7 +77,7 @@ export function ShopPage(props: {
   function handleSuggestionClick(slug: string) {
     setShopSearch('')
     setSearchFocused(false)
-    props.navigate(`/${props.lang}/shop/${slug}`)
+    props.navigate(`/give-money/merch/${slug}`)
   }
 
   function openPreview(images: string[], title: string) {
@@ -158,7 +158,7 @@ export function ShopPage(props: {
             <div class="shop-card">
               <a
                 class="shop-card-link"
-                href={`/${props.lang}/shop/${product.slug}`}
+                href={`/give-money/merch/${product.slug}`}
                 onClick={(event) => {
                   const target = event.target as HTMLElement | null
                   if (target?.closest('.shop-cover-wrap')) {
@@ -174,7 +174,7 @@ export function ShopPage(props: {
                       return
                     }
                   }
-                  props.navigate(`/${props.lang}/shop/${product.slug}`, event)
+                  props.navigate(`/give-money/merch/${product.slug}`, event)
                 }}
               >
                 <div class="shop-cover-wrap">
@@ -318,8 +318,8 @@ export function ShopProductPage(props: {
         <>
           <a
             class="content-link-plain"
-            href={`/${props.lang}/shop`}
-            onClick={(e) => props.navigate(`/${props.lang}/shop`, e)}
+            href={`/give-money/merch`}
+            onClick={(e) => props.navigate(`/give-money/merch`, e)}
           >
             {props.copy.shopBack}
           </a>
@@ -449,8 +449,8 @@ export function ShopProductPage(props: {
                 </Show>
                 <a
                   class="shop-btn shop-btn-secondary"
-                  href={`/${props.lang}/cart`}
-                  onClick={(e) => props.navigate(`/${props.lang}/cart`, e)}
+                  href={`/cart`}
+                  onClick={(e) => props.navigate(`/cart`, e)}
                 >
                   {`${props.copy.shopToCart} (${formatCount(props.cartTotalItems())})`}
                 </a>

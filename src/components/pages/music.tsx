@@ -77,6 +77,7 @@ export function MusicPage(props: {
   collection?: MusicCollection
 }) {
   const collection = () => props.collection ?? 'music'
+  const collectionBase = () => (collection() === 'music' ? '/arts/music' : `/${collection()}`)
   const heading = () =>
     collection() === 'analogue'
       ? 'analogue'
@@ -230,9 +231,9 @@ export function MusicPage(props: {
                   <For each={group.releases}>
                     {(item) => (
                       <a
-                        href={`/${props.lang}/${collection()}/${item.slug}`}
+                        href={`${collectionBase()}/${item.slug}`}
                         class="release-card"
-                        onClick={(e) => props.navigate(`/${props.lang}/${collection()}/${item.slug}`, e)}
+                        onClick={(e) => props.navigate(`${collectionBase()}/${item.slug}`, e)}
                       >
                         <ReleaseCover src={item.coverPreviewUrl || item.coverUrl} alt={item.albumName} />
                         <span class="release-title">{item.albumName}</span>
@@ -266,8 +267,8 @@ export function MusicTagPage(props: {
     <>
       <a
         class="content-link-plain"
-        href={`/${props.lang}/music`}
-        onClick={(e) => props.navigate(`/${props.lang}/music`, e)}
+        href={`/arts/music`}
+        onClick={(e) => props.navigate(`/arts/music`, e)}
       >
         {props.musicBack}
       </a>
@@ -282,9 +283,9 @@ export function MusicTagPage(props: {
           <For each={items()}>
             {(item) => (
               <a
-                href={`/${props.lang}/music/${item.slug}`}
+                href={`/arts/music/${item.slug}`}
                 class="release-card"
-                onClick={(e) => props.navigate(`/${props.lang}/music/${item.slug}`, e)}
+                onClick={(e) => props.navigate(`/arts/music/${item.slug}`, e)}
               >
                 <ReleaseCover src={item.coverPreviewUrl || item.coverUrl} alt={item.albumName} />
                 <span class="release-title">{item.albumName}</span>
@@ -305,6 +306,7 @@ export function ReleasePage(props: {
   collection?: MusicCollection
 }) {
   const collection = () => props.collection ?? 'music'
+  const collectionBase = () => (collection() === 'music' ? '/arts/music' : `/${collection()}`)
   const release = createMemo(() => getCollectionManifest(collection()).getBySlug(props.slug))
 
   createEffect(() => {
@@ -340,8 +342,8 @@ export function ReleasePage(props: {
             <h1 class="sr-only">{item().albumName}</h1>
             <a
               class="content-link-plain"
-              href={`/${props.lang}/${collection()}`}
-              onClick={(e) => props.navigate(`/${props.lang}/${collection()}`, e)}
+              href={collectionBase()}
+              onClick={(e) => props.navigate(collectionBase(), e)}
             >
               {props.musicBack}
             </a>

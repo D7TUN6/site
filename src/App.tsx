@@ -92,16 +92,8 @@ function App() {
   const cart = useCart()
 
   const pageHtml = createMemo(() => {
-    if (
-      route() === 'home' ||
-      route() === 'legal' ||
-      route() === 'contact' ||
-      route() === 'git' ||
-      route() === 'donate'
-    ) {
-      return renderSimpleMarkdown(
-        getPageMarkdown(lang(), route() as 'main' | 'legal' | 'contact' | 'git' | 'donate'),
-      )
+    if (route() === 'legal' || route() === 'contact' || route() === 'git') {
+      return renderSimpleMarkdown(getPageMarkdown(lang(), route() as 'legal' | 'contact' | 'git'))
     }
     return ''
   })
@@ -133,15 +125,15 @@ function App() {
             <div class="controls">
               <a
                 class={`control-btn ${isAccountRoute() ? 'control-active' : ''}`}
-                href={`/${lang()}/account`}
-                onClick={(e) => navigate(`/${lang()}/account`, e)}
+                href="/account"
+                onClick={(e) => navigate('/account', e)}
               >
                 {copy().account}
               </a>
               <a
                 class={`control-btn ${isCartRoute() ? 'control-active' : ''}`}
-                href={`/${lang()}/cart`}
-                onClick={(e) => navigate(`/${lang()}/cart`, e)}
+                href="/cart"
+                onClick={(e) => navigate('/cart', e)}
               >{`${copy().cart} (${formatCount(cart.cartTotalItems())})`}</a>
               <button
                 class={`control-btn control-gear${settings.settingsOpen() ? ' control-active' : ''}`}
@@ -168,7 +160,7 @@ function App() {
 
             <header class="site-header">
               <div class="site-title">
-                <a class="site-title-link" href={`/${lang()}`} onClick={(e) => navigate(`/${lang()}`, e)}>
+                <a class="site-title-link" href="/" onClick={(e) => navigate('/', e)}>
                   <img
                     class="site-title-img"
                     src="/media/image/logos/site-pixel.png?v=3"
@@ -185,17 +177,17 @@ function App() {
                 <li>
                   <a
                     class={route() === 'whois' ? 'nav-active' : ''}
-                    href={`/${lang()}/whois`}
-                    onClick={(e) => navigate(`/${lang()}/whois`, e)}
+                    href="/whois"
+                    onClick={(e) => navigate('/whois', e)}
                   >
                     {'whois'}
                   </a>
                 </li>
                 <li>
                   <a
-                    class={route() === 'arts' ? 'nav-active' : ''}
-                    href={`/${lang()}/arts`}
-                    onClick={(e) => navigate(`/${lang()}/arts`, e)}
+                    class={route().startsWith('arts') ? 'nav-active' : ''}
+                    href="/arts/music"
+                    onClick={(e) => navigate('/arts/music', e)}
                   >
                     {'my stuff'}
                   </a>
@@ -203,17 +195,17 @@ function App() {
                 <li>
                   <a
                     class={route().startsWith('media-space') ? 'nav-active' : ''}
-                    href={`/${lang()}/media-space`}
-                    onClick={(e) => navigate(`/${lang()}/media-space`, e)}
+                    href="/media-space/news"
+                    onClick={(e) => navigate('/media-space/news', e)}
                   >
                     {'media space'}
                   </a>
                 </li>
                 <li>
                   <a
-                    class={route() === 'give-money' ? 'nav-active' : ''}
-                    href={`/${lang()}/give-money`}
-                    onClick={(e) => navigate(`/${lang()}/give-money`, e)}
+                    class={route().startsWith('give-money') ? 'nav-active' : ''}
+                    href="/give-money/merch"
+                    onClick={(e) => navigate('/give-money/merch', e)}
                   >
                     {'give money to dtun'}
                   </a>
@@ -232,12 +224,23 @@ function App() {
                     <MidiverbPage lang={lang()} />
                   </Match>
 
-                  <Match when={route() === 'arts'}>
-                    <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} />
+                  <Match when={route() === 'arts/music'}>
+                    <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} initialTab="music" />
+                  </Match>
+                  <Match when={route() === 'arts/projects'}>
+                    <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} initialTab="projects" />
+                  </Match>
+                  <Match when={route() === 'arts/radio'}>
+                    <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} initialTab="radio" />
+                  </Match>
+                  <Match when={route() === 'arts/video'}>
+                    <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} initialTab="video" />
+                  </Match>
+                  <Match when={route() === 'arts/gallery'}>
+                    <MyArtsPage lang={lang()} navigate={navigate} publicConfig={publicConfig()} initialTab="gallery" />
                   </Match>
 
-
-                  <Match when={route() === 'give-money'}>
+                  <Match when={route() === 'give-money/merch'}>
                     <GiveMoneyPage
                       lang={lang()}
                       copy={copy()}
@@ -245,20 +248,50 @@ function App() {
                       incrementCart={cart.incrementCart}
                       cartTotalItems={cart.cartTotalItems}
                       publicConfig={publicConfig()}
+                      initialTab="merch"
                     />
                   </Match>
 
-                  <Match when={route().startsWith('media-space')}>
+                  <Match when={route() === 'give-money/donate'}>
+                    <GiveMoneyPage
+                      lang={lang()}
+                      copy={copy()}
+                      navigate={navigate}
+                      incrementCart={cart.incrementCart}
+                      cartTotalItems={cart.cartTotalItems}
+                      publicConfig={publicConfig()}
+                      initialTab="nothing"
+                    />
+                  </Match>
+
+                  <Match when={route().startsWith('media-space/news/')}>
+                    <NewsPost
+                      lang={lang()}
+                      slug={route().slice('media-space/news/'.length)}
+                      navigate={navigate}
+                      newsBack={copy().newsBack}
+                    />
+                  </Match>
+
+                  <Match when={route().startsWith('media-space/blog/')}>
+                    <BlogPost
+                      lang={lang()}
+                      slug={route().slice('media-space/blog/'.length)}
+                      navigate={navigate}
+                      blogBack={copy().blogBack}
+                      artistName={publicConfig()?.websiteArtist ?? 'D7TUN6'}
+                    />
+                  </Match>
+
+                  <Match when={route() === 'media-space/news' || route() === 'media-space/blog'}>
                     <MediaSpacePage
                       lang={lang()}
                       navigate={navigate}
                       navNews={d().nav.news}
                       navBlog={d().nav.blog}
-                      initialTab={route().endsWith('/blog') ? 'blog' : route().endsWith('/news') ? 'news' : undefined}
+                      initialTab={route() === 'media-space/blog' ? 'blog' : 'news'}
                     />
                   </Match>
-
-
 
                   <Match
                     when={
@@ -270,21 +303,16 @@ function App() {
                     <article class="markdown-content" innerHTML={pageHtml()} />
                   </Match>
 
-
-                  <Match when={route() === 'projects'}>
-                    <MyArtsPage
-                      lang={lang()}
-                      navigate={navigate}
-                      publicConfig={publicConfig()}
-                      initialTab="projects"
-                    />
-                  </Match>
-
-                  <Match when={route() === 'projects/oss-migrator'}>
+                  <Match when={route() === 'arts/projects/oss-migrator'}>
                     <OssMigrationWizard lang={lang()} />
                   </Match>
 
-                  <Match when={(route() === 'music' || route().startsWith('music/')) && publicConfig()?.features?.releases === false}>
+                  <Match
+                    when={
+                      (route() === 'arts/music' || route().startsWith('arts/music/')) &&
+                      publicConfig()?.features?.releases === false
+                    }
+                  >
                     <div class="page-disabled">
                       <h2>{'Section disabled'}</h2>
                       <p>
@@ -293,19 +321,19 @@ function App() {
                     </div>
                   </Match>
 
-                  <Match when={route().startsWith('music/tag/') && publicConfig()?.features?.releases !== false}>
+                  <Match when={route().startsWith('arts/music/tag/') && publicConfig()?.features?.releases !== false}>
                     <MusicTagPage
                       lang={lang()}
-                      tag={safeDecodeTag(route().slice('music/tag/'.length))}
+                      tag={safeDecodeTag(route().slice('arts/music/tag/'.length))}
                       navigate={navigate}
                       musicBack={copy().musicBack}
                     />
                   </Match>
 
-                  <Match when={route().startsWith('music/') && publicConfig()?.features?.releases !== false}>
+                  <Match when={route().startsWith('arts/music/') && publicConfig()?.features?.releases !== false}>
                     <ReleasePage
                       lang={lang()}
-                      slug={route().replace('music/', '')}
+                      slug={route().slice('arts/music/'.length)}
                       navigate={navigate}
                       musicBack={copy().musicBack}
                     />
@@ -353,29 +381,7 @@ function App() {
                     />
                   </Match>
 
-
-                  <Match when={route().startsWith('news/')}>
-                    <NewsPost
-                      lang={lang()}
-                      slug={route().replace('news/', '')}
-                      navigate={navigate}
-                      newsBack={copy().newsBack}
-                    />
-                  </Match>
-
-
-                  <Match when={route().startsWith('blog/')}>
-                    <BlogPost
-                      lang={lang()}
-                      slug={route().replace('blog/', '')}
-                      navigate={navigate}
-                      blogBack={copy().blogBack}
-                      artistName={publicConfig()?.websiteArtist ?? 'D7TUN6'}
-                    />
-                  </Match>
-
-
-                  <Match when={route().startsWith('gallery/') && publicConfig()?.features?.gallery === false}>
+                  <Match when={route().startsWith('arts/gallery/') && publicConfig()?.features?.gallery === false}>
                     <div class="page-disabled">
                       <h2>{'Section disabled'}</h2>
                       <p>
@@ -383,17 +389,16 @@ function App() {
                       </p>
                     </div>
                   </Match>
-                  <Match when={route().startsWith('gallery/') && publicConfig()?.features?.gallery !== false}>
+                  <Match when={route().startsWith('arts/gallery/') && publicConfig()?.features?.gallery !== false}>
                     <GalleryEntryPage
                       lang={lang()}
-                      slug={route().replace('gallery/', '')}
+                      slug={route().slice('arts/gallery/'.length)}
                       navigate={navigate}
                       back={copy().galleryBack}
                     />
                   </Match>
 
-
-                  <Match when={route().startsWith('video/') && publicConfig()?.features?.video === false}>
+                  <Match when={route().startsWith('arts/video/') && publicConfig()?.features?.video === false}>
                     <div class="page-disabled">
                       <h2>{'Section disabled'}</h2>
                       <p>
@@ -401,19 +406,19 @@ function App() {
                       </p>
                     </div>
                   </Match>
-                  <Match when={route().startsWith('video/') && publicConfig()?.features?.video !== false}>
+                  <Match when={route().startsWith('arts/video/') && publicConfig()?.features?.video !== false}>
                     <VideoEntryPage
                       lang={lang()}
-                      slug={route().replace('video/', '')}
+                      slug={route().slice('arts/video/'.length)}
                       navigate={navigate}
                       back={copy().videoBack}
                     />
                   </Match>
 
-
                   <Match
                     when={
-                      (route() === 'shop' || route().startsWith('shop/')) && publicConfig()?.features?.shop === false
+                      (route() === 'give-money/merch' || route().startsWith('give-money/merch/')) &&
+                      publicConfig()?.features?.shop === false
                     }
                   >
                     <div class="page-disabled">
@@ -424,12 +429,12 @@ function App() {
                     </div>
                   </Match>
 
-                  <Match when={route().startsWith('shop/') && publicConfig()?.features?.shop !== false}>
+                  <Match when={route().startsWith('give-money/merch/') && publicConfig()?.features?.shop !== false}>
                     <ShopProductPage
                       lang={lang()}
                       copy={copy()}
                       navigate={navigate}
-                      slug={route().replace('shop/', '')}
+                      slug={route().slice('give-money/merch/'.length)}
                       incrementCart={cart.incrementCart}
                       cartTotalItems={cart.cartTotalItems}
                     />
