@@ -1739,22 +1739,30 @@ body.has-now-playing-bar{--now-playing-offset:56px}
   min-height: 74px;
 }
 
-/* The moved visualizer keeps the height it had in the whois top row, where
-   the grid matched it to the system status panel. On the music page it spans
-   full width, so the scope takes the freed vertical space. */
-.music-filters + .home-block-now {
-  margin-top: var(--space-13);
-  min-height: 285px;
+/* The visualizer sits in the empty space to the right of the "my stuff"
+   heading and its five tabs, keeping the half-width column it had on whois. */
+.my-arts-top.has-visualizer {
+  align-items: start;
+  display: grid;
+  gap: var(--space-13);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.music-filters + .home-block-now .home-now-idle {
+.my-arts-top .home-now-idle {
+  align-items: center;
   flex: 1 1 auto;
   justify-content: center;
+  min-height: 74px;
 }
 
-.music-filters + .home-block-now .home-scope {
-  flex: 1 1 auto;
-  min-height: 74px;
+.my-arts-top .home-now-idle-signal {
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .my-arts-top.has-visualizer {
+    grid-template-columns: 1fr;
+  }
 }
 
 .now-listening-card {
