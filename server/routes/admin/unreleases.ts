@@ -729,7 +729,7 @@ export function createAdminFlatUnreleasesRouter({
         else await rm(path.join(album.dir, '.release-date'), { force: true }).catch(() => {})
       }
       if (req.body?.hidden !== undefined) {
-        if (Boolean(req.body.hidden)) await writeFile(path.join(album.dir, '.release-hidden'), 'true', 'utf-8')
+        if (req.body.hidden) await writeFile(path.join(album.dir, '.release-hidden'), 'true', 'utf-8')
         else await rm(path.join(album.dir, '.release-hidden'), { force: true }).catch(() => {})
       }
       if (req.body?.links && typeof req.body.links === 'object') {
