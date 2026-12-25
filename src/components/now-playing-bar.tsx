@@ -277,7 +277,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                           <span>{item.artist || 'd7tun6'}</span>
                           <strong>{item.title}</strong>
                         </div>
-                        <time>{item.isStationId ? 'ident' : fmtTime(item.duration)}</time>
+                        <time>{item.isSstv ? 'sstv' : item.isStationId ? 'ident' : fmtTime(item.duration)}</time>
                       </button>
                     </li>
                   )}
@@ -494,7 +494,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                             <button type="button" disabled>
                               <span class="now-playing-fullscreen-track-index">{index() + 1}</span>
                               <span class="now-playing-fullscreen-track-title">{item.title}</span>
-                              <span class="now-playing-fullscreen-track-time">{item.isStationId ? 'ident' : fmtTime(item.duration)}</span>
+                              <span class="now-playing-fullscreen-track-time">{item.isSstv ? 'sstv' : item.isStationId ? 'ident' : fmtTime(item.duration)}</span>
                             </button>
                           </li>
                         )}

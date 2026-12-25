@@ -212,7 +212,7 @@ export type NowPlayingInfo = {
   /** Epoch ms (server clock) identity of the current airing. */
   startTimestamp?: number
   source?: 'live' | 'estimated'
-  upcoming?: { title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean; trackKey?: string }[]
+  upcoming?: { title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean; isSstv?: boolean; trackKey?: string }[]
   regeneratedAt?: string | null
 }
 

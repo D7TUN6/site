@@ -499,6 +499,16 @@ export function usePlayerSolid() {
       // currentTime, which it resolves from the heard air position.
       const reading = radioHeardClock.observe(ct, now, serverTrack, lead)
       if (reading && reading.track.title) {
+        // The ear can still be finishing the previous airing while the server
+        // already announces the next one. Keep that airing's next-up list
+        // until the heard track itself switches, otherwise it visibly jumps
+        // a whole decoded buffer ahead of the audio.
+        const heardMatchesServer =
+          reading.track.title === serverTrack.title &&
+          reading.track.startTimestamp === serverTrack.startTimestamp
+        const upcoming = heardMatchesServer
+          ? (np.upcoming ?? [])
+          : (state.state.radioTrack?.upcoming ?? [])
         state.setState({
           radioTrack: {
             title: reading.track.title,
@@ -513,7 +523,7 @@ export function usePlayerSolid() {
             isStationId: reading.track.isStationId,
             elapsed: reading.elapsed,
             duration: reading.track.duration,
-            upcoming: np.upcoming ?? [],
+            upcoming,
             source: reading.track.source,
           },
         })
@@ -596,10 +606,14 @@ export function usePlayerSolid() {
     if (!state.state.radioActive) return
     stopRadioPolling()
     engine.teardownRadioStream()
+    engine.audioEngineManager.cancelPendingPlay()
+    engine.audio.pause()
     engine.audio.removeAttribute('src')
     engine.audio.load()
+    engine.audioEngineManager.streamOffset = 0
     engine.pendingRestoreTime = null
     engine.lastPersistedPlaybackBucket = -1
+    radioHeardClock?.reset()
     state.setState({ radioActive: false, radioTrack: null, playing: false })
     reportListener(-1).catch(() => {})
   }

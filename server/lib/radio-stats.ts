@@ -1,5 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+/**
+ * SAM reads a bare "FM" as one word. Keep the stored/displayed wording as
+ * "F M" (and let the synth layer add a pause between the letters).
+ */
+export function normalizeRadioSpeechText(text: string): string {
+  return text.replace(/(^|[^a-z0-9])fm(?![a-z0-9])/gi, (_match, prefix: string) => `${prefix}F M`)
+}
+
 export type RadioJingle = {
   id: number
   slug: string
@@ -18,7 +26,7 @@ export type RadioJingle = {
 const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' | 'enabled'> & { enabled?: boolean }> = [
   {
     slug: 'station-id',
-    text: 'd7tun6 fm. electronic intelligence.',
+    text: 'd7tun6 F M. electronic intelligence.',
     variant: 'cassette',
     speed: 72,
     pitch: 64,
@@ -28,7 +36,7 @@ const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' 
   },
   {
     slug: 'data-stream',
-    text: 'transferring data stream. you are locked to d7tun6 fm.',
+    text: 'transferring data stream. you are locked to d7tun6 F M.',
     variant: 'radio',
     speed: 70,
     pitch: 62,
@@ -48,7 +56,7 @@ const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' 
   },
   {
     slug: 'system-error',
-    text: 'system error detected. welcome to d7tun6 fm.',
+    text: 'system error detected. welcome to d7tun6 F M.',
     variant: 'cassette',
     speed: 68,
     pitch: 66,
@@ -58,7 +66,7 @@ const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' 
   },
   {
     slug: 'end-of-line',
-    text: 'end of line. d7tun6 fm station.',
+    text: 'end of line. d7tun6 F M station.',
     variant: 'clean',
     speed: 66,
     pitch: 60,
@@ -108,7 +116,7 @@ const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' 
   },
   {
     slug: 'signal-restored',
-    text: 'signal restored. d7tun6 fm broadcasting live.',
+    text: 'signal restored. d7tun6 F M broadcasting live.',
     variant: 'cassette',
     speed: 72,
     pitch: 64,
@@ -138,7 +146,7 @@ const DEFAULT_JINGLES: Array<Omit<RadioJingle, 'id' | 'createdAt' | 'updatedAt' 
   },
   {
     slug: 'listen-now',
-    text: 'you are listening to d7tun6 fm. tracks between signals.',
+    text: 'you are listening to d7tun6 F M. tracks between signals.',
     variant: 'cassette',
     speed: 73,
     pitch: 64,
@@ -192,7 +200,7 @@ export function initRadioStats(db: DatabaseSync): void {
   for (const jingle of DEFAULT_JINGLES) {
     insert.run(
       jingle.slug,
-      jingle.text,
+      normalizeRadioSpeechText(jingle.text),
       jingle.enabled === false ? 0 : 1,
       jingle.variant,
       jingle.speed,
@@ -203,6 +211,13 @@ export function initRadioStats(db: DatabaseSync): void {
       now,
       now,
     )
+  }
+  // Existing installs may still hold "FM" wording written before SAM-safe
+  // normalization. Rewrite it and bump updated_at so the WAV is regenerated.
+  const migrate = db.prepare('UPDATE radio_jingles SET text = ?, updated_at = ? WHERE id = ?')
+  for (const jingle of listJingles(db)) {
+    const normalized = normalizeRadioSpeechText(jingle.text)
+    if (normalized !== jingle.text) migrate.run(normalized, Date.now(), jingle.id)
   }
 }
 
@@ -282,7 +297,7 @@ export function createJingle(db: DatabaseSync, input: JingleInput): RadioJingle 
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     slug,
-    input.text.trim(),
+    normalizeRadioSpeechText(input.text.trim()),
     input.enabled === false ? 0 : 1,
     input.variant || 'cassette',
     clampInt(input.speed, 40, 110, 72),
@@ -300,7 +315,7 @@ export function updateJingle(db: DatabaseSync, id: number, input: Partial<Jingle
   const current = getJingle(db, id)
   if (!current) return null
   const next = {
-    text: typeof input.text === 'string' && input.text.trim() ? input.text.trim() : current.text,
+    text: typeof input.text === 'string' && input.text.trim() ? normalizeRadioSpeechText(input.text.trim()) : current.text,
     variant: input.variant || current.variant,
     speed: clampInt(input.speed, 40, 110, current.speed),
     pitch: clampInt(input.pitch, 20, 100, current.pitch),

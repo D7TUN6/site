@@ -15,7 +15,7 @@ import {
   type RadioTrack,
 } from '../lib/radio-programming.js'
 import {
-  alignActivePlanStart,
+  alignScheduleEntryStart,
   findScheduleEntryById,
   findScheduleEntryByTitle,
   getRadioRuntimeState,
@@ -133,8 +133,6 @@ let liveTrackDuration = 0
 // leaves `title` unchanged but still shifts this ring, which is how repeated
 // tracks get a fresh boundary instead of an ever-clamped elapsed time.
 let liveTrackListSignature: string | null = null
-const REPEAT_GRACE_SECONDS = 1.5
-
 type StickyTrack = {
   title: string
   artist: string
@@ -227,19 +225,43 @@ function localHour(): number {
   return new Date().getHours()
 }
 
+function mapUpcomingEntry(entry: RadioScheduleEntry) {
+  const placeholder = entry.bucket === 'placeholder'
+  const sstv = entry.kind === 'sstv'
+  return {
+    title: sstv
+      ? 'sstv transmission'
+      : entry.isStationId
+        ? entry.kind === 'voice'
+          ? 'sam voice'
+          : 'station ident'
+        : entry.title,
+    artist: sstv ? 'd7tun6 F M' : entry.artist || 'd7tun6',
+    album: sstv ? 'slow scan television' : entry.album || '',
+    coverUrl: sstv ? '' : entry.coverUrl || '',
+    duration: entry.duration,
+    isStationId: entry.isStationId ? true : undefined,
+    isSstv: sstv ? true : undefined,
+    trackKey: sstv ? 'sys:sstv:transmission' : placeholder ? entry.trackKey : undefined,
+  }
+}
+
 function mapUpcoming(entries: RadioScheduleEntry[]) {
-  return entries.map((entry) => {
-    const placeholder = entry.bucket === 'placeholder'
-    return {
-      title: entry.isStationId ? (entry.kind === 'voice' ? 'sam voice' : 'station ident') : entry.title,
-      artist: entry.artist || 'd7tun6',
-      album: entry.album || '',
-      coverUrl: entry.coverUrl || '',
-      duration: entry.duration,
-      isStationId: entry.isStationId ? true : undefined,
-      trackKey: placeholder ? entry.trackKey : undefined,
-    }
-  })
+  return entries.slice(0, 5).map(mapUpcomingEntry)
+}
+
+function normalizedTitleKey(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+function rawMatchesEntry(entry: RadioScheduleEntry, normalizedRaw: string): boolean {
+  const titleKey = normalizedTitleKey(entry.title)
+  const artistTitleKey = normalizedTitleKey(`${entry.artist} - ${entry.title}`)
+  return (
+    normalizedRaw === titleKey ||
+    normalizedRaw === artistTitleKey ||
+    normalizedRaw.endsWith(` - ${titleKey}`)
+  )
 }
 
 function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSync | null) {
@@ -248,27 +270,23 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   const artist = source.artist || source.metadata?.artist || ''
   const now = Date.now()
 
-  // A freshly started source always begins on entry 1 of the freshly written
-  // cycle (liquidsoap was seeded from broadcast_cycle.m3u8). Liquidsoap takes
-  // seconds to boot after that file appears; anchor the published plan to the
-  // real stream start so elapsed/duration/next-up describe what is heard.
   const parsedStreamStarts = [source.stream_start_iso8601, source.stream_start]
     .map((value) => (value ? Date.parse(value) : NaN))
     .filter((value) => Number.isFinite(value))
   const streamStartMs = parsedStreamStarts.length > 0 ? parsedStreamStarts[0] : NaN
-  if (Number.isFinite(streamStartMs) && Math.abs(now - streamStartMs) < 180_000) {
+  if (Number.isFinite(streamStartMs)) {
     const streamKey = String(streamStartMs)
     if (streamKey !== liveStreamKey) {
-      const aligned = alignActivePlanStart(streamStartMs, rawTitle)
-      if (aligned) {
-        liveStreamKey = streamKey
-        liveTrackKey = null
-        liveTrackListSignature = null
-        liveScheduleEntryId = null
-        liveTrackStartedAt = 0
-        liveTrackDuration = 0
-        lastMusicTrack = null
-      }
+      // A restarted stream always begins on a fresh cycle. Clear the tracked
+      // airing so the first metadata observation resolves from entry 0; the
+      // first real title transition then aligns the plan to the audio clock.
+      liveStreamKey = streamKey
+      liveTrackKey = null
+      liveTrackListSignature = null
+      liveScheduleEntryId = null
+      liveTrackStartedAt = 0
+      liveTrackDuration = 0
+      lastMusicTrack = null
     }
   }
 
@@ -289,23 +307,25 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     return null
   }
 
-  const normalizedRaw = rawTitle.trim().toLowerCase().replace(/\s+/g, ' ')
+  const normalizedRaw = normalizedTitleKey(rawTitle)
   const list = (source.playlist?.trackList ?? []).filter(
     (entry): entry is IcecastTrackEntry => Boolean(entry),
   )
   const listSignature = list.length > 0 ? JSON.stringify(list) : null
   const lastEntry = list.length > 0 ? list[list.length - 1] : null
-  const lastEntryTitle = (lastEntry?.title || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  const lastEntryTitle = normalizedTitleKey(lastEntry?.title || '')
   const lastEntryMatches = Boolean(
     lastEntryTitle &&
       (lastEntryTitle === normalizedRaw ||
         normalizedRaw.endsWith(lastEntryTitle) ||
-        (resolvedCatalog &&
-          resolvedCatalog.title.trim().toLowerCase().replace(/\s+/g, ' ') === lastEntryTitle)),
+        (resolvedCatalog && normalizedTitleKey(resolvedCatalog.title) === lastEntryTitle)),
   )
 
   const rawKey = `${artist}\u0000${rawTitle}`
-  const titleChanged = rawKey !== liveTrackKey
+  const hadPreviousObservation = liveTrackKey !== null
+  const titleChanged = !hadPreviousObservation || rawKey !== liveTrackKey
+  const previousEntry = findScheduleEntryById(liveScheduleEntryId)
+
   // A repeated title produces no metadata change, but Icecast appends it to
   // the history ring. Treat that shift as a new airing.
   const listAdvanced =
@@ -314,25 +334,45 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     listSignature !== null &&
     listSignature !== liveTrackListSignature &&
     lastEntryMatches
-  // Last resort when the whole ring is the same title: the file has clearly
-  // outlived its scheduled duration, so a new airing must have started.
-  const durationExpired =
-    !titleChanged &&
-    !listAdvanced &&
-    liveTrackStartedAt > 0 &&
-    liveTrackDuration > 0 &&
-    now - liveTrackStartedAt > (liveTrackDuration + REPEAT_GRACE_SECONDS) * 1000
-  const boundary = titleChanged || listAdvanced || durationExpired
 
-  // On a boundary advance through the linear schedule from the previous
-  // entry, which disambiguates repeated idents/track titles. Between
-  // boundaries keep the same planned entry instead of re-matching by title
-  // against a newly published/previous plan (that used to reset progress).
-  let scheduleEntry: RadioScheduleEntry | null
-  if (boundary) {
+  // Same-title repeats (or a metadata ring that is empty) advance on the
+  // aligned schedule boundary instead of waiting for an unchanged title.
+  let plannedAdvance = false
+  if (!titleChanged && previousEntry && now >= previousEntry.endAt) {
+    const next = scheduleAfter(previousEntry, 1)[0] ?? null
+    // Only advance on a same-title repeat when the next planned entry really
+    // repeats the current title. A different-title transition waits for the
+    // metadata change, so Icecast lag can never skip an entry mid-track.
+    if (next && rawMatchesEntry(next, normalizedRaw)) plannedAdvance = true
+  }
+
+  let scheduleEntry: RadioScheduleEntry | null = null
+  let entryChanged = false
+  if (titleChanged) {
+    if (previousEntry && rawMatchesEntry(previousEntry, normalizedRaw)) {
+      // Metadata caught up with an entry the schedule already advanced to.
+      scheduleEntry = previousEntry
+    } else {
+      scheduleEntry = findEntry(previousEntry?.id ?? liveScheduleEntryId) ?? findEntry(null)
+      if (scheduleEntry) {
+        // A metadata transition we observed marks the real start of this
+        // entry on air. The very first snapshot after a restart may arrive
+        // mid-track, so never align from it (that would misplace the whole
+        // cycle by the track's elapsed time).
+        if (hadPreviousObservation) {
+          scheduleEntry = alignScheduleEntryStart(scheduleEntry.id, now) ?? scheduleEntry
+        }
+        entryChanged = scheduleEntry.id !== liveScheduleEntryId
+      }
+    }
+  } else if (plannedAdvance && previousEntry) {
+    scheduleEntry = scheduleAfter(previousEntry, 1)[0] ?? previousEntry
+    entryChanged = scheduleEntry.id !== liveScheduleEntryId
+  } else if (listAdvanced) {
     scheduleEntry = findEntry(liveScheduleEntryId) ?? findEntry(null)
+    entryChanged = Boolean(scheduleEntry && scheduleEntry.id !== liveScheduleEntryId)
   } else {
-    scheduleEntry = findScheduleEntryById(liveScheduleEntryId) ?? findEntry(null)
+    scheduleEntry = previousEntry ?? findEntry(null)
   }
 
   const isIdent =
@@ -347,51 +387,61 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
   const playedTitle = scheduleEntry && scheduleEntry.kind === 'track' ? scheduleEntry.title : resolved?.title || rawTitle
   const meta = played
   const bed = meta ? null : findBedByTitle(playedTitle)
-  const duration = scheduleEntry?.duration || meta?.duration || bed?.duration || 0
+  const duration = scheduleEntry?.duration || meta?.duration || bed?.duration || liveTrackDuration || 0
 
-  if (boundary) {
-    liveTrackKey = rawKey
-    liveScheduleEntryId = scheduleEntry?.id ?? null
-    // If the server started mid-track, the linear schedule knows when this
-    // entry began; keep that anchor instead of zeroing the progress bar.
-    const scheduledStart =
-      scheduleEntry && now >= scheduleEntry.startAt - 2_000 && now < scheduleEntry.endAt + 1_000
-        ? scheduleEntry.startAt
-        : now
-    liveTrackStartedAt = scheduledStart
-    liveTrackDuration = duration
-    if (!isIdent) {
-      if (scheduleEntry?.kind === 'track' && db) {
+  liveTrackKey = rawKey
+  if (listSignature !== null) liveTrackListSignature = listSignature
+  if (scheduleEntry) {
+    if (entryChanged) {
+      liveScheduleEntryId = scheduleEntry.id
+      liveTrackStartedAt = scheduleEntry.startAt
+      liveTrackDuration = scheduleEntry.duration
+    } else {
+      // Keep progress anchored to the same airing across polls. If a plan
+      // shift moved this entry, follow its new start time.
+      liveTrackStartedAt = scheduleEntry.startAt
+      liveTrackDuration = scheduleEntry.duration
+    }
+    if (entryChanged && !isIdent) {
+      if (scheduleEntry.kind === 'track' && db) {
         recordPlay(db, scheduleEntry.trackKey, scheduleEntry.title, scheduleEntry.album)
       } else if (played && db) {
         recordPlay(db, played.trackKey, played.title, played.album)
       }
       lastMusicTrack = {
-        title: scheduleEntry?.title || meta?.title || bed?.title || playedTitle,
-        artist: scheduleEntry?.artist || meta?.artist || artist || 'd7tun6',
-        album: scheduleEntry?.album || meta?.album || (bed ? 'nocturne' : source.album || ''),
-        coverUrl: scheduleEntry?.coverUrl || meta?.coverUrl || '',
-        year: scheduleEntry?.year || meta?.year || '',
-        trackKey: scheduleEntry?.trackKey || meta?.trackKey || bed?.trackKey || '',
-        genre: scheduleEntry?.genre || meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
+        title: scheduleEntry.title || meta?.title || bed?.title || playedTitle,
+        artist: scheduleEntry.artist || meta?.artist || artist || 'd7tun6',
+        album: scheduleEntry.album || meta?.album || (bed ? 'nocturne' : source.album || ''),
+        coverUrl: scheduleEntry.coverUrl || meta?.coverUrl || '',
+        year: scheduleEntry.year || meta?.year || '',
+        trackKey: scheduleEntry.trackKey || meta?.trackKey || bed?.trackKey || '',
+        genre: scheduleEntry.genre || meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
         duration,
-        startedAt: scheduledStart,
+        startedAt: scheduleEntry.startAt,
       }
     }
+  } else if (titleChanged || liveTrackStartedAt === 0) {
+    liveScheduleEntryId = null
+    liveTrackStartedAt = now
+    liveTrackDuration = duration
   }
-  if (listSignature !== null) liveTrackListSignature = listSignature
 
-  const elapsed = liveTrackStartedAt > 0 ? (now - liveTrackStartedAt) / 1000 : 0
-  const upcoming = mapUpcoming(scheduleAfter(scheduleEntry, 5))
+  const elapsed = liveTrackStartedAt > 0 ? Math.max(0, (now - liveTrackStartedAt) / 1000) : 0
+  const upcoming = mapUpcoming(scheduleAfter(scheduleEntry, 8))
 
   if (isIdent) {
-    const entryTitle = scheduleEntry?.kind === 'voice' ? 'sam voice' : 'station ident'
+    const entryTitle =
+      scheduleEntry?.kind === 'sstv'
+        ? 'sstv transmission'
+        : scheduleEntry?.kind === 'voice'
+          ? 'sam voice'
+          : 'station ident'
     return {
       ok: true,
       isStationId: true,
       title: entryTitle,
-      album: '',
-      artist: 'd7tun6 fm',
+      album: scheduleEntry?.kind === 'sstv' ? 'slow scan television' : '',
+      artist: scheduleEntry?.kind === 'sstv' ? 'd7tun6 F M' : 'd7tun6 F M',
       coverUrl: '',
       year: '',
       trackKey: scheduleEntry?.trackKey || 'sys:jingle',

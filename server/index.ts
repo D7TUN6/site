@@ -163,8 +163,10 @@ app.use(
     releaseService,
     analogueService,
     exethylService,
+    unreleasesService,
     analogueManifestPath: ANALOGUE_MANIFEST_PATH,
     exethylManifestPath: EXETHYL_MANIFEST_PATH,
+    unreleasesManifestPath: UNRELEASES_MANIFEST_PATH,
     contentRoot: CONTENT_ROOT,
   }),
 )

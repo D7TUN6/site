@@ -50,6 +50,9 @@ export class RadioStreamEngine {
     this.#disposed = false
     this.#attempts = 0
     this.#backoffMs = BACKOFF_BASE_MS
+    // Throw away any pending retry/queued play from an earlier radio session
+    // before arming the fresh stream, so stop -> listen starts immediately.
+    this.#aem.cancelPendingPlay()
     this.#aem.pendingAutoplay = true
     if (this.#audio.src !== RADIO_STREAM_URL) {
       this.#armReloadGuard()
@@ -57,9 +60,8 @@ export class RadioStreamEngine {
       this.#audio.load()
     }
     this.#aem.attachSource()
-    void this.#aem.requestImmediatePlayback()
-    this.#aem.flushPendingAutoplay()
     this.#bindListeners()
+    void this.#aem.requestImmediatePlayback()
     return true
   }
 
@@ -70,6 +72,7 @@ export class RadioStreamEngine {
     // waiting out the backoff — never auto-resume over an explicit pause.
     if (this.#resumeCheck && !this.#resumeCheck()) return
     this.#attempts += 1
+    this.#aem.cancelPendingPlay()
     this.#aem.pendingAutoplay = true
     if (this.#audio.src !== RADIO_STREAM_URL) this.#audio.src = RADIO_STREAM_URL
     this.#armReloadGuard()

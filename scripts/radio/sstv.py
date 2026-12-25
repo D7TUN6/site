@@ -9,7 +9,7 @@ repeated at least three times so a receiving station can lock on.
 
 Input shape:
   {
-    "title": "D7TUN6 FM",
+    "title": "D7TUN6 F M",
     "modes": {
       "day":   [["current track", "next track"], ["future one", "future two"]],
       "night": [["night current"], ["night future"]]
@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import time
+import wave
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -158,10 +159,27 @@ def write_playlist(path: Path, wav_files: list[Path]) -> None:
         for _ in range(REPEATS):
             # PD120 is about 128 seconds; EXTMEM is advisory and ignored by the
             # playlist reader when the real file duration is available.
-            lines.append("#EXTINF:128,d7tun6 fm - sstv")
-            lines.append(f"annotate:title=\"sstv transmission\",artist=\"d7tun6 fm\",album=\"\",year=\"\",cover=\"\",track_key=\"sys:sstv:{wav.stem}\",genre=\"sstv\":{wav}")
+            lines.append("#EXTINF:128,d7tun6 F M - sstv")
+            lines.append(f"annotate:title=\"sstv transmission\",artist=\"d7tun6 F M\",album=\"\",year=\"\",cover=\"\",track_key=\"sys:sstv:{wav.stem}\",genre=\"sstv\":{wav}")
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def write_transmission_loop(path: Path, source: Path, repeats: int) -> None:
+    """Write one locked-on card repeated `repeats` times for the main broadcast."""
+    with wave.open(str(source), "rb") as reader:
+        channels = reader.getnchannels()
+        sample_width = reader.getsampwidth()
+        frame_rate = reader.getframerate()
+        frames = reader.readframes(reader.getnframes())
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with wave.open(str(tmp), "wb") as writer:
+        writer.setnchannels(channels)
+        writer.setsampwidth(sample_width)
+        writer.setframerate(frame_rate)
+        for _ in range(repeats):
+            writer.writeframes(frames)
     os.replace(tmp, path)
 
 
@@ -195,7 +213,7 @@ def main() -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     w, h, sst_mode = MODES[args.mode]
-    site_title = plan.get("title") or "D7TUN6 FM"
+    site_title = plan.get("title") or "D7TUN6 F M"
 
     index = {
         "updated_at": int(time.time()),
@@ -249,6 +267,9 @@ def main() -> int:
             for ext in ("png", "jpg", "wav"):
                 if latest.get(ext):
                     shutil.copyfile(out_dir / latest[ext], mode_dir / f"latest.{ext}")
+            write_transmission_loop(mode_dir / "transmission.wav", wav_files[0], REPEATS)
+        else:
+            (mode_dir / "transmission.wav").unlink(missing_ok=True)
         write_playlist(out_dir / f"sstv_{mode_name}.m3u8", wav_files)
         index["modes"][mode_name] = {
             "slots": slots,

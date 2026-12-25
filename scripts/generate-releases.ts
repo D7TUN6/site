@@ -403,7 +403,20 @@ async function buildFlatRelease(albumDir: string, dirName: string, meta: FlatMet
   const coverName = String(meta.cover || '').trim()
   const coverAbs = coverName && (await exists(path.join(albumDir, coverName))) ? path.join(albumDir, coverName) : null
   const coverFallbackAbs = coverAbs ?? path.join(ROOT, 'public', 'media', 'background', 'bg.jpg')
-  const coverPreviewAbs = path.join(albumDir, 'cover', 'cover-preview.webp')
+  const coverPreviewCandidates = [
+    path.join(albumDir, 'cover', 'cover-preview.webp'),
+    path.join(albumDir, 'cover-preview.webp'),
+    ...(coverName
+      ? [path.join(albumDir, `${path.basename(coverName, path.extname(coverName))}-preview.webp`)]
+      : []),
+  ]
+  let coverPreviewAbs: string | null = null
+  for (const candidate of coverPreviewCandidates) {
+    if (await exists(candidate)) {
+      coverPreviewAbs = candidate
+      break
+    }
+  }
   const isHidden = (await readFile(path.join(albumDir, '.release-hidden'), 'utf8').catch(() => '')).trim() === 'true'
   let links: { bandcamp: string | null; soundcloud: string | null } = { bandcamp: null, soundcloud: null }
   try {
@@ -421,7 +434,7 @@ async function buildFlatRelease(albumDir: string, dirName: string, meta: FlatMet
     artist,
     artistSlug,
     coverUrl: toPublicUrl(coverFallbackAbs),
-    coverPreviewUrl: (await exists(coverPreviewAbs)) ? toPublicUrl(coverPreviewAbs) : null,
+    coverPreviewUrl: coverPreviewAbs ? toPublicUrl(coverPreviewAbs) : null,
     releaseDate,
     releaseType,
     notes,

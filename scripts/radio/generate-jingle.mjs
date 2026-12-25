@@ -34,8 +34,18 @@ function ffmpeg(args) {
   })
 }
 
+function normalizeSpeechText(value) {
+  return String(value || '').replace(/(^|[^a-z0-9])fm(?![a-z0-9])/gi, (_match, prefix) => `${prefix}F M`)
+}
+
+// SAM otherwise voices "FM" as one word. Store/display "F M" and feed the
+// synthesizer "F, M" so the two letters get a real audible pause between them.
+function samInputText(value) {
+  return normalizeSpeechText(value).replace(/\bF M\b/g, 'F, M')
+}
+
 function renderJingle(opts) {
-  const text = String(opts.text || '').trim()
+  const text = normalizeSpeechText(opts.text).trim()
   if (!text) throw new Error('jingle text is empty')
   const variant = VARIANT_FILTERS[opts.variant] ? opts.variant : 'cassette'
   const sam = new SamJs({
@@ -44,7 +54,7 @@ function renderJingle(opts) {
     throat: clamp(opts.throat, 80, 180, 128),
     mouth: clamp(opts.mouth, 80, 180, 128),
   })
-  const wav = Buffer.from(sam.wav(text))
+  const wav = Buffer.from(sam.wav(samInputText(text)))
   const dir = mkdtempSync(path.join(tmpdir(), 'd7tun6-sam-'))
   const rawWav = path.join(dir, 'raw.wav')
   try {

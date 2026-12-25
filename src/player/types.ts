@@ -47,7 +47,7 @@ export type RadioTrackInfo = {
   /** Epoch ms at which the track began (server clock) — enables smooth local progress. */
   startTimestamp?: number | null
   source?: 'live' | 'estimated'
-  upcoming: { title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean }[]
+  upcoming: { title: string; artist: string; album: string; coverUrl: string; duration: number; isStationId?: boolean; isSstv?: boolean }[]
 }
 
 export type PlayerState = {
