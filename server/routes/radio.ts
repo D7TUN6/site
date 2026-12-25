@@ -6,7 +6,6 @@ import express from 'express'
 import type { DatabaseSync } from 'node:sqlite'
 import { enforceSameOrigin } from '../lib/request-origin.js'
 import {
-  buildRadioPlaylists,
   findBedByTitle,
   findTrackByTitle,
   loadRadioCatalog,
@@ -21,10 +20,9 @@ import {
   getRadioRuntimeState,
   requestRadioRebuild,
   scheduleAfter,
-  scheduleUpcoming,
   startRadioScheduler,
 } from '../lib/radio-scheduler.js'
-import { isLikedBy, likeCounts, listJingles, recordPlay, toggleTrackLike } from '../lib/radio-stats.js'
+import { isLikedBy, likeCounts, recordPlay, toggleTrackLike } from '../lib/radio-stats.js'
 
 const ROOT = process.cwd()
 const RADIO_DIR = path.join(ROOT, 'public', 'media', 'radio')
@@ -133,20 +131,6 @@ let liveTrackDuration = 0
 // leaves `title` unchanged but still shifts this ring, which is how repeated
 // tracks get a fresh boundary instead of an ever-clamped elapsed time.
 let liveTrackListSignature: string | null = null
-type StickyTrack = {
-  title: string
-  artist: string
-  album: string
-  coverUrl: string
-  year: string
-  trackKey: string
-  genre: string
-  duration: number
-  startedAt: number
-}
-
-let lastMusicTrack: StickyTrack | null = null
-
 // listener tracking: client id/ip -> last activity timestamp (ms)
 const activeListeners = new Map<string, number>()
 const LISTENER_TTL = 120_000
@@ -221,10 +205,6 @@ async function refreshCatalog(): Promise<void> {
   }
 }
 
-function localHour(): number {
-  return new Date().getHours()
-}
-
 function mapUpcomingEntry(entry: RadioScheduleEntry) {
   const placeholder = entry.bucket === 'placeholder'
   const sstv = entry.kind === 'sstv'
@@ -286,7 +266,6 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
       liveScheduleEntryId = null
       liveTrackStartedAt = 0
       liveTrackDuration = 0
-      lastMusicTrack = null
     }
   }
 
@@ -407,17 +386,6 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
         recordPlay(db, scheduleEntry.trackKey, scheduleEntry.title, scheduleEntry.album)
       } else if (played && db) {
         recordPlay(db, played.trackKey, played.title, played.album)
-      }
-      lastMusicTrack = {
-        title: scheduleEntry.title || meta?.title || bed?.title || playedTitle,
-        artist: scheduleEntry.artist || meta?.artist || artist || 'd7tun6',
-        album: scheduleEntry.album || meta?.album || (bed ? 'nocturne' : source.album || ''),
-        coverUrl: scheduleEntry.coverUrl || meta?.coverUrl || '',
-        year: scheduleEntry.year || meta?.year || '',
-        trackKey: scheduleEntry.trackKey || meta?.trackKey || bed?.trackKey || '',
-        genre: scheduleEntry.genre || meta?.genre || (bed ? 'ambient-drone' : source.genre || ''),
-        duration,
-        startedAt: scheduleEntry.startAt,
       }
     }
   } else if (titleChanged || liveTrackStartedAt === 0) {
