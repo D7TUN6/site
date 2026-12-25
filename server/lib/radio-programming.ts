@@ -753,7 +753,7 @@ export async function buildLinearSchedule(
         slug: 'sstv-transmission',
         kind: 'voice',
         isStationId: true,
-        duration: await wavDurationSeconds(sstvTransmissionFile, 381),
+        duration: await wavDurationSeconds(sstvTransmissionFile, 111),
       }
     : null
   const sstvVoiceFile = path.join(root, VOICE_DIR, 'status-sstv.wav')
@@ -924,7 +924,7 @@ export function buildSstvPlan(
   const dayCurrent = dayEntries.slice(0, 3)
   const nightCurrent = nightEntries.slice(0, 3)
   return {
-    title: 'D7TUN6 F M',
+    title: 'D7TUN6 FM',
     modes: {
       day: [
         dayCurrent.length > 0 ? dayCurrent : pickFuture(catalog.day, 3, 11),
@@ -951,7 +951,7 @@ export async function renderSstv(root: string, plan: SstvPlan): Promise<boolean>
     await runFile(python, [script, '--input', planPath, '--out-dir', sstvDir], {
       cwd: root,
       timeout: 180_000,
-      env: { ...process.env, FONT_TITLE: path.join(root, 'scripts/radio/fonts/DejaVuSans-Bold.ttf'), FONT_BODY: path.join(root, 'scripts/radio/fonts/LiberationSerif-Bold.ttf') },
+      env: { ...process.env, FONT_TITLE: path.join(root, 'scripts/radio/fonts/Anton-Regular.ttf'), FONT_BODY: path.join(root, 'scripts/radio/fonts/LiberationSerif-Bold.ttf') },
     })
     await writeSstvPlaylists(root)
     await chmodRecursive(sstvDir, 0o755, 0o644)

@@ -28,6 +28,7 @@ import { ensureRadioAssets } from './lib/radio-programming.js'
 import { createStreamRouter } from './routes/stream.js'
 import { createSocialRouter } from './routes/social.js'
 import { createHomeRouter } from './routes/home.js'
+import { createNowPlayingRouter } from './routes/nowplaying.js'
 import { trackActiveNode } from './lib/active-nodes.js'
 import { createContentRouter } from './routes/content.js'
 import { createCommentsRouter } from './routes/comments.js'
@@ -196,6 +197,7 @@ await rm(path.join(PUBLIC_DIR, 'media', 'radio', 'playlists', 'broadcast_cycle.m
 await ensureRadioAssets(ROOT, db).catch((err) => console.error('radio: initial asset build failed', err))
 app.use('/api/radio', requireFeature('radio'), createRadioRouter({ manifestPath: MANIFEST_PATH, db }))
 app.use('/api/home', createHomeRouter())
+app.use('/api/nowplaying', createNowPlayingRouter())
 app.use(
   '/api',
   createStreamRouter(

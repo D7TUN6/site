@@ -158,7 +158,10 @@ output.icecast(
 )
 
 output.icecast(
-  %vorbis(quality=0.4, samplerate=44100, channels=2),
+  # SSTV cards are 48 kHz mono FSK; keep that sample rate/channel layout and
+  # maximum Vorbis quality so resampling/perceptual coding cannot blur the VIS
+  # header and turn decoded cards into noise.
+  %vorbis(quality=1.0, samplerate=48000, channels=1),
   host = icecast_host,
   port = icecast_port,
   password = icecast_pass,

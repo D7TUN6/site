@@ -29,11 +29,15 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 MODES = {
+    "robot36": (320, 240, "Robot36"),
     "pd120": (640, 496, "PD120"),
-    "robot36": (320, 256, "Robot36"),
     "martin1": (320, 240, "MartinM1"),
 }
 
+# Robot36's slow 1100/1300 Hz FSK survives Vorbis on both the dedicated
+# /sstv.ogg mount and the main stream; PD120's 0.19 ms/pixel FM turns into
+# noise once encoded at broadcast bitrates.
+DEFAULT_MODE = "robot36"
 REPEATS = 3
 
 
@@ -153,13 +157,22 @@ def encode_sstv(png_path: Path, wav_path: Path, sst_mode: str) -> None:
     )
 
 
+def wav_seconds(path: Path) -> float:
+    try:
+        with wave.open(str(path), "rb") as reader:
+            return reader.getnframes() / max(1, reader.getframerate())
+    except (OSError, wave.Error):
+        return 36.91
+
+
 def write_playlist(path: Path, wav_files: list[Path]) -> None:
     lines = ["#EXTM3U", f"# sstv stream - each card repeated {REPEATS} times"]
     for wav in wav_files:
+        duration = wav_seconds(wav)
         for _ in range(REPEATS):
-            # PD120 is about 128 seconds; EXTMEM is advisory and ignored by the
-            # playlist reader when the real file duration is available.
-            lines.append("#EXTINF:128,d7tun6 F M - sstv")
+            # Use the real decoded duration of the generated WAV so Liquidsoap's
+            # announced EXTMEM never disagrees with the audio it is streaming.
+            lines.append(f"#EXTINF:{duration:.3f},d7tun6 F M - sstv")
             lines.append(f"annotate:title=\"sstv transmission\",artist=\"d7tun6 F M\",album=\"\",year=\"\",cover=\"\",track_key=\"sys:sstv:{wav.stem}\",genre=\"sstv\":{wav}")
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -187,7 +200,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True, help="schedule plan JSON")
     ap.add_argument("--out-dir", default="/app/public/media/radio/sstv")
-    ap.add_argument("--mode", choices=MODES.keys(), default="pd120")
+    ap.add_argument("--mode", choices=MODES.keys(), default=DEFAULT_MODE)
     ap.add_argument("--overlay", default=None)
     args = ap.parse_args()
 
@@ -195,17 +208,17 @@ def main() -> int:
     title_font = resolve_font(
         "FONT_TITLE",
         [
+            script_dir / "fonts" / "Anton-Regular.ttf",
+            Path("/usr/share/fonts/truetype/anton/Anton-Regular.ttf"),
             script_dir / "fonts" / "DejaVuSans-Bold.ttf",
-            script_dir / "fonts" / "LiberationSerif-Bold.ttf",
-            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
         ],
     )
     body_font = resolve_font(
         "FONT_BODY",
         [
             script_dir / "fonts" / "LiberationSerif-Bold.ttf",
-            script_dir / "fonts" / "DejaVuSans-Bold.ttf",
             Path("/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"),
+            script_dir / "fonts" / "DejaVuSans-Bold.ttf",
         ],
     )
 
@@ -213,7 +226,7 @@ def main() -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     w, h, sst_mode = MODES[args.mode]
-    site_title = plan.get("title") or "D7TUN6 F M"
+    site_title = plan.get("title") or "D7TUN6 FM"
 
     index = {
         "updated_at": int(time.time()),
@@ -241,7 +254,7 @@ def main() -> int:
             jpg_path = mode_dir / f"slot_{page_index:02d}.jpg"
             wav_path = mode_dir / f"slot_{page_index:02d}.wav"
             render_card(
-                title=f"{site_title} // {mode_name}",
+                title=site_title,
                 tracks=tracks,
                 size=(w, h),
                 title_font_path=title_font,
