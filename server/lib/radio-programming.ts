@@ -563,10 +563,13 @@ function entryFromVoice(asset: VoiceAsset, entryId: string, startAt: number, fal
 }
 
 function schedulePlaylistEntry(entry: RadioScheduleEntry): string {
-  // Liquidsoap fades every music track in/out without shortening its
-  // metadata timeline; short SAM voice clips/idents stay unfaded so they
-  // remain intelligible.
-  const fade = entry.kind === 'track' ? '2.5' : '0.0'
+  // Liquidsoap fades music tracks in/out without shortening their metadata
+  // timeline. Non-track clips still need a small positive fade duration:
+  // liq_fade_out="0.0" skips on_end before a track change, and Liquidsoap
+  // 2.3.2 then applies a zero-duration fade-out to the following track, muting
+  // it until its final fade-out. 0.1s keeps voice/idents effectively unfaded
+  // while avoiding that boundary bug and any click.
+  const fade = entry.kind === 'track' ? '2.5' : '0.1'
   return [
     `#EXTINF:${entry.duration.toFixed(3)},${metaValue(entry.artist)} - ${metaValue(entry.title)}`,
     `annotate:title="${metaValue(entry.title)}",artist="${metaValue(entry.artist)}",album="${metaValue(entry.album)}",year="${metaValue(entry.year)}",cover="${metaValue(entry.coverUrl)}",track_key="${metaValue(entry.trackKey)}",genre="${metaValue(entry.genre)}",bucket="${metaValue(entry.bucket)}",liq_fade_in="${fade}",liq_fade_out="${fade}":${entry.filePath}`,
@@ -576,9 +579,11 @@ function schedulePlaylistEntry(entry: RadioScheduleEntry): string {
 /**
  * Build one complete, linear, local-time schedule cycle for a mode. Every
  * eligible track appears exactly once (liked tracks get extra airings), with
- * SAM voice idents/status clips inserted between tracks instead of the old
- * random liquidsoap weights. The returned plan carries absolute local start
- * and end times per entry so the UI can report the real next-up list.
+ * a top-of-hour collage at local hour rollovers. The returned plan carries
+ * absolute local start and end times per entry so the UI can report the real
+ * next-up list. SAM voices are mixed over the cycle by the looping
+ * voice_overlay playlist instead of being inserted as cycle entries, so they
+ * never double up with or delay the track schedule.
  */
 export async function buildLinearSchedule(
   root: string,
@@ -638,9 +643,6 @@ export async function buildLinearSchedule(
   }
   if (pool.length === 0) pool = seededShuffle(catalog.tracks, seed + 6)
 
-  const voices = await collectVoiceAssets(root, db)
-  // Draw from the shared pool, preferring voice clips that actually exist.
-  const voiceAssets = voices.length > 0 ? voices : []
   const collageFile = path.join(root, JINGLE_DIR, 'hour-collage.wav')
   const hasCollage = existsSync(collageFile)
   const collageAsset: VoiceAsset | null = hasCollage
@@ -667,25 +669,7 @@ export async function buildLinearSchedule(
     sequence++
   }
 
-  let voiceCursor = seed % Math.max(1, voiceAssets.length)
-  let sinceVoice = 0
   let lastHour = new Date(cursor).getHours()
-  const nextVoice = (): VoiceAsset | null => {
-    if (voiceAssets.length === 0) return null
-    // Prefer actual SAM status voice clips on every other ident slot.
-    for (let tries = 0; tries < voiceAssets.length; tries++) {
-      const asset = voiceAssets[voiceCursor % voiceAssets.length]
-      voiceCursor++
-      if (sinceVoice % 2 === 1 && asset.kind !== 'voice' && voiceAssets.some((v) => v.kind === 'voice')) continue
-      sinceVoice++
-      return asset
-    }
-    const asset = voiceAssets[voiceCursor % voiceAssets.length]
-    voiceCursor++
-    sinceVoice++
-    return asset
-  }
-
   for (let poolIndex = 0; poolIndex < pool.length; poolIndex++) {
     const track = pool[poolIndex]
     // Insert top-of-hour collage when the local hour rolls over.
@@ -696,22 +680,6 @@ export async function buildLinearSchedule(
     }
 
     nextEntry(entryFromTrack(track, `${entryPrefix}-${sequence}`, cursor))
-
-    // Heavy voice presence: an ident/status voice between tracks, plus a
-    // second voice after every third track (and always one before a bucket
-    // transition) so SAM is present "during and between" the programme.
-    const every = mode === 'night' ? 2 : 2
-    // End the cycle on the last track (no trailing ident): the scheduler uses
-    // the last entry's duration to hand over to the next cycle cleanly.
-    const isLastTrack = poolIndex === pool.length - 1
-    if (!isLastTrack && sequence % every === 0) {
-      const asset = nextVoice()
-      if (asset) nextEntry(entryFromVoice(asset, `${entryPrefix}-${sequence}`, cursor, asset.duration))
-      if (sequence % 6 === 0) {
-        const extra = nextVoice()
-        if (extra) nextEntry(entryFromVoice(extra, `${entryPrefix}-${sequence}`, cursor, extra.duration))
-      }
-    }
   }
 
   // If a mode pool is tiny, extend with the same deterministic order so a

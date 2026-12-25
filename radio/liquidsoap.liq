@@ -104,10 +104,12 @@ end
 placeholder = safe(pl("placeholder", true))
 
 cycle = pl("broadcast_cycle", false)
-# Smooth per-track fades (overridden to zero for short SAM voice clips by the
-# playlist metadata). fade.in/out track-sensitive does not overlap tracks, so
-# the linear schedule timestamps/durations stay exact while the audio still
-# fades out and back in smoothly at every transition.
+# Smooth per-track fades (small positive fade on the rare top-of-hour ident so
+# Liquidsoap's on_end/fade bookkeeping always sees a nonzero fade duration;
+# liq_fade_out="0.0" breaks the fade wrapper at track boundaries). fade.in/out
+# track_sensitive does not overlap tracks, so the linear schedule
+# timestamps/durations stay exact while the audio still fades out and back in
+# smoothly at every transition.
 cycle = fade.out(duration = 2.5, track_sensitive = true, override_duration = "liq_fade_out", cycle)
 cycle = fade.in(duration = 2.5, track_sensitive = true, override_duration = "liq_fade_in", cycle)
 broadcast = fallback(track_sensitive = false, [cycle, placeholder])
