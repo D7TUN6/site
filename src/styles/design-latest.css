@@ -1732,3 +1732,105 @@ body.has-now-playing-bar{--now-playing-offset:56px}
 .admin-unreleases-form{display:grid;gap:var(--space-10);margin-bottom:var(--space-14);max-width:640px}
 .admin-unreleases-picker{align-items:center;display:flex;flex-wrap:wrap;gap:var(--space-8)}
 .admin-unreleases-picked{color:var(--muted-color);font-family:var(--font-ui);font-size:var(--font-size-078);overflow-wrap:anywhere}
+
+/* ── Realtime "what i'm listening to now" module ─────────────── */
+
+.now-listening-module {
+  min-height: 74px;
+}
+
+.music-filters + .now-listening-module {
+  margin-top: var(--space-13);
+}
+
+.now-listening-card {
+  align-items: center;
+  flex: 1 1 auto;
+  gap: var(--space-10);
+  margin: 0;
+  min-height: 74px;
+  padding: var(--space-6) var(--space-10);
+}
+
+.now-listening-card .radio-now-cover,
+.now-listening-cover-missing {
+  flex: 0 0 48px;
+  height: 48px;
+  width: 48px;
+}
+
+.now-listening-cover-missing {
+  align-items: center;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  color: var(--muted-color);
+  display: flex;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-07);
+  justify-content: center;
+  text-align: center;
+}
+
+.now-listening-card .radio-now-track {
+  font-size: var(--font-size-095);
+  line-height: 1.2;
+  margin: 0 0 2px;
+}
+
+.now-listening-card .radio-now-artist {
+  font-size: var(--font-size-08125);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.now-listening-progress {
+  margin-top: var(--space-3);
+}
+
+.now-listening-time {
+  color: var(--muted-color);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-075);
+  margin: var(--space-2) 0 0;
+}
+
+.now-listening-status {
+  align-items: center;
+  color: var(--muted-color);
+  display: flex;
+  flex: 1 1 auto;
+  font-family: var(--font-terminal);
+  font-size: var(--font-size-085);
+  gap: var(--space-10);
+  min-height: 74px;
+}
+
+/* The grid stretches this block to the system panel's height. Let the
+   offline stage fill the whole visible body so the DVD bounces off real
+   edges instead of stopping at an invisible 74px line mid-module. */
+.now-listening-module .home-offline {
+  flex: 1 1 auto;
+  min-height: 74px;
+}
+
+.now-listening-module .home-offline-label {
+  font-size: var(--font-size-08);
+}
+
+.now-listening-module .home-offline-dvd svg {
+  width: 48px;
+}
+
+@media (max-width: 768px) {
+  .now-listening-card {
+    padding: var(--space-6);
+  }
+
+  .now-listening-card .radio-now-cover,
+  .now-listening-cover-missing {
+    flex-basis: 40px;
+    height: 40px;
+    width: 40px;
+  }
+}
+
