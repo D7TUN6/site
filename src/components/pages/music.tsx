@@ -20,7 +20,6 @@ import type { PublicConfig } from '@/lib/api/config'
 
 import { EmptyCube } from '@/components/empty-cube'
 import { EmptyState } from '@/components/ui'
-import { VisualizerModule } from '@/components/visualizer-module'
 
 function ReleaseCover(props: { src?: string | null; alt: string }) {
   const [failed, setFailed] = createSignal(false)
@@ -214,7 +213,6 @@ export function MusicPage(props: {
           </label>
         </Show>
       </div>
-      <VisualizerModule lang={props.lang} navigate={props.navigate} />
       <Show
         when={filteredReleaseGroups().length > 0}
         fallback={

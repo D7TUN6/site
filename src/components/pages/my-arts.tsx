@@ -4,6 +4,7 @@ import { RadioPage } from './radio'
 import { VideoPage } from './videos'
 import { GalleryPage } from './gallery'
 import { ProjectsIndex } from '../projects-index'
+import { VisualizerModule } from '../visualizer-module'
 import { writeTab } from '@/lib/tabMemory'
 import type { Lang } from '@/types/content'
 import type { PublicConfig } from '@/lib/api/config'
@@ -40,21 +41,28 @@ export function MyArtsPage(props: {
   })
   return (
     <div class="my-arts-page">
-      <h1>my stuff</h1>
-      <div class="media-space-switch" role="tablist" aria-label="my stuff">
-        <For each={available()}>
-          {(entry) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab() === entry.id}
-              class={`shop-btn${tab() === entry.id ? ' is-active' : ''}`}
-              onClick={() => choose(entry.id)}
-            >
-              {entry.label}
-            </button>
-          )}
-        </For>
+      <div class="my-arts-top" classList={{ 'has-visualizer': tab() === 'music' }}>
+        <div class="my-arts-top-nav">
+          <h1>my stuff</h1>
+          <div class="media-space-switch" role="tablist" aria-label="my stuff">
+            <For each={available()}>
+              {(entry) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab() === entry.id}
+                  class={`shop-btn${tab() === entry.id ? ' is-active' : ''}`}
+                  onClick={() => choose(entry.id)}
+                >
+                  {entry.label}
+                </button>
+              )}
+            </For>
+          </div>
+        </div>
+        <Show when={tab() === 'music' && props.publicConfig?.features?.releases !== false}>
+          <VisualizerModule lang={props.lang} navigate={props.navigate} />
+        </Show>
       </div>
       <Show when={tab() === 'music' && props.publicConfig?.features?.releases !== false}>
         <section aria-label="music">

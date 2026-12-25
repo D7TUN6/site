@@ -171,9 +171,6 @@ export function VisualizerModule(props: { lang: Lang; navigate: (href: string, e
             <div class="home-now-idle-signal">
               {'[ standby // no signal ]'}
             </div>
-            <button class="home-now-nominal" type="button" onClick={() => props.navigate(`/arts/music`)}>
-              {'> start some music'}
-            </button>
           </div>
         }
       >
