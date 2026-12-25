@@ -618,9 +618,22 @@ export function usePlayerSolid() {
     reportListener(-1).catch(() => {})
   }
 
+  // Stopping the radio pauses the same live stream instead of destroying its
+  // source. Pressing listen again then resumes the buffered stream where the
+  // listener left off rather than jumping to the live edge and announcing a
+  // different track. Local playback still tears the radio stream down.
+  function pauseRadio(): void {
+    if (!state.state.radioActive) return
+    stopRadioPolling()
+    engine.pause()
+    state.setState({ playing: false })
+    reportListener(-1).catch(() => {})
+  }
+
   async function doStartRadio(): Promise<void> {
     if (!radioHeardClock) radioHeardClock = new RadioHeardClock()
-    radioHeardClock.reset()
+    const resuming = engine.audio.src.includes('/api/radio/stream')
+    if (!resuming) radioHeardClock.reset()
     state.updateField('hasStartedPlayback', true)
     state.updateField('radioActive', true)
     state.updateField('radioTrack', null)
@@ -844,9 +857,9 @@ export function usePlayerSolid() {
       state.updateField('repeatMode', modes[(idx + 1) % modes.length])
     },
     startRadio,
-    stopRadio: teardownRadio,
+    stopRadio: pauseRadio,
     toggleRadio: () => {
-      if (state.state.radioActive) teardownRadio()
+      if (state.state.radioActive) pauseRadio()
       else void startRadio()
     },
     clearPlayer: () => {

@@ -1,6 +1,7 @@
 import type { AudioEngineManager } from './AudioEngineManager.js'
 
 const RADIO_STREAM_URL = '/api/radio/stream'
+const radioStreamAbs = () => new URL(RADIO_STREAM_URL, window.location.origin).href
 
 // How long after an internal reload transient `pause` events are ignored.
 const RELOAD_GUARD_MS = 2_000
@@ -54,7 +55,7 @@ export class RadioStreamEngine {
     // before arming the fresh stream, so stop -> listen starts immediately.
     this.#aem.cancelPendingPlay()
     this.#aem.pendingAutoplay = true
-    if (this.#audio.src !== RADIO_STREAM_URL) {
+    if (this.#audio.src !== radioStreamAbs()) {
       this.#armReloadGuard()
       this.#audio.src = RADIO_STREAM_URL
       this.#audio.load()
@@ -74,7 +75,7 @@ export class RadioStreamEngine {
     this.#attempts += 1
     this.#aem.cancelPendingPlay()
     this.#aem.pendingAutoplay = true
-    if (this.#audio.src !== RADIO_STREAM_URL) this.#audio.src = RADIO_STREAM_URL
+    if (this.#audio.src !== radioStreamAbs()) this.#audio.src = RADIO_STREAM_URL
     this.#armReloadGuard()
     this.#audio.load()
     void this.#aem.requestImmediatePlayback()
