@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { chownSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chownSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const role = process.argv[2] ?? 'web'
@@ -72,6 +72,22 @@ function seedGenerated(): void {
   }
 }
 
+function seedMedia(): void {
+  const seedDir = '/app/media-seed'
+  const mediaDir = '/app/public/media'
+  if (!existsSync(seedDir)) return
+  const copyMissing = (src: string, dest: string): void => {
+    mkdirSync(dest, { recursive: true })
+    for (const entry of readdirSync(src, { withFileTypes: true })) {
+      const from = join(src, entry.name)
+      const to = join(dest, entry.name)
+      if (entry.isDirectory()) copyMissing(from, to)
+      else if (!existsSync(to)) copyFileSync(from, to)
+    }
+  }
+  copyMissing(seedDir, mediaDir)
+}
+
 // liquidsoap creates its playlist sources while evaluating liquidsoap.liq. If
 // the state files do not exist yet (the web allocation may still be starting),
 // those sources can stay stuck on their failed initial request. Wait for the
@@ -130,6 +146,7 @@ async function main(): Promise<void> {
   if (role === 'web') {
     mkdirSync('/data/db', { recursive: true })
     seedGenerated()
+    seedMedia()
     process.exit(await run(process.execPath, ['server/index.ts'], '/app'))
   }
   if (role === 'worker') {

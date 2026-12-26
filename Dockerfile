@@ -8,6 +8,7 @@ COPY . .
 RUN mkdir -p src/generated server/generated
 RUN bun run build
 RUN mkdir -p /app/generated-seed && cp -a src/generated/. /app/generated-seed/
+RUN mkdir -p /app/media-seed && cp -a /app/public/media/. /app/media-seed/
 RUN cd packages/admin && bun install --frozen-lockfile && bun run build
 RUN cd worker && bun install --frozen-lockfile --production
 
@@ -64,6 +65,7 @@ COPY --from=build /app/scripts /app/scripts
 COPY --from=build /app/content /app/content
 COPY --from=build /app/public /app/public
 COPY --from=build /app/generated-seed /app/generated-seed
+COPY --from=build /app/media-seed /app/media-seed
 COPY --from=build /app/package.json /app/package.json
 
 WORKDIR /app
