@@ -126,15 +126,16 @@ export function NowListeningModule(props: { lang: Lang }) {
                 when={s().coverUrl && !coverFailed()}
                 fallback={
                   <div class="now-listening-cover-missing" aria-hidden="true">
-                    no cover
+                    <span>no cover</span>
+                    <span>:(</span>
                   </div>
                 }
               >
                 <img
                   class="radio-now-cover"
                   src={`${s().coverUrl}?ts=${s().tsMs}`}
-                  width="48"
-                  height="48"
+                  width="96"
+                  height="96"
                   alt={`cover for ${s().title}`}
                   onError={() => setCoverFailed(true)}
                 />

@@ -1733,6 +1733,51 @@ body.has-now-playing-bar{--now-playing-offset:56px}
 .admin-unreleases-picker{align-items:center;display:flex;flex-wrap:wrap;gap:var(--space-8)}
 .admin-unreleases-picked{color:var(--muted-color);font-family:var(--font-ui);font-size:var(--font-size-078);overflow-wrap:anywhere}
 
+/* ── Who's hero: intro on the left, now-listening + system stacked right ── */
+
+.bio-intro-side-by-side {
+  align-items: stretch;
+  display: grid;
+  gap: var(--space-13);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.bio-intro-side-by-side .bio-photo-row .bio-figure {
+  flex: 1 1 0;
+  max-width: none;
+}
+
+.bio-intro-side-by-side .bio-figure img {
+  height: 320px;
+  object-fit: cover;
+}
+
+.home-side-stack,
+.bio-intro-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-13);
+}
+
+.home-side-stack .now-listening-module {
+  flex: 0 0 auto;
+}
+
+.home-side-stack .home-block {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+  .bio-intro-side-by-side {
+    grid-template-columns: 1fr;
+  }
+
+  .bio-intro-side-by-side .bio-figure img {
+    height: auto;
+    object-fit: initial;
+  }
+}
+
 /* ── Realtime "what i'm listening to now" module ─────────────── */
 
 .now-listening-module {
@@ -1770,15 +1815,15 @@ body.has-now-playing-bar{--now-playing-offset:56px}
   flex: 1 1 auto;
   gap: var(--space-10);
   margin: 0;
-  min-height: 74px;
-  padding: var(--space-6) var(--space-10);
+  min-height: 120px;
+  padding: var(--space-8) var(--space-10);
 }
 
 .now-listening-card .radio-now-cover,
 .now-listening-cover-missing {
-  flex: 0 0 48px;
-  height: 48px;
-  width: 48px;
+  flex: 0 0 96px;
+  height: 96px;
+  width: 96px;
 }
 
 .now-listening-cover-missing {
@@ -1787,9 +1832,11 @@ body.has-now-playing-bar{--now-playing-offset:56px}
   border: 1px solid var(--ui-border);
   color: var(--muted-color);
   display: flex;
+  flex-direction: column;
   font-family: var(--font-ui);
-  font-size: var(--font-size-07);
+  font-size: var(--font-size-085);
   justify-content: center;
+  line-height: 1.4;
   text-align: center;
 }
 
