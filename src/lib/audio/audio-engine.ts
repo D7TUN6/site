@@ -262,6 +262,11 @@ class AudioEngine {
     if (!this.ctx || this.ctx.state === 'closed' || !this.masterGain) return null
     const analyser = this.ctx.createAnalyser()
     analyser.fftSize = 2048
+    // The default -30 dB ceiling pins most music bins at full scale, turning
+    // the spectrum into a flat clipped wall. Leave headroom so bar heights
+    // keep their dynamic range without changing the audio path.
+    analyser.minDecibels = -95
+    analyser.maxDecibels = -10
     analyser.smoothingTimeConstant = 0.7
     this.masterGain.connect(analyser)
     gcAnchor.add(analyser)

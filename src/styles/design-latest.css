@@ -1798,9 +1798,15 @@ body.has-now-playing-bar{--now-playing-offset:56px}
 }
 
 /* Always reserve the active visualizer height so idle <-> playing never shifts
-   the rest of the music page. */
+   the rest of the music page. Use min-height rather than a fixed height: the
+   active card (title, controls, 74px scope, time row and progress bar) needs
+   ~236px and used to paint outside the 180px panel while playing. */
 .my-arts-top .home-block-now {
-  height: 180px;
+  min-height: 16rem;
+}
+
+.my-arts-top .home-block-now .home-now-track {
+  flex: 0 0 auto;
 }
 
 .my-arts-top .home-block-title {

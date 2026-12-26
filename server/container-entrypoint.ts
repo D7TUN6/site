@@ -88,6 +88,24 @@ function seedMedia(): void {
   copyMissing(seedDir, mediaDir)
 }
 
+// A playlist header with no #EXTINF entry makes liquidsoap's playlist parser
+// fail its initial request and the source can stay stuck on the placeholder
+// even after real entries are published. Treat that (and an empty body) as
+// not ready instead of seeding it. voice_overlay is legitimately header-only
+// when there are no spoken idents.
+function radioPlaylistReady(name: string, body: string): boolean {
+  if (!body.includes('#EXTM3U')) return false
+  if (name === 'voice_overlay') return true
+  return body.includes('#EXTINF')
+}
+
+const PLACEHOLDER_PLAYLIST_FALLBACK = [
+  '#EXTM3U',
+  '# fallback while the web allocation is starting',
+  '#EXTINF:120,d7tun6 - night transmission 01',
+  'annotate:title="night transmission 01",artist="d7tun6",album="",year="",cover="",track_key="sys:night-01",genre="ambient-drone":/app/public/media/radio/placeholder.wav',
+].join('\n') + '\n'
+
 // liquidsoap creates its playlist sources while evaluating liquidsoap.liq. If
 // the state files do not exist yet (the web allocation may still be starting),
 // those sources can stay stuck on their failed initial request. Wait for the
@@ -105,7 +123,7 @@ async function seedRadioPlaylists(stateDir: string): Promise<void> {
         const res = await fetch(`${base}/${name}.m3u8`, { signal: AbortSignal.timeout(5_000) })
         if (!res.ok) continue
         const body = await res.text()
-        if (!body.trim()) continue
+        if (!radioPlaylistReady(name, body)) continue
         writeFileSync(join(stateDir, `${name}.m3u8`), body)
         have.add(name)
       } catch {
@@ -118,7 +136,16 @@ async function seedRadioPlaylists(stateDir: string): Promise<void> {
   for (const name of [...required, ...optional]) {
     if (have.has(name)) continue
     const dest = join(stateDir, `${name}.m3u8`)
-    if (!existsSync(dest)) writeFileSync(dest, '#EXTM3U\n')
+    if (existsSync(dest)) continue
+    // Seed a parseable loop for the main source when the web side never came
+    // up; it is replaced atomically as soon as a real cycle is published.
+    if (name === 'broadcast_cycle' || name === 'placeholder') {
+      writeFileSync(dest, PLACEHOLDER_PLAYLIST_FALLBACK)
+    } else if (name === 'voice_overlay') {
+      writeFileSync(dest, '#EXTM3U\n')
+    } else {
+      writeFileSync(dest, '#EXTM3U\n')
+    }
   }
 }
 

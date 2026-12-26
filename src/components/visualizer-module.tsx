@@ -132,12 +132,16 @@ export function VisualizerModule(props: { lang: Lang; navigate: (href: string, e
         bandPeaks[b] = Math.max(val, bandPeaks[b] * 0.985)
       }
       // Amplitude color: violet at low volume through magenta to hot pink.
-      const hue = 268 + val * 52
-      ctx.fillStyle = `hsl(${hue.toFixed(1)} 92% ${(54 + val * 14).toFixed(1)}%)`
-      const bh = val * h
-      ctx.fillRect(b * bw + 0.5, h - bh, Math.max(1, bw - 1.5), bh)
+      const clamped = Math.max(0, Math.min(1, val))
+      const hue = 268 + clamped * 52
+      ctx.fillStyle = `hsl(${hue.toFixed(1)} 92% ${(54 + clamped * 14).toFixed(1)}%)`
+      const bh = clamped * h
+      const barW = Math.max(1, bw - 1.5)
+      ctx.fillRect(b * bw + 0.5, h - bh, barW, bh)
       ctx.globalAlpha = 0.9
-      ctx.fillRect(b * bw + 0.5, h - bandPeaks[b] * h - 2, Math.max(1, bw - 1.5), 2)
+      // Keep the peak cap inside the canvas when a band hits full scale.
+      const peakY = Math.max(0, Math.min(h - 2, h - bandPeaks[b] * h - 2))
+      ctx.fillRect(b * bw + 0.5, peakY, barW, 2)
       ctx.globalAlpha = 1
     }
     raf = requestAnimationFrame(drawScope)
