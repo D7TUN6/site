@@ -1781,7 +1781,11 @@ body.has-now-playing-bar{--now-playing-offset:56px}
 /* ── Realtime "what i'm listening to now" module ─────────────── */
 
 .now-listening-module {
-  min-height: 74px;
+  height: 190px;
+}
+
+.now-listening-module .home-block-title {
+  white-space: nowrap;
 }
 
 /* The visualizer sits in the empty space to the right of the "my stuff"
@@ -1791,6 +1795,16 @@ body.has-now-playing-bar{--now-playing-offset:56px}
   display: grid;
   gap: var(--space-13);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* Always reserve the active visualizer height so idle <-> playing never shifts
+   the rest of the music page. */
+.my-arts-top .home-block-now {
+  height: 180px;
+}
+
+.my-arts-top .home-block-title {
+  white-space: nowrap;
 }
 
 .my-arts-top .home-now-idle {
@@ -1815,8 +1829,14 @@ body.has-now-playing-bar{--now-playing-offset:56px}
   flex: 1 1 auto;
   gap: var(--space-10);
   margin: 0;
-  min-height: 120px;
+  min-height: 128px;
   padding: var(--space-8) var(--space-10);
+}
+
+.now-listening-renoise-logo {
+  background: var(--ui-surface-2);
+  object-fit: contain;
+  padding: var(--space-6);
 }
 
 .now-listening-card .radio-now-cover,
@@ -1879,11 +1899,25 @@ body.has-now-playing-bar{--now-playing-offset:56px}
    edges instead of stopping at an invisible 74px line mid-module. */
 .now-listening-module .home-offline {
   flex: 1 1 auto;
-  min-height: 74px;
+  height: 100%;
+  min-height: 0;
+}
+
+.home-offline-cat {
+  bottom: 12%;
+  height: 48px;
+  image-rendering: pixelated;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  width: 48px;
+  z-index: 1;
 }
 
 .now-listening-module .home-offline-label {
   font-size: var(--font-size-08);
+  text-transform: none;
 }
 
 .now-listening-module .home-offline-dvd svg {

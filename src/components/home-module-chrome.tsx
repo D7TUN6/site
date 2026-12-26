@@ -1,4 +1,4 @@
-import { Show, onCleanup, onMount } from 'solid-js'
+import { Show, createSignal, onCleanup, onMount } from 'solid-js'
 import type { Lang } from '@/types/content'
 import { ProductionSkeleton, SystemRows, systemCopy } from './pages/home'
 
@@ -50,7 +50,9 @@ function OfflineGhost(props: { kind: OfflineKind; lang: Lang }) {
   )
 }
 
-export function ModuleOffline(props: { kind: OfflineKind; lang: Lang; label?: string }) {
+export function ModuleOffline(props: { kind: OfflineKind; lang: Lang; label?: string; sleepingCat?: boolean }) {
+  const [catFrame, setCatFrame] = createSignal(0)
+  let catTimer: number | undefined
   let stage!: HTMLDivElement
   let logo!: HTMLDivElement
   let raf = 0
@@ -193,8 +195,13 @@ export function ModuleOffline(props: { kind: OfflineKind; lang: Lang; label?: st
 
     const onClick = () => kick()
     logo.addEventListener('click', onClick)
+    if (props.sleepingCat && !reduced) {
+      // Two frames per second: 1 - 2 - 1 - 2 forever.
+      catTimer = window.setInterval(() => setCatFrame((f) => (f === 0 ? 1 : 0)), 500)
+    }
     onCleanup(() => {
       stop()
+      if (catTimer !== undefined) window.clearInterval(catTimer)
       io?.disconnect()
       ro?.disconnect()
       logo.removeEventListener('click', onClick)
@@ -213,6 +220,16 @@ export function ModuleOffline(props: { kind: OfflineKind; lang: Lang; label?: st
       <div class="home-offline-label" aria-hidden="true">
         {label()}
       </div>
+      <Show when={props.sleepingCat}>
+        <img
+          class="home-offline-cat"
+          src={`/media/image/oneko-sleep-${catFrame()}.png`}
+          width="32"
+          height="32"
+          alt=""
+          aria-hidden="true"
+        />
+      </Show>
       <div class="home-offline-stage" aria-hidden="true" ref={stage}>
         <div class="home-offline-dvd" ref={logo} title="DVD">
           <DvdMark />
