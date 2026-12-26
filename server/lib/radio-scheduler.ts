@@ -212,7 +212,7 @@ async function publish(plan: RadioSchedulePlan, placeholderActive: boolean): Pro
   await writeSchedulePlan(rootRef, plan, true)
 }
 
-async function buildPending(mode: RadioMode, promoteOnFinish: boolean): Promise<void> {
+async function buildPending(mode: RadioMode, promoteOnFinish: boolean, refreshSstvAfterPublish = true): Promise<void> {
   if (state.rebuilding) {
     state.rebuildQueued = true
     state.rebuildQueuedLive = state.rebuildQueuedLive || promoteOnFinish
@@ -248,7 +248,7 @@ async function buildPending(mode: RadioMode, promoteOnFinish: boolean): Promise<
       )
     }
     state.lastFingerprint = startedFp
-    void refreshSstv(true)
+    if (refreshSstvAfterPublish) void refreshSstv(true)
   } catch (err) {
     state.lastEmptyBuildAt = Date.now()
     console.error(`radio: cycle rebuild (${mode}) failed`, err)
@@ -460,14 +460,17 @@ export function startRadioScheduler(root: string, db: DatabaseSync | null): void
   state.pendingLive = false
   state.placeholderActive = false
   state.lastFingerprint = ''
-  state.lastSstvAt = 0
+  // ensureRadioAssets() has just rendered the opening SSTV cards before the
+  // router starts; do not immediately re-render them over the same directory
+  // while liquidsoap is opening its first playlist.
+  state.lastSstvAt = Date.now()
   state.lastEmptyBuildAt = 0
   // Build the first cycle immediately so the stream has a real linear
   // programme as soon as the API answers.
   void (async () => {
     try {
       state.lastFingerprint = await fingerprint()
-      await buildPending(modeAt(), false)
+      await buildPending(modeAt(), false, false)
     } catch (err) {
       state.lastEmptyBuildAt = Date.now()
       console.error('radio: initial linear schedule failed', err)
@@ -547,7 +550,11 @@ function shiftPlan(plan: RadioSchedulePlan, delta: number): RadioSchedulePlan {
  * startup and the rolling-deploy window where liquidsoap briefly plays the
  * previous allocation's cycle before the fresh one is synced.
  */
-export function alignScheduleEntryStart(entryId: string, observedAt: number): RadioScheduleEntry | null {
+export function alignScheduleEntryStart(
+  entryId: string,
+  observedAt: number,
+  opts: { maxShiftMs?: number } = {},
+): RadioScheduleEntry | null {
   if (!entryId) return null
   const activeEntry = state.active?.entries.find((e) => e.id === entryId) ?? null
   const previousEntry = state.previous?.entries.find((e) => e.id === entryId) ?? null
@@ -557,9 +564,11 @@ export function alignScheduleEntryStart(entryId: string, observedAt: number): Ra
   // Small offsets are Icecast metadata polling jitter, not a real timeline
   // shift; ignore them so repeated corrections cannot accumulate drift.
   if (Math.abs(delta) < 3_000) return entry
-  // A live cycle can only be a few minutes away from the plan it loaded;
-  // refuse wild jumps from stale or bogus metadata.
-  if (Math.abs(delta) > 15 * 60_000) return entry
+  // Mid-cycle metadata transitions only need a small correction. A fresh
+  // Icecast source after a liquidsoap restart legitimately starts the saved
+  // cycle over from entry 0, so that first observation may be hours away and
+  // callers pass a wider bound.
+  if (Math.abs(delta) > (opts.maxShiftMs ?? 15 * 60_000)) return entry
 
   if (state.active) state.active = shiftPlan(state.active, delta)
   if (state.previous) state.previous = shiftPlan(state.previous, delta)

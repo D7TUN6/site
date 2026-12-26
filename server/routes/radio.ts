@@ -301,10 +301,20 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
       scheduleEntry = findEntry(previousEntry?.id ?? liveScheduleEntryId) ?? findEntry(null)
       if (scheduleEntry) {
         // A metadata transition we observed marks the real start of this
-        // entry on air. The very first snapshot after a restart may arrive
-        // mid-track, so never align from it (that would misplace the whole
-        // cycle by the track's elapsed time).
-        if (hadPreviousObservation) {
+        // entry on air. The very first snapshot of a new stream comes from
+        // entry 0 at Icecast's source start (liquidsoap always starts the
+        // cycle over after a restart), so anchor the plan to that source
+        // timestamp even when the saved cycle began hours earlier.
+        const freshStream = !hadPreviousObservation && Number.isFinite(streamStartMs)
+        const afterFallback = !previousEntry && Number.isFinite(streamStartMs) && now - streamStartMs < 24 * 60 * 60_000
+        if (freshStream || afterFallback) {
+          scheduleEntry =
+            alignScheduleEntryStart(
+              scheduleEntry.id,
+              freshStream ? streamStartMs : now,
+              { maxShiftMs: 24 * 60 * 60_000 },
+            ) ?? scheduleEntry
+        } else if (hadPreviousObservation) {
           scheduleEntry = alignScheduleEntryStart(scheduleEntry.id, now) ?? scheduleEntry
         }
         entryChanged = scheduleEntry.id !== liveScheduleEntryId
