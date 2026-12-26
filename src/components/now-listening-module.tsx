@@ -72,9 +72,10 @@ export function NowListeningModule(props: { lang: Lang }) {
   })
 
   const current = () => state()
+  const isRenoise = () => current()?.source === 'renoise'
   const hasProgress = () => {
     const s = current()
-    if (!s) return false
+    if (!s || isRenoise()) return false
     return typeof s.lengthMs === 'number' && s.lengthMs > 0 && typeof s.positionMs === 'number'
   }
   const elapsedMs = () => {
@@ -98,7 +99,7 @@ export function NowListeningModule(props: { lang: Lang }) {
   return (
     <section class="home-block home-block-now now-listening-module" aria-label="What I'm listening to now">
       <HomeBlockTitle right={current() ? `${current()!.source}${current()!.status === 'paused' ? ' · paused' : ''}` : undefined}>
-        what i'm listening to now
+        listening now to..
       </HomeBlockTitle>
       <Show
         when={phase() === 'ok'}
@@ -118,31 +119,46 @@ export function NowListeningModule(props: { lang: Lang }) {
       >
         <Show
           when={current()}
-          fallback={<ModuleOffline kind="now-listening" lang={props.lang} />}
+          fallback={<ModuleOffline kind="now-listening" lang={props.lang} label="[D7TUN6 is taking a nap..]" sleepingCat />}
         >
           {(s) => (
             <div class="radio-now-playing now-listening-card">
               <Show
-                when={s().coverUrl && !coverFailed()}
+                when={isRenoise()}
                 fallback={
-                  <div class="now-listening-cover-missing" aria-hidden="true">
-                    <span>no cover</span>
-                    <span>:(</span>
-                  </div>
+                  <Show
+                    when={s().coverUrl && !coverFailed()}
+                    fallback={
+                      <div class="now-listening-cover-missing" aria-hidden="true">
+                        <span>no cover</span>
+                        <span>:(</span>
+                      </div>
+                    }
+                  >
+                    <img
+                      class="radio-now-cover"
+                      src={`${s().coverUrl}?ts=${s().tsMs}`}
+                      width="96"
+                      height="96"
+                      alt={`cover for ${s().title}`}
+                      onError={() => setCoverFailed(true)}
+                    />
+                  </Show>
                 }
               >
                 <img
-                  class="radio-now-cover"
-                  src={`${s().coverUrl}?ts=${s().tsMs}`}
+                  class="radio-now-cover now-listening-renoise-logo"
+                  src="/media/image/bio/logos/renoise.png"
                   width="96"
                   height="96"
-                  alt={`cover for ${s().title}`}
-                  onError={() => setCoverFailed(true)}
+                  alt="Renoise logo"
                 />
               </Show>
               <div class="radio-now-info">
                 <p class="radio-now-track">{s().title}</p>
-                <p class="radio-now-artist">{s().artist}</p>
+                <Show when={!isRenoise()}>
+                  <p class="radio-now-artist">{s().artist}</p>
+                </Show>
                 <Show when={hasProgress()}>
                   <div class="radio-now-progress now-listening-progress">
                     <span class="radio-now-elapsed">{fmtTime(elapsedMs())}</span>
@@ -159,7 +175,12 @@ export function NowListeningModule(props: { lang: Lang }) {
                     <span class="radio-now-duration">{fmtTime(s().lengthMs)}</span>
                   </div>
                 </Show>
-                <Show when={!hasProgress() && (typeof s().positionMs === 'number' || typeof s().lengthMs === 'number')}>
+                <Show when={isRenoise()}>
+                  <p class="now-listening-time">
+                    <span>{`${Math.floor(elapsedMs() / 3_600_000)}h`}</span>
+                  </p>
+                </Show>
+                <Show when={!isRenoise() && !hasProgress() && (typeof s().positionMs === 'number' || typeof s().lengthMs === 'number')}>
                   <p class="now-listening-time">
                     <Show when={typeof s().positionMs === 'number'}>
                       <span>{fmtTime(elapsedMs())}</span>
