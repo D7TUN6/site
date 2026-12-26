@@ -360,7 +360,17 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     liveTrackDuration = duration
   }
 
-  const elapsed = liveTrackStartedAt > 0 ? Math.max(0, (now - liveTrackStartedAt) / 1000) : 0
+  const rawElapsed = liveTrackStartedAt > 0 ? Math.max(0, (now - liveTrackStartedAt) / 1000) : 0
+  // The placeholder transmission loops the same 120s bed with a constant
+  // Icecast title and no schedule advancement. Wrap its position instead of
+  // freezing the card at 2:00 forever. The same applies to a bed playing
+  // without a schedule entry (e.g. while the cycle is rebuilding).
+  const loopingBed =
+    scheduleEntry?.bucket === 'placeholder' ||
+    Boolean(!scheduleEntry && bed && duration > 0)
+  const elapsed =
+    loopingBed && duration > 0 && rawElapsed >= duration ? rawElapsed % duration : rawElapsed
+  const startTimestamp = elapsed === rawElapsed ? liveTrackStartedAt : now - elapsed * 1000
   const upcoming = mapUpcoming(scheduleAfter(scheduleEntry, 8))
 
   if (isIdent) {
@@ -385,7 +395,7 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
       duration,
       elapsed: duration > 0 ? Math.min(elapsed, duration) : elapsed,
       position: elapsed,
-      startTimestamp: liveTrackStartedAt,
+      startTimestamp,
       source: 'live' as const,
       upcoming,
     }
@@ -407,7 +417,7 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
       duration: scheduleEntry.duration,
       elapsed: scheduleEntry.duration > 0 ? Math.min(elapsed, scheduleEntry.duration) : elapsed,
       position: elapsed,
-      startTimestamp: liveTrackStartedAt,
+      startTimestamp,
       source: 'live' as const,
       upcoming,
     }
@@ -434,7 +444,7 @@ function liveNowPlaying(source: IcecastSource, clientId: string, db: DatabaseSyn
     duration,
     elapsed: duration > 0 ? Math.min(elapsed, duration) : elapsed,
     position: elapsed,
-    startTimestamp: liveTrackStartedAt,
+    startTimestamp,
     source: 'live' as const,
     upcoming,
   }

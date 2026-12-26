@@ -35,6 +35,7 @@ type SchedulerState = {
   rebuildQueued: boolean
   rebuildQueuedLive: boolean
   publishing: boolean
+  lastEmptyBuildAt: number
   startedAt: number
 }
 
@@ -53,6 +54,7 @@ const state: SchedulerState = {
   rebuildQueued: false,
   rebuildQueuedLive: false,
   publishing: false,
+  lastEmptyBuildAt: 0,
   startedAt: 0,
 }
 
@@ -76,6 +78,10 @@ const MIN_TRANSITION_LEAD_MS = 6_000
 // Prebuild the next cycle/mode well before the handover so no placeholder is
 // needed during normal zero-downtime transitions.
 const PREBUILD_LEAD_MS = 120_000
+// While the catalog has no playable media (e.g. during a restore) keep the
+// placeholder on air and retry occasionally instead of publishing an empty
+// cycle or spinning every second.
+const EMPTY_RETRY_MS = 5_000
 
 export function modeAt(ms = Date.now()): RadioMode {
   const hour = new Date(ms).getHours()
@@ -217,6 +223,16 @@ async function buildPending(mode: RadioMode, promoteOnFinish: boolean): Promise<
   const startedFp = await fingerprint().catch(() => '')
   try {
     const plan = await buildLinearSchedule(rootRef, dbRef, mode, started, ++state.nonce)
+    if (plan.entries.length === 0) {
+      state.lastEmptyBuildAt = Date.now()
+      if (!state.active || state.placeholderActive) {
+        state.placeholderActive = true
+        if (!state.placeholderStart) state.placeholderStart = Date.now()
+      }
+      console.error(`radio: ${mode} cycle has no playable entries; keeping placeholder until media is available`)
+      return
+    }
+    state.lastEmptyBuildAt = 0
     const now = Date.now()
     if (state.placeholderActive || !state.active) {
       const published = retimePlan(plan, now)
@@ -234,6 +250,7 @@ async function buildPending(mode: RadioMode, promoteOnFinish: boolean): Promise<
     state.lastFingerprint = startedFp
     void refreshSstv(true)
   } catch (err) {
+    state.lastEmptyBuildAt = Date.now()
     console.error(`radio: cycle rebuild (${mode}) failed`, err)
   } finally {
     state.rebuilding = false
@@ -412,6 +429,15 @@ async function tick(): Promise<void> {
       await tryPromotePending(Date.now())
     }
 
+    if (
+      (state.placeholderActive || !state.active) &&
+      !state.pending &&
+      !state.rebuilding &&
+      now - state.lastEmptyBuildAt >= EMPTY_RETRY_MS
+    ) {
+      void buildPending(desiredMode, true)
+    }
+
     // Old plan is only needed while the previous entry can still be on air.
     if (state.previous && state.active && state.active.startAt <= now && now - state.active.startAt > 5 * 60_000) {
       state.previous = null
@@ -435,18 +461,15 @@ export function startRadioScheduler(root: string, db: DatabaseSync | null): void
   state.placeholderActive = false
   state.lastFingerprint = ''
   state.lastSstvAt = 0
-  // Build the first cycle synchronously so the stream has a real linear
+  state.lastEmptyBuildAt = 0
+  // Build the first cycle immediately so the stream has a real linear
   // programme as soon as the API answers.
   void (async () => {
     try {
       state.lastFingerprint = await fingerprint()
-      const mode = modeAt()
-      const plan = await buildLinearSchedule(root, db, mode, Date.now(), ++state.nonce)
-      const published = retimePlan(plan, Date.now())
-      await publish(published, false)
-      console.log(`radio: initial ${published.mode} cycle ready (${published.entries.length} entries)`)
-      await refreshSstv(true)
+      await buildPending(modeAt(), false)
     } catch (err) {
+      state.lastEmptyBuildAt = Date.now()
       console.error('radio: initial linear schedule failed', err)
     }
   })()
