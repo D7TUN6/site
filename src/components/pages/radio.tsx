@@ -166,7 +166,20 @@ export function RadioPage(_props: { lang: Lang }) {
         </Show>
       </div>
 
-      <Show when={nowPlaying()}>
+      <Show
+        when={nowPlaying()}
+        fallback={
+          <Show when={player.state.radioActive}>
+            <div class="radio-now-playing">
+              <div class="radio-now-info">
+                <p class="radio-now-track">{'tuning in'}</p>
+                <p class="radio-now-artist">{'d7tun6 radio'}</p>
+                <p class="radio-now-album">{'waiting for the live stream'}</p>
+              </div>
+            </div>
+          </Show>
+        }
+      >
         <div
           class="radio-now-playing"
           classList={{
