@@ -1,5 +1,6 @@
 import { loadavg, uptime, cpus, totalmem, freemem, availableParallelism } from 'node:os'
 import { readlinkSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 
 type NixosBuild = {
   label: string
@@ -78,7 +79,45 @@ async function sampleCpuUsage(): Promise<number> {
   }
 }
 
+const HOST_TELEMETRY_FILE = path.join(process.cwd(), 'server', 'generated', 'production-status.json')
+const HOST_TELEMETRY_STALE_MS = 300_000
+
+type HostTelemetry = {
+  hostUptimeSec: number
+  cpuCount: number
+  cpuParallelism: number
+  cpuModel: string
+  cpuPercent: number
+  loadavg: { one: number; five: number; fifteen: number }
+  mem: { totalMb: number; availableMb: number; usedMb: number; usedPercent: number }
+  nixos: { label: string; hash: string | null; fullStorePath: string }
+}
+
+// The web process runs inside the `sites` microVM, so /proc and os.* only see
+// that guest's 1 CPU and 2.6 GB RAM. The root-side status collector publishes
+// real host metrics into the same shared generated directory.
+function readHostTelemetry(): HostTelemetry | null {
+  try {
+    const data = JSON.parse(readFileSync(HOST_TELEMETRY_FILE, 'utf8')) as {
+      generatedAt?: number
+      hostTelemetry?: HostTelemetry
+    }
+    if (!data.hostTelemetry || !data.generatedAt) return null
+    if (Date.now() - data.generatedAt > HOST_TELEMETRY_STALE_MS) return null
+    return data.hostTelemetry
+  } catch {
+    return null
+  }
+}
+
 export async function getSystemTelemetry() {
+  const host = readHostTelemetry()
+  if (host) {
+    return {
+      ...host,
+      serverUptimeSec: Math.round(process.uptime()),
+    }
+  }
   const load = loadavg()
   const cpuCount = cpus().length
   const mem = readMemInfoMb()

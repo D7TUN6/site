@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -135,7 +136,14 @@ async function removeCover(): Promise<void> {
 }
 
 export function nowListeningIngestToken(): string {
-  return String(process.env.NOWPLAYING_INGEST_TOKEN || '').trim()
+  const explicit = String(process.env.NOWPLAYING_INGEST_TOKEN || '').trim()
+  if (explicit) return explicit
+  // The explicit secret is not present in older sops generations. Deriving
+  // from the long-lived APP_SECRET keeps the desktop agent authenticated
+  // across server reboots until the next NixOS rebuild ships the new secret.
+  const appSecret = String(process.env.APP_SECRET || '').trim()
+  if (!appSecret) return ''
+  return createHmac('sha256', appSecret).update('d7tun6-nowplaying-ingest').digest('hex')
 }
 
 export async function loadSavedCover(): Promise<{ buffer: Buffer; mime: string } | null> {

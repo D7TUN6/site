@@ -877,21 +877,31 @@ function BioFigure(props: { src: string; alt: string; caption?: string; wide?: b
   )
 }
 
-export function BioSections(props: { afterMusic?: JSX.Element; afterIntro?: JSX.Element; lang?: Lang }) {
+export function BioSections(props: {
+  afterMusic?: JSX.Element
+  afterIntro?: JSX.Element
+  heroRight?: JSX.Element
+  lang?: Lang
+}) {
   return (
     <>
 
-      <section class="bio-section">
-        <h2>[ hi, i'm d7tun6 ]</h2>
-        <p>musician and programmer. i make noise, write code, and keep this archive online.</p>
-        <p>i play keyboards (piano and synth) and guitar — keys first, then strings.</p>
-        <div class="bio-photo-row">
-          <BioFigure src={`${BIO_IMG}/dtun-synth.jpg`} alt="synth setup" caption="synth corner" />
-          <BioFigure src={`${BIO_IMG}/dtun-guitar.jpg`} alt="guitar" caption="guitar" />
+      <section class="bio-section" classList={{ 'bio-intro-side-by-side': Boolean(props.heroRight) }}>
+        <div class="bio-intro-main">
+          <h2>[ hi, i'm d7tun6 ]</h2>
+          <p>musician and programmer. i make noise, write code, and keep this archive online.</p>
+          <p>i play keyboards (piano and synth) and guitar — keys first, then strings.</p>
+          <div class="bio-photo-row">
+            <BioFigure src={`${BIO_IMG}/dtun-synth.jpg`} alt="synth setup" caption="synth corner" />
+            <BioFigure src={`${BIO_IMG}/dtun-guitar.jpg`} alt="guitar" caption="guitar" />
+          </div>
+          <p>
+            birthday: <strong>20 jan</strong>
+          </p>
         </div>
-        <p>
-          birthday: <strong>20 jan</strong>
-        </p>
+        <Show when={props.heroRight}>
+          <div class="bio-intro-side">{props.heroRight}</div>
+        </Show>
       </section>
 
       {props.afterIntro}

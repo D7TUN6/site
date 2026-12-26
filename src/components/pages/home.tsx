@@ -469,10 +469,10 @@ export function HomePage(props: { lang: Lang; navigate: HomeNavigate }) {
       <h1 class="sr-only">home</h1>
       <BioSections
         lang={props.lang}
-        afterIntro={
-          <div class="home-top-row">
-            <SystemBlock lang={props.lang} />
+        heroRight={
+          <div class="home-side-stack">
             <NowListeningModule lang={props.lang} />
+            <SystemBlock lang={props.lang} />
           </div>
         }
         afterMusic={<DiscographyBlock lang={props.lang} navigate={props.navigate} />}

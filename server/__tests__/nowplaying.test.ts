@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
+import { createHmac } from 'node:crypto'
 import {
   getNowListening,
   ingestNowListening,
+  nowListeningIngestToken,
   nowListeningTtlMs,
 } from '../lib/nowplaying.js'
 
@@ -43,5 +45,24 @@ describe('nowplaying realtime state', () => {
     expect(getNowListening().state?.coverUrl).toBeNull()
     expect(await ingestNowListening({ title: '' })).toBeNull()
     expect(getNowListening().state).toBeNull()
+  })
+
+  test('derives an ingest token from APP_SECRET when the explicit secret is absent', () => {
+    const prevExplicit = process.env.NOWPLAYING_INGEST_TOKEN
+    const prevApp = process.env.APP_SECRET
+    try {
+      delete process.env.NOWPLAYING_INGEST_TOKEN
+      process.env.APP_SECRET = 'server-app-secret'
+      expect(nowListeningIngestToken()).toBe(
+        createHmac('sha256', 'server-app-secret').update('d7tun6-nowplaying-ingest').digest('hex'),
+      )
+      process.env.NOWPLAYING_INGEST_TOKEN = 'explicit-token'
+      expect(nowListeningIngestToken()).toBe('explicit-token')
+    } finally {
+      if (prevExplicit === undefined) delete process.env.NOWPLAYING_INGEST_TOKEN
+      else process.env.NOWPLAYING_INGEST_TOKEN = prevExplicit
+      if (prevApp === undefined) delete process.env.APP_SECRET
+      else process.env.APP_SECRET = prevApp
+    }
   })
 })
