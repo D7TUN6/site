@@ -7,7 +7,9 @@ import {
   buildSstvPlan,
   loadRadioCatalog,
   placeholderEntry,
+  readSchedulePlan,
   renderSstv,
+  writeActiveCyclePlaylist,
   writeScheduleJson,
   writeSchedulePlan,
   type RadioCatalog,
@@ -210,6 +212,21 @@ async function publish(plan: RadioSchedulePlan, placeholderActive: boolean): Pro
   state.placeholderActive = placeholderActive
   if (placeholderActive) state.placeholderStart = Date.now()
   await writeSchedulePlan(rootRef, plan, true)
+}
+
+async function readPersistedActivePlan(root: string, now: number): Promise<RadioSchedulePlan | null> {
+  const plans = await Promise.all([readSchedulePlan(root, 'day'), readSchedulePlan(root, 'night')])
+  const valid = plans.filter(
+    (plan): plan is RadioSchedulePlan =>
+      Boolean(
+        plan &&
+          Array.isArray(plan.entries) &&
+          plan.entries.length > 0 &&
+          Number.isFinite(plan.startAt) &&
+          Number.isFinite(plan.endAt),
+      ),
+  )
+  return valid.find((plan) => now >= plan.startAt && now < plan.endAt) ?? null
 }
 
 async function buildPending(mode: RadioMode, promoteOnFinish: boolean, refreshSstvAfterPublish = true): Promise<void> {
@@ -465,12 +482,24 @@ export function startRadioScheduler(root: string, db: DatabaseSync | null): void
   // while liquidsoap is opening its first playlist.
   state.lastSstvAt = Date.now()
   state.lastEmptyBuildAt = 0
-  // Build the first cycle immediately so the stream has a real linear
-  // programme as soon as the API answers.
+  // Resume the persisted cycle when it still covers the current time so a web
+  // deploy or reboot does not replace the playlist liquidsoap is already
+  // playing. Only build a fresh cycle when no valid saved plan exists.
   void (async () => {
     try {
       state.lastFingerprint = await fingerprint()
-      await buildPending(modeAt(), false, false)
+      const now = Date.now()
+      const resumed = await readPersistedActivePlan(root, now)
+      if (resumed) {
+        state.active = resumed
+        state.placeholderActive = false
+        await writeActiveCyclePlaylist(root, resumed)
+        console.log(
+          `radio: resumed ${resumed.mode} cycle ${resumed.cycleId} (${resumed.entries.length} entries)`,
+        )
+        return
+      }
+      await buildPending(modeAt(now), false, false)
     } catch (err) {
       state.lastEmptyBuildAt = Date.now()
       console.error('radio: initial linear schedule failed', err)
