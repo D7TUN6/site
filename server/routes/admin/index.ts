@@ -24,6 +24,7 @@ import { createadminsupportrouter } from './support.js'
 import { createadminartistsrouter } from './artists.js'
 import { getSpecialData, saveSpecialData } from '../../lib/special-content.js'
 import { broadcastSpecial } from '../../lib/special-events.js'
+import type { ContentStore } from '../../lib/content-store.js'
 
 export function createAdminRouter({
   db,
@@ -36,6 +37,7 @@ export function createAdminRouter({
   exethylManifestPath,
   unreleasesManifestPath,
   contentRoot,
+  contentStore,
 }: {
   db: DatabaseSync
   manifestPath: string
@@ -47,6 +49,7 @@ export function createAdminRouter({
   exethylManifestPath?: string
   unreleasesManifestPath?: string
   contentRoot: string
+  contentStore?: ContentStore
 }) {
   const router = express.Router()
 
@@ -116,7 +119,7 @@ export function createAdminRouter({
   router.use('/site-config', createAdminSiteConfigRouter({ db }))
   router.use('/banners', createAdminBannersRouter({ db }))
   router.use('/users', createAdminUsersRouter({ db }))
-  router.use('/content', createAdminContentRouter({ contentRoot }))
+  router.use('/content', createAdminContentRouter({ store: contentStore! }))
   router.use('/submissions', createadminsubmissionsrouter({ db }))
   router.use('/support', createadminsupportrouter({ db }))
   router.use('/artists', createadminartistsrouter({ db }))

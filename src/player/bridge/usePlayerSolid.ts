@@ -618,13 +618,12 @@ export function usePlayerSolid() {
     reportListener(-1).catch(() => {})
   }
 
-  // Stopping the radio pauses the same live stream instead of destroying its
-  // source. Pressing listen again then resumes the buffered stream where the
-  // listener left off rather than jumping to the live edge and announcing a
-  // different track. Local playback still tears the radio stream down.
+  // Pausing stops polls/clock and the live connection; pressing listen/play
+  // again always reconnects to the live edge instead of trusting stale audio.
   function pauseRadio(): void {
     if (!state.state.radioActive) return
     stopRadioPolling()
+    engine.audioEngineManager.internalReload = false
     engine.pause()
     state.setState({ playing: false })
     reportListener(-1).catch(() => {})
@@ -632,14 +631,14 @@ export function usePlayerSolid() {
 
   async function doStartRadio(): Promise<void> {
     if (!radioHeardClock) radioHeardClock = new RadioHeardClock()
-    const resuming = engine.audio.src.includes('/api/radio/stream')
-    if (!resuming) radioHeardClock.reset()
+    radioHeardClock.reset()
     state.updateField('hasStartedPlayback', true)
     state.updateField('radioActive', true)
     state.updateField('radioTrack', null)
     state.updateField('currentTime', 0)
     state.updateField('duration', 0)
     state.updateField('bufferedTime', 0)
+    engine.audioEngineManager.internalReload = false
     try {
       await reportListener(1)
     } catch {}
@@ -662,8 +661,8 @@ export function usePlayerSolid() {
   }
 
   async function startRadio(): Promise<void> {
-    if (state.state.radioActive) return
-    if (state.state.queue) {
+    if (state.state.radioActive && state.state.playing && !engine.paused) return
+    if (!state.state.radioActive && state.state.queue) {
       actionsClearPlayer(state, engine)
       engine.lastPersistedPlaybackBucket = -1
     }
@@ -697,12 +696,8 @@ export function usePlayerSolid() {
       } catch {}
     }
     set('play', () => {
-      if (state.state.radioActive) {
-        engine.audioEngineManager.pendingAutoplay = true
-        engine.audioEngineManager.flushPendingAutoplay()
-      } else {
-        actionsTogglePlayPause(state, engine)
-      }
+      if (state.state.radioActive) void startRadio()
+      else actionsTogglePlayPause(state, engine)
     })
     set('pause', () => engine.pause())
     set('stop', () => {
@@ -806,12 +801,8 @@ export function usePlayerSolid() {
     },
     togglePlayPause: () => {
       if (state.state.radioActive) {
-        if (engine.paused) {
-          engine.audioEngineManager.pendingAutoplay = true
-          engine.audioEngineManager.flushPendingAutoplay()
-        } else {
-          engine.pause()
-        }
+        if (!state.state.playing || engine.paused) void startRadio()
+        else pauseRadio()
         return
       }
       actionsTogglePlayPause(state, engine)

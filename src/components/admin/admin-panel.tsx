@@ -18,9 +18,7 @@ import { AdminSupportPanel } from './admin-support-panel'
 import { AdminStoragePanel } from './admin-storage-panel'
 import { AdminAnalyticsPanel } from './admin-analytics-panel'
 import { AdminCommentsPanel } from './admin-comments-panel'
-import { AdminArticleManager } from './admin-article-manager'
-import { AdminPageEditor } from './admin-page-editor'
-import { AdminSpecialEditor } from './admin-special-editor'
+import { AdminContentManager } from './admin-content-manager'
 import { AdminShopEditorFields } from './admin-shop-editor-fields'
 import { AdminPermissionsPanel } from './admin-permissions-panel'
 
@@ -44,13 +42,10 @@ const TABS = [
   { key: 'support', label: { en: 'support', ru: 'поддержка' }, dict: 'support' },
   { key: 'storage', label: { en: 'storage', ru: 'хранилище' }, dict: 'storage' },
   { key: 'analytics', label: { en: 'analytics', ru: 'аналитика' }, dict: 'analytics' },
-  { key: 'news', label: { en: 'news', ru: 'news' } },
-  { key: 'blog', label: { en: 'blog', ru: 'blog' } },
-  { key: 'links', label: { en: 'links', ru: 'links' } },
-  { key: 'home', label: { en: 'Home', ru: 'Главная' } },
-  { key: 'donate', label: { en: 'Donate', ru: 'Донат' } },
-  { key: 'bio', label: { en: 'Bio', ru: 'Биография' } },
-  { key: 'special', label: { en: 'special', ru: 'особое' } },
+  { key: 'whois', label: { en: 'whois', ru: 'whois' } },
+  { key: 'my-stuff', label: { en: 'my stuff', ru: 'моё' } },
+  { key: 'media-space', label: { en: 'media space', ru: 'медиа' } },
+  { key: 'give-money', label: { en: 'give money', ru: 'донаты' } },
   { key: 'permissions', label: { en: 'permissions', ru: 'доступы' }, adminOnly: true },
 ] as const
 
@@ -515,26 +510,17 @@ export function AdminPanel(props: AdminPanelProps) {
           <Match when={props.adminTab() === 'analytics'}>
             <AdminAnalyticsPanel lang={props.lang} releases={props.adminReleases} />
           </Match>
-          <Match when={props.adminTab() === 'news'}>
-            <AdminArticleManager lang={props.lang} type="news" />
+          <Match when={props.adminTab() === 'whois'}>
+            <AdminContentManager lang={props.lang} category="whois" />
           </Match>
-          <Match when={props.adminTab() === 'blog'}>
-            <AdminArticleManager lang={props.lang} type="blog" />
+          <Match when={props.adminTab() === 'my-stuff'}>
+            <AdminContentManager lang={props.lang} category="my-stuff" />
           </Match>
-          <Match when={props.adminTab() === 'links'}>
-            <AdminPageEditor lang={props.lang} pageKey="links" pageLabel="Links" />
+          <Match when={props.adminTab() === 'media-space'}>
+            <AdminContentManager lang={props.lang} category="media-space" />
           </Match>
-          <Match when={props.adminTab() === 'home'}>
-            <AdminPageEditor lang={props.lang} pageKey="main" pageLabel={localized(props.lang, 'Home', 'Главная')} />
-          </Match>
-          <Match when={props.adminTab() === 'donate'}>
-            <AdminPageEditor lang={props.lang} pageKey="donate" pageLabel={localized(props.lang, 'Donate', 'Донат')} />
-          </Match>
-          <Match when={props.adminTab() === 'bio'}>
-            <AdminPageEditor lang={props.lang} pageKey="bio" pageLabel={localized(props.lang, 'Bio', 'Биография')} />
-          </Match>
-          <Match when={props.adminTab() === 'special'}>
-            <AdminSpecialEditor />
+          <Match when={props.adminTab() === 'give-money'}>
+            <AdminContentManager lang={props.lang} category="give-money" />
           </Match>
           <Match when={props.adminTab() === 'permissions' && props.isAdmin}>
             <AdminPermissionsPanel />

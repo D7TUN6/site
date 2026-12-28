@@ -129,10 +129,13 @@ export function NowListeningModule(props: { lang: Lang }) {
                   <Show
                     when={s().coverUrl && !coverFailed()}
                     fallback={
-                      <div class="now-listening-cover-missing" aria-hidden="true">
-                        <span>no cover</span>
-                        <span>:(</span>
-                      </div>
+                      <img
+                        class="radio-now-cover now-listening-cover-missing"
+                        src="/media/image/no-cover.webp"
+                        alt=""
+                        width="96"
+                        height="96"
+                      />
                     }
                   >
                     <img

@@ -1112,10 +1112,7 @@ html::after {
 
 .audio-settings-panel.is-effects { width: min(700px, calc(100vw - 20px)); }
 
-html:has(.audio-settings-panel)::before,
-html:has(.audio-settings-panel)::after {
-  animation: none !important;
-}
+/* CRT roll/scanline layers stay live while the audio settings panel is open. */
 
 .audio-settings-panel .audio-settings-body {
   min-width: 0;

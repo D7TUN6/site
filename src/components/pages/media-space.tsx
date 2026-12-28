@@ -1,7 +1,9 @@
-import { Show } from 'solid-js'
 import { NewsIndex } from './news'
 import { BlogIndex } from './blog'
 import { writeTab } from '@/lib/tabMemory'
+import { PageContent } from '../page-content'
+import { usePageContent } from '@/lib/content-pages'
+import type { ContentModule } from '../../../shared/content-model'
 import type { Lang } from '@/types/content'
 
 export function MediaSpacePage(props: {
@@ -15,6 +17,16 @@ export function MediaSpacePage(props: {
   const pick = (next: 'news' | 'blog') => {
     writeTab('media-space', next)
     props.navigate(`/media-space/${next}`)
+  }
+  const page = usePageContent(() => `media-space.${tab()}`)
+  const renderDynamic = (module: ContentModule) => {
+    if (module.type === 'news') {
+      return <NewsIndex lang={props.lang} navigate={props.navigate} navNews={props.navNews} />
+    }
+    if (module.type === 'blog') {
+      return <BlogIndex lang={props.lang} navigate={props.navigate} navBlog={props.navBlog} />
+    }
+    return null
   }
   return (
     <div class="media-space-page">
@@ -39,9 +51,7 @@ export function MediaSpacePage(props: {
           blog posts
         </button>
       </div>
-      <Show when={tab() === 'news'} fallback={<BlogIndex lang={props.lang} navigate={props.navigate} navBlog={props.navBlog} />}>
-        <NewsIndex lang={props.lang} navigate={props.navigate} navNews={props.navNews} />
-      </Show>
+      <PageContent page={page()} lang={props.lang} renderDynamic={renderDynamic} />
     </div>
   )
 }

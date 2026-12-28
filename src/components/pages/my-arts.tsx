@@ -5,6 +5,9 @@ import { VideoPage } from './videos'
 import { GalleryPage } from './gallery'
 import { ProjectsIndex } from '../projects-index'
 import { VisualizerModule } from '../visualizer-module'
+import { PageContent } from '../page-content'
+import { usePageContent } from '@/lib/content-pages'
+import type { ContentModule } from '../../../shared/content-model'
 import { writeTab } from '@/lib/tabMemory'
 import type { Lang } from '@/types/content'
 import type { PublicConfig } from '@/lib/api/config'
@@ -33,12 +36,51 @@ export function MyArtsPage(props: {
   const available = createMemo(() =>
     TABS.filter((entry) => props.publicConfig?.features?.[entry.feature] !== false),
   )
+  const page = usePageContent(() => `my-stuff.${tab()}`)
   createEffect(() => {
     const tabs = available()
     if (tabs.length > 0 && !tabs.some((entry) => entry.id === tab())) {
       props.navigate(`/arts/${tabs[0].id}`)
     }
   })
+  const renderDynamic = (module: ContentModule) => {
+    if (module.type === 'music' && props.publicConfig?.features?.releases !== false) {
+      return (
+        <section aria-label="music">
+          <MusicPage lang={props.lang} navigate={props.navigate} publicConfig={props.publicConfig} />
+        </section>
+      )
+    }
+    if (module.type === 'projects' && props.publicConfig?.features?.projects !== false) {
+      return (
+        <section aria-label="projects">
+          <ProjectsIndex lang={props.lang} navigate={props.navigate} showTitle={false} />
+        </section>
+      )
+    }
+    if (module.type === 'radio' && props.publicConfig?.features?.radio !== false) {
+      return (
+        <section aria-label="radio">
+          <RadioPage lang={props.lang} />
+        </section>
+      )
+    }
+    if (module.type === 'video' && props.publicConfig?.features?.video !== false) {
+      return (
+        <section aria-label="video">
+          <VideoPage lang={props.lang} navigate={props.navigate} />
+        </section>
+      )
+    }
+    if (module.type === 'gallery-page' && props.publicConfig?.features?.gallery !== false) {
+      return (
+        <section aria-label="gallery">
+          <GalleryPage lang={props.lang} navigate={props.navigate} />
+        </section>
+      )
+    }
+    return null
+  }
   return (
     <div class="my-arts-page">
       <div class="my-arts-top" classList={{ 'has-visualizer': tab() === 'music' }}>
@@ -64,31 +106,7 @@ export function MyArtsPage(props: {
           <VisualizerModule lang={props.lang} navigate={props.navigate} />
         </Show>
       </div>
-      <Show when={tab() === 'music' && props.publicConfig?.features?.releases !== false}>
-        <section aria-label="music">
-          <MusicPage lang={props.lang} navigate={props.navigate} publicConfig={props.publicConfig} />
-        </section>
-      </Show>
-      <Show when={tab() === 'projects' && props.publicConfig?.features?.projects !== false}>
-        <section aria-label="projects">
-          <ProjectsIndex lang={props.lang} navigate={props.navigate} showTitle={false} />
-        </section>
-      </Show>
-      <Show when={tab() === 'radio' && props.publicConfig?.features?.radio !== false}>
-        <section aria-label="radio">
-          <RadioPage lang={props.lang} />
-        </section>
-      </Show>
-      <Show when={tab() === 'video' && props.publicConfig?.features?.video !== false}>
-        <section aria-label="video">
-          <VideoPage lang={props.lang} navigate={props.navigate} />
-        </section>
-      </Show>
-      <Show when={tab() === 'gallery' && props.publicConfig?.features?.gallery !== false}>
-        <section aria-label="gallery">
-          <GalleryPage lang={props.lang} navigate={props.navigate} />
-        </section>
-      </Show>
+      <PageContent page={page()} lang={props.lang} renderDynamic={renderDynamic} />
     </div>
   )
 }

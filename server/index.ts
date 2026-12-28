@@ -31,6 +31,7 @@ import { createHomeRouter } from './routes/home.js'
 import { createNowPlayingRouter } from './routes/nowplaying.js'
 import { trackActiveNode } from './lib/active-nodes.js'
 import { createContentRouter } from './routes/content.js'
+import { createContentStore } from './lib/content-store.js'
 import { createCommentsRouter } from './routes/comments.js'
 import { createSpecialRouter } from './routes/special.js'
 import { createartistrouter } from './routes/artists.js'
@@ -56,6 +57,19 @@ const ANALOGUE_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'analogue-man
 const EXETHYL_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'exethyl-manifest.json')
 const UNRELEASES_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'unreleases-manifest.json')
 const CONTENT_ROOT = path.join(ROOT, 'content', 'mdx')
+// Admin-edited content lives on the persistent /data volume (next to SQLite),
+// seeded from the MDX files baked into the image. DEFAULTS for local dev keep
+// it beside the generated database when DB_PATH is unset.
+const DB_PATH_RESOLVED = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(ROOT, 'server', 'generated', 'app.db')
+const DATA_ROOT = process.env.DATA_ROOT
+  ? path.resolve(process.env.DATA_ROOT)
+  : process.env.DB_PATH
+    ? path.dirname(path.dirname(DB_PATH_RESOLVED))
+    : path.join(ROOT, 'server', 'generated')
+const CONTENT_DATA_ROOT = process.env.CONTENT_DATA_ROOT
+  ? path.resolve(process.env.CONTENT_DATA_ROOT)
+  : path.join(DATA_ROOT, 'content')
+const contentStore = createContentStore({ seedRoot: path.join(ROOT, 'content'), dataRoot: CONTENT_DATA_ROOT })
 const APP_ORIGIN_URL = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
 const SITE_HOST = new URL(APP_ORIGIN_URL).hostname
 
@@ -169,6 +183,7 @@ app.use(
     exethylManifestPath: EXETHYL_MANIFEST_PATH,
     unreleasesManifestPath: UNRELEASES_MANIFEST_PATH,
     contentRoot: CONTENT_ROOT,
+    contentStore,
   }),
 )
 app.use('/api/orders', requireFeature('orders'), createOrdersRouter({ db, hub: orderHub }))
@@ -205,7 +220,7 @@ app.use(
   ),
 )
 app.use('/api/social', createSocialRouter({ db }))
-app.use('/api/content', createContentRouter({ contentRoot: CONTENT_ROOT }))
+app.use('/api/content', createContentRouter({ store: contentStore }))
 app.use('/api/comments', createCommentsRouter({ db }))
 app.use('/api/special', createSpecialRouter({ db }))
 app.use('/api/artists', createartistrouter({ db }))
