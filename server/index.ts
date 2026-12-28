@@ -68,7 +68,10 @@ const DATA_ROOT = process.env.DATA_ROOT
 const CONTENT_DATA_ROOT = process.env.CONTENT_DATA_ROOT
   ? path.resolve(process.env.CONTENT_DATA_ROOT)
   : path.join(DATA_ROOT, 'content')
-const contentStore = createContentStore({ seedRoot: path.join(ROOT, 'content'), dataRoot: CONTENT_DATA_ROOT })
+const CONTENT_SEED_ROOT = process.env.CONTENT_SEED_ROOT
+  ? path.resolve(process.env.CONTENT_SEED_ROOT)
+  : path.join(ROOT, 'content')
+const contentStore = createContentStore({ seedRoot: CONTENT_SEED_ROOT, dataRoot: CONTENT_DATA_ROOT })
 const APP_ORIGIN_URL = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
 const SITE_HOST = new URL(APP_ORIGIN_URL).hostname
 
