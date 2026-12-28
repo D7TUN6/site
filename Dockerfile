@@ -57,6 +57,7 @@ COPY --from=venv /opt/radio-venv /opt/radio-venv
 COPY --from=build /app/node_modules /app/node_modules
 COPY --from=build /app/dist /app/dist
 COPY --from=build /app/server /app/server
+COPY --from=build /app/shared /app/shared
 COPY --from=build /app/src /app/src
 COPY --from=build /app/worker /app/worker
 COPY --from=build /app/packages/admin/dist /app/packages/admin/dist

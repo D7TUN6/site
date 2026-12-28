@@ -37,8 +37,13 @@ function moveEntry<T>(list: T[], from: number, to: number): T[] {
 }
 
 function JsonField(props: { label: string; value: unknown; onChange: (value: unknown) => void }) {
-  const [text, setText] = createSignal(JSON.stringify(props.value ?? {}, null, 2))
+  const [text, setText] = createSignal('')
   const [invalid, setInvalid] = createSignal(false)
+  let editing = false
+  createEffect(() => {
+    const formatted = JSON.stringify(props.value ?? {}, null, 2)
+    if (!editing) setText(formatted)
+  })
   return (
     <label class="form-field form-field-full">
       <span class="form-label">{props.label}</span>
@@ -46,6 +51,12 @@ function JsonField(props: { label: string; value: unknown; onChange: (value: unk
         class="form-textarea admin-json-area"
         rows="3"
         value={text()}
+        onFocus={() => {
+          editing = true
+        }}
+        onBlur={() => {
+          editing = false
+        }}
         onInput={(e) => {
           const raw = e.currentTarget.value
           setText(raw)

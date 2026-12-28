@@ -57,7 +57,7 @@ function loadOnce(key: string): Promise<void> {
 /** Returns the live MDX-controlled page; seeds hydrate SSR/no-JS, API
  *  overrides from the persistent store replace them on mount. */
 export function usePageContent(keyInput: string | (() => string)): () => ContentPage {
-  const key = typeof keyInput === 'function' ? createMemo(keyInput) : () => keyInput
+  const key = createMemo(() => (typeof keyInput === 'function' ? keyInput() : keyInput))
   onMount(() => {
     createEffect(() => {
       void loadOnce(key())
