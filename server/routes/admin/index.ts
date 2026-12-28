@@ -36,7 +36,6 @@ export function createAdminRouter({
   analogueManifestPath,
   exethylManifestPath,
   unreleasesManifestPath,
-  contentRoot,
   contentStore,
 }: {
   db: DatabaseSync
@@ -48,7 +47,6 @@ export function createAdminRouter({
   analogueManifestPath?: string
   exethylManifestPath?: string
   unreleasesManifestPath?: string
-  contentRoot: string
   contentStore?: ContentStore
 }) {
   const router = express.Router()

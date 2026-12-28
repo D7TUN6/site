@@ -1,4 +1,4 @@
-import { For, Show, type JSX } from 'solid-js'
+import { For, Match, Show, Switch, type JSX } from 'solid-js'
 import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
 import type {
   ContentBlock,
@@ -103,112 +103,121 @@ function LinkBlock(props: { block: ContentBlock }) {
   )
 }
 
-function BlockView(props: { block: ContentBlock }) {
-  const b = () => props.block
-  switch (b().type) {
-    case 'heading': {
-      const level = () => Math.min(4, Math.max(2, Number(b().level) || 2))
-      return (
-        <Show when={level() === 2} fallback={
-          <Show when={level() === 3} fallback={<h4>{b().text ?? ''}</h4>}>
-            <h3>{b().text ?? ''}</h3>
-          </Show>
-        }>
-          <h2>{b().text ?? ''}</h2>
+function CardBody(props: { block: ContentBlock }) {
+  return (
+    <>
+      <Show when={typeof props.block.avatar === 'string' && props.block.avatar}>
+        <img src={String(props.block.avatar)} alt="" width="64" height="64" loading="lazy" />
+      </Show>
+      <div>
+        <strong>{String(typeof props.block.name === 'string' ? props.block.name : '')}</strong>
+        <Show when={typeof props.block.role === 'string' && props.block.role}>
+          <span class="page-block-role"> // {String(props.block.role)}</span>
         </Show>
-      )
-    }
-    case 'paragraph':
-      return <p innerHTML={renderSimpleMarkdown(b().text ?? '')} />
-    case 'quote':
-      return <blockquote innerHTML={renderSimpleMarkdown(b().text ?? '')} />
-    case 'html':
-      return <div class="markdown-content" innerHTML={renderSimpleMarkdown(b().text ?? '')} />
-    case 'image':
-      return <ImageBlock block={b()} />
-    case 'list': {
-      const items = Array.isArray(b().items) ? (b().items as unknown[]) : []
-      return (
+        <Show when={typeof props.block.text === 'string' && props.block.text}>
+          <p>{String(props.block.text)}</p>
+        </Show>
+      </div>
+    </>
+  )
+}
+
+function BlockView(props: { block: ContentBlock }) {
+  const headingLevel = () => Math.min(4, Math.max(2, Number(props.block.level) || 2))
+  return (
+    <Switch>
+      <Match when={props.block.type === 'heading'}>
+        <Show
+          when={headingLevel() === 2}
+          fallback={
+            <Show when={headingLevel() === 3} fallback={<h4>{props.block.text ?? ''}</h4>}>
+              <h3>{props.block.text ?? ''}</h3>
+            </Show>
+          }
+        >
+          <h2>{props.block.text ?? ''}</h2>
+        </Show>
+      </Match>
+      <Match when={props.block.type === 'paragraph'}>
+        <p innerHTML={renderSimpleMarkdown(props.block.text ?? '')} />
+      </Match>
+      <Match when={props.block.type === 'quote'}>
+        <blockquote innerHTML={renderSimpleMarkdown(props.block.text ?? '')} />
+      </Match>
+      <Match when={props.block.type === 'html'}>
+        <div class="markdown-content" innerHTML={renderSimpleMarkdown(props.block.text ?? '')} />
+      </Match>
+      <Match when={props.block.type === 'image'}>
+        <ImageBlock block={props.block} />
+      </Match>
+      <Match when={props.block.type === 'list'}>
         <ul class="page-content-list">
-          <For each={items}>
+          <For each={Array.isArray(props.block.items) ? (props.block.items as unknown[]) : []}>
             {(item) => (
               <li>{typeof item === 'string' ? item : JSON.stringify(item)}</li>
             )}
           </For>
         </ul>
-      )
-    }
-    case 'link':
-      return <LinkBlock block={b()} />
-    case 'link-button': {
-      const href = safeHref(b().href)
-      return (
-        <Show when={href}>
+      </Match>
+      <Match when={props.block.type === 'link'}>
+        <LinkBlock block={props.block} />
+      </Match>
+      <Match when={props.block.type === 'link-button'}>
+        <Show when={safeHref(props.block.href)}>
           <a
             class="shop-btn bio-chat-story page-block-button"
-            href={href}
-            target={href!.startsWith('/') ? undefined : '_blank'}
-            rel={href!.startsWith('/') ? undefined : 'noopener noreferrer'}
+            href={safeHref(props.block.href)}
+            target={safeHref(props.block.href)?.startsWith('/') ? undefined : '_blank'}
+            rel={safeHref(props.block.href)?.startsWith('/') ? undefined : 'noopener noreferrer'}
           >
-            {typeof b().label === 'string' && b().label ? String(b().label) : href}
+            {typeof props.block.label === 'string' && props.block.label
+              ? String(props.block.label)
+              : safeHref(props.block.href)}
           </a>
         </Show>
-      )
-    }
-    case 'card': {
-      const href = safeHref(b().href ?? b().url)
-      const inner = (
-        <>
-          <Show when={typeof b().avatar === 'string' && b().avatar}>
-            <img src={String(b().avatar)} alt="" width="64" height="64" loading="lazy" />
-          </Show>
-          <div>
-            <strong>{String(typeof b().name === 'string' ? b().name : '')}</strong>
-            <Show when={typeof b().role === 'string' && b().role}>
-              <span class="page-block-role"> // {String(b().role)}</span>
-            </Show>
-            <Show when={typeof b().text === 'string' && b().text}>
-              <p>{String(b().text)}</p>
-            </Show>
-          </div>
-        </>
-      )
-      return (
-        <Show when={href} fallback={<div class="page-content-card">{inner}</div>}>
-          <a class="page-content-card" href={href} target="_blank" rel="noopener noreferrer">
-            {inner}
+      </Match>
+      <Match when={props.block.type === 'card'}>
+        <Show
+          when={safeHref(props.block.href ?? props.block.url)}
+          fallback={
+            <div class="page-content-card">
+              <CardBody block={props.block} />
+            </div>
+          }
+        >
+          <a
+            class="page-content-card"
+            href={safeHref(props.block.href ?? props.block.url)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <CardBody block={props.block} />
           </a>
         </Show>
-      )
-    }
-    case 'site': {
-      const url = safeHref(b().url)
-      return (
+      </Match>
+      <Match when={props.block.type === 'site'}>
         <a
           class="page-content-card"
-          href={url ?? '#'}
+          href={safeHref(props.block.url) ?? '#'}
           target="_blank"
           rel="noopener noreferrer"
         >
-          <Show when={typeof b().badge === 'string' && b().badge}>
-            <img src={String(b().badge)} alt="" width="88" height="31" loading="lazy" />
+          <Show when={typeof props.block.badge === 'string' && props.block.badge}>
+            <img src={String(props.block.badge)} alt="" width="88" height="31" loading="lazy" />
           </Show>
           <span>
-            {String(typeof b().name === 'string' ? b().name : '')}
-            {typeof b().owner === 'string' && b().owner ? ` // ${b().owner}` : ''}
+            {String(typeof props.block.name === 'string' ? props.block.name : '')}
+            {typeof props.block.owner === 'string' && props.block.owner ? ` // ${props.block.owner}` : ''}
           </span>
         </a>
-      )
-    }
-    case 'graph-item':
-    case 'json':
-    default:
-      return (
-        <Show when={typeof b().text === 'string' && b().text}>
-          <p innerHTML={renderSimpleMarkdown(String(b().text))} />
+      </Match>
+      <Match when={true}>
+        <Show when={typeof props.block.text === 'string' && props.block.text}>
+          <p innerHTML={renderSimpleMarkdown(String(props.block.text))} />
         </Show>
-      )
-  }
+      </Match>
+    </Switch>
+  )
 }
 
 type GraphItem = { label: string; href?: string; logo?: string; warn?: string }
@@ -272,65 +281,77 @@ function ModuleView(props: {
   renderDynamic?: DynamicRenderer
   lang: Lang
 }) {
-  const m = () => props.module
-  const dynamic = () => props.renderDynamic?.(m(), props.chapter)
-  switch (m().type) {
-    case 'prose':
-      return (
-        <section class="bio-section page-content-module" aria-label={m().title || 'content'}>
-          <For each={m().blocks}>{(block) => <BlockView block={block} />}</For>
+  const dynamic = () => props.renderDynamic?.(props.module, props.chapter)
+  const depGroups = (): GraphGroup[] => {
+    const cfg = props.module.config as { groups?: GraphGroup[] }
+    return Array.isArray(cfg?.groups) ? cfg.groups : []
+  }
+  const depStandalone = (): GraphItemBlock[] =>
+    props.module.blocks
+      .filter((block) => block.type === 'graph-item' || block.type === 'link')
+      .map((block) => ({
+        label: typeof block.label === 'string' ? block.label : String(block.text ?? ''),
+        href: typeof block.href === 'string' ? block.href : undefined,
+        logo: typeof block.logo === 'string' ? block.logo : undefined,
+        warn: typeof block.warn === 'string' ? block.warn : undefined,
+        group: typeof block.group === 'string' ? block.group : undefined,
+      }))
+  return (
+    <Switch>
+      <Match when={props.module.type === 'prose'}>
+        <section class="bio-section page-content-module" aria-label={props.module.title || 'content'}>
+          <For each={props.module.blocks}>{(block) => <BlockView block={block} />}</For>
         </section>
-      )
-    case 'html':
-      return (
-        <section class="bio-section markdown-content" innerHTML={renderSimpleMarkdown(String(m().config?.html ?? ''))} />
-      )
-    case 'gallery':
-      return (
-        <section class="bio-section page-content-module" aria-label={m().title || 'gallery'}>
-          <Show when={m().title}><h2>{m().title}</h2></Show>
+      </Match>
+      <Match when={props.module.type === 'html'}>
+        <section
+          class="bio-section markdown-content"
+          innerHTML={renderSimpleMarkdown(String(props.module.config?.html ?? ''))}
+        />
+      </Match>
+      <Match when={props.module.type === 'gallery'}>
+        <section class="bio-section page-content-module" aria-label={props.module.title || 'gallery'}>
+          <Show when={props.module.title}><h2>{props.module.title}</h2></Show>
           <div class="bio-use-grid page-content-gallery">
-            <For each={m().blocks}>{(block) => <BlockView block={block} />}</For>
+            <For each={props.module.blocks}>{(block) => <BlockView block={block} />}</For>
           </div>
         </section>
-      )
-    case 'link-tree':
-      return (
-        <section class="bio-section page-content-module" aria-label={m().title || 'links'}>
-          <For each={m().blocks}>{(block) => <BlockView block={block} />}</For>
+      </Match>
+      <Match when={props.module.type === 'link-tree'}>
+        <section class="bio-section page-content-module" aria-label={props.module.title || 'links'}>
+          <For each={props.module.blocks}>{(block) => <BlockView block={block} />}</For>
         </section>
-      )
-    case 'dep-graph': {
-      const cfg = m().config as { groups?: GraphGroup[] }
-      const groups = Array.isArray(cfg?.groups) ? cfg.groups : []
-      const standalone = m().blocks
-        .filter((b) => b.type === 'graph-item' || b.type === 'link')
-        .map((b) => ({
-          label: typeof b.label === 'string' ? b.label : String(b.text ?? ''),
-          href: typeof b.href === 'string' ? b.href : undefined,
-          logo: typeof b.logo === 'string' ? b.logo : undefined,
-          warn: typeof b.warn === 'string' ? b.warn : undefined,
-          group: typeof b.group === 'string' ? b.group : undefined,
-        }))
-      if (groups.length === 0 && standalone.length === 0) return dynamic() ?? null
-      return (
-        <section class="bio-section page-content-module" aria-label={m().title || 'dependency graph'}>
-          <Show when={m().title}><h2>[ {m().title} ]</h2></Show>
-          <DepGraph groups={groups} title={m().title} standaloneItems={standalone} />
-        </section>
-      )
-    }
-    default: {
-      const dyn = dynamic()
-      if (dyn) return dyn
-      return (
-        <section class="bio-section page-content-module" aria-label={m().title || m().type}>
-          <Show when={m().title}><h2>[ {m().title} ]</h2></Show>
-          <For each={m().blocks}>{(block) => <BlockView block={block} />}</For>
-        </section>
-      )
-    }
-  }
+      </Match>
+      <Match when={props.module.type === 'dep-graph'}>
+        <Show
+          when={depGroups().length > 0 || depStandalone().length > 0}
+          fallback={dynamic() ?? null}
+        >
+          <section class="bio-section page-content-module" aria-label={props.module.title || 'dependency graph'}>
+            <Show when={props.module.title}><h2>[ {props.module.title} ]</h2></Show>
+            <DepGraph
+              groups={depGroups()}
+              title={props.module.title}
+              standaloneItems={depStandalone()}
+            />
+          </section>
+        </Show>
+      </Match>
+      <Match when={true}>
+        <Show
+          when={dynamic()}
+          fallback={
+            <section class="bio-section page-content-module" aria-label={props.module.title || props.module.type}>
+              <Show when={props.module.title}><h2>[ {props.module.title} ]</h2></Show>
+              <For each={props.module.blocks}>{(block) => <BlockView block={block} />}</For>
+            </section>
+          }
+        >
+          {dynamic()}
+        </Show>
+      </Match>
+    </Switch>
+  )
 }
 
 export function PageContent(props: {

@@ -56,7 +56,6 @@ const MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'release-manifest.json
 const ANALOGUE_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'analogue-manifest.json')
 const EXETHYL_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'exethyl-manifest.json')
 const UNRELEASES_MANIFEST_PATH = path.join(ROOT, 'src', 'generated', 'unreleases-manifest.json')
-const CONTENT_ROOT = path.join(ROOT, 'content', 'mdx')
 // Admin-edited content lives on the persistent /data volume (next to SQLite),
 // seeded from the MDX files baked into the image. DEFAULTS for local dev keep
 // it beside the generated database when DB_PATH is unset.
@@ -182,7 +181,6 @@ app.use(
     analogueManifestPath: ANALOGUE_MANIFEST_PATH,
     exethylManifestPath: EXETHYL_MANIFEST_PATH,
     unreleasesManifestPath: UNRELEASES_MANIFEST_PATH,
-    contentRoot: CONTENT_ROOT,
     contentStore,
   }),
 )
