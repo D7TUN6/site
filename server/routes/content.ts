@@ -1,67 +1,41 @@
 import express from 'express'
-import path from 'node:path'
-import fs from 'node:fs/promises'
+import type { ContentStore } from '../lib/content-store.js'
 
-function parseMdx(source: string): { frontmatter: Record<string, string>; body: string } {
-  const normalized = source.replace(/^\uFEFF/, '')
-  if (!normalized.startsWith('---\n')) return { frontmatter: {}, body: normalized.trim() }
-  const endIndex = normalized.indexOf('\n---\n', 4)
-  if (endIndex === -1) return { frontmatter: {}, body: normalized.trim() }
-  const raw = normalized.slice(4, endIndex)
-  const body = normalized.slice(endIndex + 5).trim()
-  const frontmatter: Record<string, string> = {}
-  for (const line of raw.split('\n')) {
-    const sep = line.indexOf(':')
-    if (sep === -1) continue
-    const key = line.slice(0, sep).trim()
-    const value = line.slice(sep + 1).trim().replace(/^['"]|['"]$/g, '')
-    if (key) frontmatter[key] = value
-  }
-  return { frontmatter, body }
-}
+const LANG = 'en'
 
-function getSlugFromPath(filePath: string): string {
-  return filePath.split('/').pop()?.replace(/\.mdx$/, '') ?? ''
-}
-
-async function readCollection(contentRoot: string, lang: string, type: 'news' | 'blog') {
-  const dir = path.join(contentRoot, lang, type)
-  const files = await fs.readdir(dir)
-  const items: Array<{ slug: string; title: string; excerpt: string; publishedAt: string; content: string }> = []
-  for (const file of files) {
-    if (!file.endsWith('.mdx')) continue
-    const source = await fs.readFile(path.join(dir, file), 'utf-8')
-    const { frontmatter, body } = parseMdx(source)
-    const slug = frontmatter.slug?.trim() || getSlugFromPath(file)
-    items.push({
-      slug,
-      title: frontmatter.title?.trim() || slug,
-      excerpt: frontmatter.excerpt?.trim() || '',
-      publishedAt: frontmatter.publishedAt?.trim() || '',
-      content: body,
-    })
-  }
-  items.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-  return items
-}
-
-export function createContentRouter({ contentRoot }: { contentRoot: string }) {
+export function createContentRouter({ store }: { store: ContentStore }) {
   const router = express.Router()
+
+  router.get('/pages/:pageKey', (req, res) => {
+    try {
+      const { page, source } = store.getPageRaw(req.params.pageKey || '')
+      res.set('Cache-Control', 'no-store')
+      return res.status(200).json({ ok: true, page, source })
+    } catch {
+      return res.status(500).json({ ok: false, error: 'Failed to load page' })
+    }
+  })
+
+  router.get('/media/:name', (req, res) => {
+    try {
+      const file = store.mediaFilePath(req.params.name || '')
+      if (!file) return res.status(404).json({ ok: false, error: 'Not found' })
+      res.set('Cache-Control', 'public, max-age=31536000, immutable')
+      return res.sendFile(file)
+    } catch {
+      return res.status(500).json({ ok: false, error: 'Failed to load media' })
+    }
+  })
 
   router.get('/manifest', async (_req, res) => {
     try {
-      const news = await readCollection(contentRoot, 'en', 'news').catch(() => [])
-      const blog = await readCollection(contentRoot, 'en', 'blog').catch(() => [])
+      const news = store.listArticles('news').map((item) => ({ ...item }))
+      const blog = store.listArticles('blog').map((item) => ({ ...item }))
       const pages: Record<string, string> = {}
-      try {
-        const baseDir = path.join(contentRoot, 'en', 'base')
-        for (const file of await fs.readdir(baseDir)) {
-          if (!file.endsWith('.mdx')) continue
-          const source = await fs.readFile(path.join(baseDir, file), 'utf-8')
-          pages[file.replace(/\.mdx$/, '')] = parseMdx(source).body
-        }
-      } catch {}
-      return res.status(200).json({ ok: true, news: { en: news }, blog: { en: blog }, pages: { en: pages } })
+      for (const key of store.listPageKeys()) {
+        pages[key] = store.getPageRaw(key).raw
+      }
+      return res.status(200).json({ ok: true, news: { [LANG]: news }, blog: { [LANG]: blog }, pages: { [LANG]: pages } })
     } catch {
       return res.status(500).json({ ok: false, error: 'Failed to build manifest' })
     }
@@ -69,7 +43,21 @@ export function createContentRouter({ contentRoot }: { contentRoot: string }) {
 
   router.get('/blog', async (_req, res) => {
     try {
-      const posts = (await readCollection(contentRoot, 'en', 'blog')).map(({ slug, title, excerpt, publishedAt }) => ({
+      const posts = store.listArticles('blog').map(({ slug, title, excerpt, publishedAt }) => ({
+        slug,
+        title,
+        excerpt,
+        publishedAt,
+      }))
+      return res.status(200).json({ ok: true, posts })
+    } catch {
+      return res.status(500).json({ ok: false, posts: [] })
+    }
+  })
+
+  router.get('/news', async (_req, res) => {
+    try {
+      const posts = store.listArticles('news').map(({ slug, title, excerpt, publishedAt }) => ({
         slug,
         title,
         excerpt,
@@ -83,21 +71,9 @@ export function createContentRouter({ contentRoot }: { contentRoot: string }) {
 
   router.get('/:type/:slug', async (req, res) => {
     try {
-      const { type } = req.params
-      const slug = path.basename(req.params.slug || '')
+      const type = req.params.type
       if (type !== 'news' && type !== 'blog') return res.status(404).json({ error: 'Not found' })
-      let post: { slug: string; title: string; excerpt: string; publishedAt: string; content: string } | null = null
-      try {
-        const source = await fs.readFile(path.join(contentRoot, 'en', type, `${slug}.mdx`), 'utf-8')
-        const { frontmatter, body } = parseMdx(source)
-        post = {
-          slug: frontmatter.slug?.trim() || slug,
-          title: frontmatter.title?.trim() || slug,
-          excerpt: frontmatter.excerpt?.trim() || '',
-          publishedAt: frontmatter.publishedAt?.trim() || '',
-          content: body,
-        }
-      } catch {}
+      const post = store.getArticle(type, req.params.slug || '')
       if (type === 'blog') return res.status(200).json({ ok: true, post })
       return res.status(200).json({ ok: true, en: post })
     } catch {

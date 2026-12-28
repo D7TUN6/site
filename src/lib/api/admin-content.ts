@@ -1,3 +1,5 @@
+import type { ContentPage } from '../../../shared/content-model'
+
 export interface AdminContentArticle {
   slug: string
   title: string
@@ -59,16 +61,52 @@ export async function deleteAdminContentArticle(type: 'news' | 'blog', slug: str
   return api<{ ok: boolean }>(`/api/admin/content/${type}/${encodeURIComponent(slug)}`, { method: 'DELETE' })
 }
 
-export async function getAdminContentPage(pageKey: string): Promise<{ en: { content: string } | null }> {
-  const data = await api<{ en: { content: string } | null }>(
+export type AdminContentPageResponse = {
+  content: string
+  page: ContentPage
+  source?: string
+}
+
+export async function getAdminContentPage(pageKey: string): Promise<{ en: AdminContentPageResponse | null }> {
+  const data = await api<{ en: AdminContentPageResponse | null }>(
     `/api/admin/content/pages/${encodeURIComponent(pageKey)}`,
   )
   return { en: data.en ?? null }
 }
 
-export async function updateAdminContentPage(pageKey: string, data: { en: { content: string } }): Promise<{ ok: boolean }> {
-  return api<{ ok: boolean }>(`/api/admin/content/pages/${encodeURIComponent(pageKey)}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
+export async function saveAdminContentPage(
+  pageKey: string,
+  page: ContentPage,
+): Promise<{ ok: boolean; page: ContentPage; content: string }> {
+  return api<{ ok: boolean; page: ContentPage; content: string }>(
+    `/api/admin/content/pages/${encodeURIComponent(pageKey)}`,
+    { method: 'PUT', body: JSON.stringify({ en: { page } }) },
+  )
+}
+
+export async function saveAdminContentPageRaw(
+  pageKey: string,
+  content: string,
+): Promise<{ ok: boolean; page: ContentPage; content: string }> {
+  return api<{ ok: boolean; page: ContentPage; content: string }>(
+    `/api/admin/content/pages/${encodeURIComponent(pageKey)}`,
+    { method: 'PUT', body: JSON.stringify({ en: { content } }) },
+  )
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file'))
+    reader.readAsDataURL(file)
+  })
+}
+
+export async function uploadAdminContentMedia(file: File): Promise<{ ok: boolean; url: string; filename: string }> {
+  const dataUrl = await readFileAsDataUrl(file)
+  return api<{ ok: boolean; url: string; filename: string }>('/api/admin/content/media', {
+    method: 'POST',
+    body: JSON.stringify({ name: file.name, dataUrl }),
   })
 }

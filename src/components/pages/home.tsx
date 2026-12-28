@@ -9,10 +9,11 @@ import {
   type ProductionService,
 } from '@/lib/api/home'
 import type { Lang, ReleaseEntry } from '@/types/content'
-import { BioSections } from './bio'
-import { SpecialSections } from './special'
 import { HomeBlockTitle, ModuleOffline } from '../home-module-chrome'
 import { NowListeningModule } from '../now-listening-module'
+import { PageContent } from '../page-content'
+import { usePageContent } from '@/lib/content-pages'
+import type { ContentModule } from '../../../shared/content-model'
 
 const BAR_WIDTH = 16
 
@@ -464,24 +465,27 @@ function ProductionStatusBlock(props: { lang: Lang }) {
 // ── Page ───────────────────────────────────────────────────────
 
 export function HomePage(props: { lang: Lang; navigate: HomeNavigate }) {
+  const page = usePageContent('whois')
+  const renderDynamic = (module: ContentModule) => {
+    switch (module.type) {
+      case 'now-listening':
+        return <NowListeningModule lang={props.lang} />
+      case 'system-status':
+        return <SystemBlock lang={props.lang} />
+      case 'discography':
+        return <DiscographyBlock lang={props.lang} navigate={props.navigate} />
+      case 'feed':
+        return <FeedBlock lang={props.lang} navigate={props.navigate} />
+      case 'production-status':
+        return <ProductionStatusBlock lang={props.lang} />
+      default:
+        return null
+    }
+  }
   return (
     <div class="home-page">
       <h1 class="sr-only">home</h1>
-      <BioSections
-        lang={props.lang}
-        heroRight={
-          <div class="home-side-stack">
-            <NowListeningModule lang={props.lang} />
-            <SystemBlock lang={props.lang} />
-          </div>
-        }
-        afterMusic={<DiscographyBlock lang={props.lang} navigate={props.navigate} />}
-      />
-      <div class="home-bottom-row">
-        <FeedBlock lang={props.lang} navigate={props.navigate} />
-        <ProductionStatusBlock lang={props.lang} />
-      </div>
-      <SpecialSections lang={props.lang} showProfile={false} />
+      <PageContent page={page()} lang={props.lang} renderDynamic={renderDynamic} />
     </div>
   )
 }

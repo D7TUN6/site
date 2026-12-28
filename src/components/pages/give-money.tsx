@@ -1,7 +1,8 @@
 import { Show, createEffect } from 'solid-js'
 import { ShopPage } from './shop'
-import { getPageMarkdown } from '@/lib/pages'
-import { renderSimpleMarkdown } from '@/lib/simpleMarkdown'
+import { PageContent } from '../page-content'
+import { usePageContent } from '@/lib/content-pages'
+import type { ContentModule } from '../../../shared/content-model'
 import type { UiCopy } from '@/lib/uiText'
 import { writeTab } from '@/lib/tabMemory'
 import type { Lang } from '@/types/content'
@@ -20,6 +21,7 @@ export function GiveMoneyPage(props: {
 }) {
   const shopEnabled = () => props.publicConfig?.features?.shop !== false
   const tab = () => (props.initialTab === 'nothing' || !shopEnabled() ? 'nothing' : 'merch')
+  const page = usePageContent(() => (tab() === 'nothing' ? 'give-money.donate' : 'give-money.merch'))
   const choose = (next: MoneyTab) => {
     writeTab('give-money', next)
     props.navigate(next === 'merch' ? '/give-money/merch' : '/give-money/donate')
@@ -52,25 +54,26 @@ export function GiveMoneyPage(props: {
           give for nothing
         </button>
       </div>
-      <Show when={tab() === 'merch' && shopEnabled()}>
-        <section aria-label="shop">
-          <ShopPage
-            lang={props.lang}
-            copy={props.copy}
-            navigate={props.navigate}
-            incrementCart={props.incrementCart}
-            cartTotalItems={props.cartTotalItems}
-          />
-        </section>
-      </Show>
-      <Show when={tab() === 'nothing'}>
-        <section class="give-money-donate" aria-label="donate">
-          <article
-            class="markdown-content"
-            innerHTML={renderSimpleMarkdown(getPageMarkdown(props.lang, 'donate'))}
-          />
-        </section>
-      </Show>
+      <PageContent
+        page={page()}
+        lang={props.lang}
+        renderDynamic={(module: ContentModule) => {
+          if (module.type === 'shop' && tab() === 'merch' && shopEnabled()) {
+            return (
+              <section aria-label="shop">
+                <ShopPage
+                  lang={props.lang}
+                  copy={props.copy}
+                  navigate={props.navigate}
+                  incrementCart={props.incrementCart}
+                  cartTotalItems={props.cartTotalItems}
+                />
+              </section>
+            )
+          }
+          return null
+        }}
+      />
     </div>
   )
 }

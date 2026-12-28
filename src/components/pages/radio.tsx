@@ -131,7 +131,7 @@ export function RadioPage(_props: { lang: Lang }) {
   const collectionTag = () => collectionTagFor(nowPlaying()?.trackKey)
 
   const toggle = () => {
-    if (player.state.radioActive) player.stopRadio()
+    if (isPlaying()) player.stopRadio()
     else void player.startRadio()
   }
 
@@ -192,7 +192,18 @@ export function RadioPage(_props: { lang: Lang }) {
               <span class={`radio-collection-tag radio-collection-tag-${tag()}`}>{`[${tag()}]`}</span>
             )}
           </Show>
-          <Show when={nowPlaying()!.coverUrl}>
+          <Show
+            when={nowPlaying()!.coverUrl}
+            fallback={
+              <img
+                class="radio-now-cover radio-now-cover-missing"
+                src="/media/image/no-cover.webp"
+                alt="no cover"
+                width="120"
+                height="120"
+              />
+            }
+          >
             <img
               class="radio-now-cover"
               src={nowPlaying()!.coverUrl!}

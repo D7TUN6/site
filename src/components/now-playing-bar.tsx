@@ -251,7 +251,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                 <For each={player.state.radioTrack?.upcoming ?? []}>
                   {(item) => (
                     <li>
-                      <button type="button" disabled>
+                      <div class="now-playing-nextup-row" aria-disabled="true">
                         <Show
                           when={!item.isStationId}
                           fallback={
@@ -264,13 +264,15 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                             class="progressive-cover now-playing-nextup-cover"
                             style={`background-image:${cssUrl(item.coverUrl)}`}
                           >
-                            <img
-                              src={item.coverUrl}
-                              alt=""
-                              width="36"
-                              height="36"
-                              onLoad={(e) => e.currentTarget.classList.add('loaded')}
-                            />
+                            <Show when={item.coverUrl}>
+                              <img
+                                src={item.coverUrl}
+                                alt=""
+                                width="36"
+                                height="36"
+                                onLoad={(e) => e.currentTarget.classList.add('loaded')}
+                              />
+                            </Show>
                           </div>
                         </Show>
                         <div>
@@ -278,7 +280,7 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                           <strong>{item.title}</strong>
                         </div>
                         <time>{item.isSstv ? 'sstv' : item.isStationId ? 'ident' : fmtTime(item.duration)}</time>
-                      </button>
+                      </div>
                     </li>
                   )}
                 </For>
@@ -345,7 +347,17 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
               <div class="now-playing-fullscreen-art-card">
                 <Show
                   when={coverUrl()}
-                  fallback={<div class="now-playing-fullscreen-art now-playing-fullscreen-art-fallback" />}
+                  fallback={
+                    <div class="now-playing-fullscreen-art now-playing-fullscreen-art-fallback">
+                      <img
+                        src="/media/image/no-cover.webp"
+                        alt="no cover"
+                        width="320"
+                        height="320"
+                        onLoad={(e) => e.currentTarget.classList.add('loaded')}
+                      />
+                    </div>
+                  }
                 >
                   <div class="now-playing-fullscreen-art" onClick={() => coverUrl() && setCoverLightboxOpen(true)}>
                     <img
@@ -491,11 +503,11 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                       <For each={player.state.radioTrack?.upcoming ?? []}>
                         {(item, index) => (
                           <li>
-                            <button type="button" disabled>
+                            <div class="now-playing-fullscreen-track-row" aria-disabled="true">
                               <span class="now-playing-fullscreen-track-index">{index() + 1}</span>
                               <span class="now-playing-fullscreen-track-title">{item.title}</span>
                               <span class="now-playing-fullscreen-track-time">{item.isSstv ? 'sstv' : item.isStationId ? 'ident' : fmtTime(item.duration)}</span>
-                            </button>
+                            </div>
                           </li>
                         )}
                       </For>
@@ -586,7 +598,18 @@ export function NowPlayingBar(props: { isMusicRoute: boolean; lang?: string }) {
                 if (coverUrl()) setCoverLightboxOpen(true)
               }}
             >
-              <Show when={coverUrl()} fallback={<span class="now-playing-cover-fallback" />}>
+              <Show
+                when={coverUrl()}
+                fallback={
+                  <img
+                    class="now-playing-cover-fallback"
+                    src="/media/image/no-cover.webp"
+                    alt="no cover"
+                    width="28"
+                    height="28"
+                  />
+                }
+              >
                 <img
                   src={coverUrl()}
                   alt=""

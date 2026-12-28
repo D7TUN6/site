@@ -54,8 +54,44 @@ const ITEMS: FlyItem[] = [
   },
 ]
 
-const SOLID_SELECTOR =
-  'a, button, input, select, textarea, label, img, h1, h2, h3, h4, h5, h6, p, li, .release-card'
+// Obstacles used for spawning include every interactive control so a logo
+// never materialises on top of a button/filter.
+const SPAWN_SOLID_SELECTOR = [
+  'a', 'button', 'input', 'select', 'textarea', 'label', 'img',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', '.release-card',
+  '.now-playing-bar', '.visualizer-module', '.my-arts-top', '.controls',
+  '.home-now-controls', '.now-playing-fullscreen', '.audio-settings-panel',
+].join(', ')
+// Flight collisions only use stable page content. Fixed overlays (bottom
+// player, fullscreen, next-up, settings, visualizer) and live controls must
+// never steer or trap a flying logo.
+const FLIGHT_SOLID_SELECTOR = 'a, img, h1, h2, h3, h4, h5, h6, p, li, .release-card'
+const FLIGHT_IGNORED_REGION_SELECTOR = [
+  '.flying-logos',
+  '.flying-logos--static',
+  '.ui-empty',
+  '.now-playing-bar',
+  '.now-playing-fullscreen',
+  '.now-playing-nextup',
+  '.audio-settings-panel',
+  '.site-settings-panel',
+  '.site-pip',
+  '.my-arts-top',
+  '.visualizer-module',
+  '.home-now-controls',
+  '.controls',
+  '.shop-lightbox',
+  '[role="dialog"]',
+].join(', ')
+// Spawning still avoids fixed bars/visualizers and all interactive controls,
+// but unlike flight it must treat them as solid no-spawn boxes.
+const SPAWN_IGNORED_REGION_SELECTOR = [
+  '.flying-logos',
+  '.flying-logos--static',
+  '.ui-empty',
+  '.shop-lightbox',
+  '[role="dialog"]',
+].join(', ')
 // Collision hitbox: 65% of the sprite, centered (48px cassette -> 31.2px,
 // fits the 32px channel right of the filter row).
 const HITBOX_SCALE = 0.65
@@ -100,6 +136,7 @@ export function FlyingLogos(props: {
     wobPhase: i * 1.7,
     nextAimAt: 0,
     aimUntil: 0,
+    lastHitAt: -1000,
     dragging: false,
     dragMoved: false,
     suppressClick: false,
@@ -114,7 +151,8 @@ export function FlyingLogos(props: {
   let raf = 0
   let lastTs = 0
   let containerEl: HTMLDivElement | undefined
-  let solidEls: Element[] = []
+  let spawnEls: Element[] = []
+  let flightEls: Element[] = []
   let solidsDirty = true
   let hasPlaced = false
 
@@ -129,53 +167,86 @@ export function FlyingLogos(props: {
     return { x: x + (item.w - w) / 2, y: y + (item.h - h) / 2, w, h }
   }
 
+  function hasFixedOrStickyAncestor(el: Element): boolean {
+    let node: Element | null = el
+    while (node && node !== document.body && node !== document.documentElement) {
+      const pos = getComputedStyle(node).position
+      if (pos === 'fixed' || pos === 'sticky') return true
+      node = node.parentElement
+    }
+    return false
+  }
+
+  function isUsableSolid(el: Element, spawn: boolean): boolean {
+    if (el.closest(spawn ? SPAWN_IGNORED_REGION_SELECTOR : FLIGHT_IGNORED_REGION_SELECTOR)) return false
+    if (!spawn) {
+      if (el.closest('button, input, select, textarea, label, [role="button"], [role="slider"], [role="tab"]')) return false
+    }
+    const style = getComputedStyle(el)
+    if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') return false
+    if (hasFixedOrStickyAncestor(el)) return false
+    const r = el.getBoundingClientRect()
+    return r.width > 0.5 && r.height > 0.5
+  }
+
   function querySolids() {
-    solidEls = [...document.querySelectorAll(SOLID_SELECTOR)].filter(
-      (el) => !el.closest('.flying-logos') && !el.closest('.ui-empty'),
-    )
+    spawnEls = [...document.querySelectorAll(SPAWN_SOLID_SELECTOR)].filter((el) => isUsableSolid(el, true))
+    flightEls = [...document.querySelectorAll(FLIGHT_SOLID_SELECTOR)].filter((el) => isUsableSolid(el, false))
     solidsDirty = false
+  }
+
+  function elementRects(el: Element, ox: number, oy: number): Rect[] {
+    // Text blocks are solid along their actual text lines, not across the
+    // whole paragraph box: a wide <p> is mostly empty air and would act as
+    // an invisible wall otherwise.
+    const raw: DOMRect[] | DOMRectList = /^(H[1-6]|P|LI)$/.test(el.tagName)
+      ? (() => {
+          const lines: DOMRect[] = []
+          for (const node of el.childNodes) {
+            if (node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? '').trim()) continue
+            const range = document.createRange()
+            range.selectNodeContents(node)
+            for (const rect of Array.from(range.getClientRects())) lines.push(rect as DOMRect)
+            range.detach?.()
+          }
+          if (lines.length === 0) return [el.getBoundingClientRect()]
+          return lines
+        })()
+      : [el.getBoundingClientRect()]
+    const out: Rect[] = []
+    for (const r of Array.from(raw)) {
+      if (r.width <= 0 || r.height <= 0) continue
+      out.push({ l: r.left - ox, t: r.top - oy, r: r.right - ox, b: r.bottom - oy })
+    }
+    return out
   }
 
   // Measure rects of solids near the logo right now (cached layout reads are
   // cheap; far rects are measured on demand when the logo approaches, so
   // layout shifts never leave ghost obstacles behind).
   function nearRects(p: (typeof pos)[number], item: FlyItem): Rect[] {
-    const reach = 160
+    const reach = 200
     const out: Rect[] = []
     const cr = containerEl?.getBoundingClientRect()
     const ox = cr?.left ?? 0
     const oy = cr?.top ?? 0
-    for (const el of solidEls) {
-      // Text blocks are solid along their actual text lines, not across the
-      // whole paragraph box: a wide <p> is mostly empty air and would act as
-      // an invisible wall otherwise.
-      const rects = /^(H[1-6]|P|LI)$/.test(el.tagName)
-        ? (() => {
-            const lines = []
-            for (const node of el.childNodes) {
-              if (node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? '').trim()) continue
-              const range = document.createRange()
-              range.selectNodeContents(node)
-              lines.push(...range.getClientRects())
-              range.detach?.()
-            }
-            return lines.length > 0 ? lines : [el.getBoundingClientRect()]
-          })()
-        : [el.getBoundingClientRect()]
-      for (const r of rects) {
-        if (r.width === 0 || r.height === 0) continue
-        if (r.right - ox < p.x - reach || r.left - ox > p.x + item.w + reach) continue
-        if (r.bottom - oy < p.y - reach || r.top - oy > p.y + item.h + reach) continue
-        out.push({ l: r.left - ox, t: r.top - oy, r: r.right - ox, b: r.bottom - oy })
+    for (const el of flightEls) {
+      for (const r of elementRects(el, ox, oy)) {
+        if (r.r < p.x - reach || r.l > p.x + item.w + reach) continue
+        if (r.b < p.y - reach || r.t > p.y + item.h + reach) continue
+        out.push(r)
       }
     }
     return out
   }
 
-  function overlapsAny(x: number, y: number, item: FlyItem, rects: Rect[]): boolean {
-    const hb = hitbox(x, y, item)
+  function overlapsAny(x: number, y: number, item: FlyItem, rects: Rect[], pad = 0): boolean {
+    const left = x - pad
+    const top = y - pad
+    const right = x + item.w + pad
+    const bottom = y + item.h + pad
     for (const r of rects) {
-      if (hb.x < r.r && hb.x + hb.w > r.l && hb.y < r.b && hb.y + hb.h > r.t) return true
+      if (left < r.r && right > r.l && top < r.b && bottom > r.t) return true
     }
     return false
   }
@@ -184,6 +255,25 @@ export function FlyingLogos(props: {
   // the preferred corner). Sealed pockets like the strip above the nav row
   // have small clearance and lose to the open page area, so logos never
   // spawn or teleport into a pocket they cannot leave.
+  function collectRects(els: Element[], offset?: { x: number; y: number }): Rect[] {
+    const rects: Rect[] = []
+    const cr = containerEl?.getBoundingClientRect()
+    const ox = cr?.left ?? 0
+    const oy = cr?.top ?? 0
+    for (const el of els) {
+      for (const r of elementRects(el, ox, oy)) rects.push(r)
+    }
+    if (offset) {
+      rects.push({
+        l: offset.x,
+        t: offset.y,
+        r: offset.x + 48,
+        b: offset.y + 48,
+      })
+    }
+    return rects
+  }
+
   function findFreeSpot(
     item: FlyItem,
     fromRight: boolean,
@@ -191,34 +281,61 @@ export function FlyingLogos(props: {
     avoid?: { x: number; y: number },
   ): { x: number; y: number } {
     const maxX = Math.max(0, (containerEl?.clientWidth ?? window.innerWidth) - item.w)
-    const maxY = Math.max(0, (containerEl?.clientHeight ?? window.innerHeight) - item.h)
-    const step = 32
-    const xs: number[] = []
-    for (let x = 0; x <= maxX; x += step) xs.push(x)
-    if (xs[xs.length - 1] !== maxX) xs.push(maxX)
-    const ys: number[] = []
-    for (let y = 0; y <= maxY; y += step) ys.push(y)
-    if (ys[ys.length - 1] !== maxY) ys.push(maxY)
-    if (fromRight) xs.reverse()
-    const yOrder = fromRight ? [...ys].reverse() : ys
-    let best = { x: Math.min(48, maxX), y: Math.min(96, maxY) }
+    const containerMaxY = Math.max(0, (containerEl?.clientHeight ?? window.innerHeight) - item.h)
+    const cr = containerEl?.getBoundingClientRect()
+    const visibleBottom = (window.innerHeight || 900) - Math.max(0, cr?.top ?? 0) - 80
+    const visibleMaxY = Math.max(0, Math.min(containerMaxY, visibleBottom - item.h))
+    const searches = [
+      { maxY: visibleMaxY, step: 24 },
+      { maxY: containerMaxY, step: 32 },
+      { maxY: containerMaxY, step: 12 },
+    ]
+    let best = { x: Math.min(48, maxX), y: Math.min(96, visibleMaxY) }
     let bestClearance = -1
-    for (const y of yOrder) {
-      for (const x of xs) {
-        if (overlapsAny(x, y, item, rects)) continue
-        if (avoid && Math.hypot(x + item.w / 2 - avoid.x, y + item.h / 2 - avoid.y) < 150) continue
-        let clearance = Infinity
-        for (const r of rects) {
-          const dx = Math.max(r.l - (x + item.w), x - r.r, 0)
-          const dy = Math.max(r.t - (y + item.h), y - r.b, 0)
-          const d = Math.hypot(dx, dy)
-          if (d < clearance) clearance = d
-          if (clearance === 0) break
+    for (const { maxY, step } of searches) {
+      const ys: number[] = []
+      for (let y = 0; y <= maxY; y += step) ys.push(y)
+      if (ys.length === 0 || ys[ys.length - 1] !== maxY) ys.push(maxY)
+      const xs: number[] = []
+      for (let x = 0; x <= maxX; x += step) xs.push(x)
+      if (xs.length === 0 || xs[xs.length - 1] !== maxX) xs.push(maxX)
+      if (fromRight) xs.reverse()
+      const yOrder = fromRight ? [...ys].reverse() : ys
+      bestClearance = -1
+      for (const y of yOrder) {
+        for (const x of xs) {
+          if (overlapsAny(x, y, item, rects, 8)) continue
+          if (avoid && Math.hypot(x + item.w / 2 - avoid.x, y + item.h / 2 - avoid.y) < 150) continue
+          let clearance = Infinity
+          for (const r of rects) {
+            const dx = Math.max(r.l - (x + item.w), x - r.r, 0)
+            const dy = Math.max(r.t - (y + item.h), y - r.b, 0)
+            const d = Math.hypot(dx, dy)
+            if (d < clearance) clearance = d
+            if (clearance === 0) break
+          }
+          if (clearance > bestClearance) {
+            bestClearance = clearance
+            best = { x, y }
+            if (clearance >= 240) return best
+          }
         }
-        if (clearance > bestClearance) {
-          bestClearance = clearance
+      }
+      if (bestClearance >= 0) return best
+    }
+    // Fallback: minimum-overlap spot if every sampled spot touches something.
+    let leastOverlap = Infinity
+    for (let y = 0; y <= containerMaxY; y += 24) {
+      for (let x = 0; x <= maxX; x += 24) {
+        let overlap = 0
+        for (const r of rects) {
+          const ox = Math.min(x + item.w, r.r) - Math.max(x, r.l) + 8
+          const oy = Math.min(y + item.h, r.b) - Math.max(y, r.t) + 8
+          if (ox > 0 && oy > 0) overlap += ox * oy
+        }
+        if (overlap < leastOverlap) {
+          leastOverlap = overlap
           best = { x, y }
-          if (clearance >= 240) return best
         }
       }
     }
@@ -227,34 +344,28 @@ export function FlyingLogos(props: {
 
   function placeAtFreeSpots() {
     if (solidsDirty) querySolids()
-    const rects: Rect[] = []
-    const cr0 = containerEl?.getBoundingClientRect()
-    const ox0 = cr0?.left ?? 0
-    const oy0 = cr0?.top ?? 0
-    for (const el of solidEls) {
-      const r = el.getBoundingClientRect()
-      if (r.width === 0 || r.height === 0) continue
-      rects.push({ l: r.left - ox0, t: r.top - oy0, r: r.right - ox0, b: r.bottom - oy0 })
-    }
+    const rects = collectRects(spawnEls)
     ITEMS.forEach((item, i) => {
-      const other = pos[1 - i]
-      const spot = findFreeSpot(
-        item,
-        i === 1,
-        rects,
-        i === 1 ? { x: other.x + ITEMS[0].w / 2, y: other.y + ITEMS[0].h / 2 } : undefined,
-      )
+      const avoidRectList = [...rects]
+      for (let j = 0; j < i; j++) {
+        avoidRectList.push({ l: pos[j].x, t: pos[j].y, r: pos[j].x + ITEMS[j].w, b: pos[j].y + ITEMS[j].h })
+      }
+      const now = performance.now()
+      const spot = findFreeSpot(item, i === 1, avoidRectList)
       pos[i].x = spot.x
       pos[i].y = spot.y
-      pos[i].nextAimAt = performance.now() + 1200 + i * 700 + Math.random() * 1200
+      pos[i].vx = item.vx
+      pos[i].vy = item.vy
+      pos[i].nextAimAt = now + 1200 + i * 700 + Math.random() * 1200
       pos[i].aimUntil = 0
+      pos[i].lastHitAt = -1000
     })
     hasPlaced = true
   }
 
   function clampPositions() {
-    const maxX = Math.max(0, containerEl?.clientWidth ?? window.innerWidth)
-    const maxY = Math.max(0, containerEl?.clientHeight ?? window.innerHeight)
+    const maxX = Math.max(0, (containerEl?.clientWidth ?? window.innerWidth) - 1)
+    const maxY = Math.max(0, (containerEl?.clientHeight ?? window.innerHeight) - 1)
     ITEMS.forEach((item, i) => {
       pos[i].x = Math.min(Math.max(0, pos[i].x), Math.max(0, maxX - item.w))
       pos[i].y = Math.min(Math.max(0, pos[i].y), Math.max(0, maxY - item.h))
@@ -344,24 +455,49 @@ export function FlyingLogos(props: {
     }
   }
 
-  function onHit(i: number, nx: number, ny: number, impact: number) {
+  function clampSpin(p: (typeof pos)[number]) {
+    if (!Number.isFinite(p.angVel)) p.angVel = 0
+    p.angVel = Math.max(-240, Math.min(240, p.angVel))
+  }
+
+  function enforceSpeed(p: (typeof pos)[number], item: FlyItem) {
+    const base = Math.hypot(item.vx, item.vy) || 120
+    let sp = Math.hypot(p.vx, p.vy)
+    if (!Number.isFinite(sp) || sp < 1) {
+      p.vx = item.vx
+      p.vy = item.vy
+      sp = base
+    }
+    const min = base * 0.72
+    const max = base * 1.55
+    if (sp < min || sp > max) {
+      const k = Math.max(min, Math.min(max, sp)) / sp
+      p.vx *= k
+      p.vy *= k
+    }
+  }
+
+  function onHit(i: number, nx: number, ny: number, impact: number, ts: number) {
     const p = pos[i]
+    if (ts - p.lastHitAt < 70) return
+    p.lastHitAt = ts
     if (impact > HIT_MIN_IMPACT) p.hits++
     // Spin impulse: direction follows the tangential travel direction.
     const tangential = -p.vy * nx + p.vx * ny
     const spinDir = tangential >= 0 ? 1 : -1
-    p.angVel += spinDir * Math.min(480, impact * 1.9)
+    p.angVel += spinDir * Math.min(180, impact * 0.85)
+    clampSpin(p)
     // Squash along the impact axis, bulge across it (springy body), plus a
     // shear (form distortion) impulse from the tangential travel direction:
     // the body drags sideways along the wall it just hit.
     if (nx !== 0) {
-      p.svx -= Math.sign(p.vx) * impact * 0.014
-      p.svy += impact * 0.008
-      p.skvy += p.vy * 0.8
+      p.svx = Math.max(-12, Math.min(12, p.svx - Math.sign(p.vx) * impact * 0.012))
+      p.svy = Math.max(-12, Math.min(12, p.svy + impact * 0.007))
+      p.skvy = Math.max(-160, Math.min(160, p.skvy + p.vy * 0.55))
     } else {
-      p.svy -= Math.sign(p.vy) * impact * 0.014
-      p.svx += impact * 0.008
-      p.skvx += p.vx * 0.8
+      p.svy = Math.max(-12, Math.min(12, p.svy - Math.sign(p.vy) * impact * 0.012))
+      p.svx = Math.max(-12, Math.min(12, p.svx + impact * 0.007))
+      p.skvx = Math.max(-160, Math.min(160, p.skvx + p.vx * 0.55))
     }
   }
 
@@ -377,13 +513,13 @@ export function FlyingLogos(props: {
     p.vy = vx * s + vy * c
   }
 
-  function collide(p: (typeof pos)[number], i: number, item: FlyItem, rects: Rect[]) {
+  function collide(p: (typeof pos)[number], i: number, item: FlyItem, rects: Rect[], ts: number) {
     const hb = hitbox(p.x, p.y, item)
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 8; pass++) {
       let hit = false
       for (const r of rects) {
-        // Content that scrolled over the logo must not steer it: only edges
-        // the logo itself flies into count.
+        // Content that scrolled over the logo covers its centre: ignore it
+        // completely rather than letting page scroll steer or teleport it.
         const centerX = hb.x + hb.w / 2
         const centerY = hb.y + hb.h / 2
         if (centerX > r.l && centerX < r.r && centerY > r.t && centerY < r.b) continue
@@ -391,41 +527,28 @@ export function FlyingLogos(props: {
         if (overlapX <= 0) continue
         const overlapY = Math.min(hb.y + hb.h, r.b) - Math.max(hb.y, r.t)
         if (overlapY <= 0) continue
-        if (overlapX < overlapY) {
+        if (overlapX <= overlapY) {
+          const outward = centerX < (r.l + r.r) / 2 ? -1 : 1
           const impact = Math.abs(p.vx)
-          const nx = p.vx > 0 ? -1 : 1
-          if (overlapX > hb.w * 0.4) {
-            // Deep overlap (the page scrolled this solid into the logo):
-            // turn the logo around instead of teleporting it out.
-            const outward = hb.x + hb.w / 2 < (r.l + r.r) / 2 ? -1 : 1
-            if (p.vx * outward < 0) {
-              p.vx = -p.vx
-              jitterVelocity(p)
-              onHit(i, outward, 0, impact)
-            }
-          } else {
-            if (p.vx > 0) hb.x = r.l - hb.w
-            else if (p.vx < 0) hb.x = r.r
+          const push = Math.min(overlapX, hb.w / 2 + 1)
+          hb.x += outward * push
+          if (p.vx * outward < 0) {
             p.vx = -p.vx
-            jitterVelocity(p)
-            onHit(i, nx, 0, impact)
+            if (ts - p.lastHitAt >= 70) jitterVelocity(p)
+            onHit(i, -outward, 0, impact, ts)
           }
         } else {
+          const outward = centerY < (r.t + r.b) / 2 ? -1 : 1
           const impact = Math.abs(p.vy)
-          const ny = p.vy > 0 ? -1 : 1
-          if (overlapY > hb.h * 0.4) {
-            const outward = hb.y + hb.h / 2 < (r.t + r.b) / 2 ? -1 : 1
-            if (p.vy * outward < 0) {
-              p.vy = -p.vy
-              jitterVelocity(p)
-              onHit(i, 0, outward, impact)
-            }
-          } else {
+          const push = Math.min(overlapY, hb.h / 2 + 1)
+          hb.y += outward * push
+          if (p.vy * outward < 0) {
             p.vy = -p.vy
-            jitterVelocity(p)
-            onHit(i, 0, ny, impact)
+            if (ts - p.lastHitAt >= 70) jitterVelocity(p)
+            onHit(i, 0, -outward, impact, ts)
           }
         }
+        enforceSpeed(p, item)
         hit = true
         break
       }
@@ -467,17 +590,21 @@ export function FlyingLogos(props: {
       // (relaxing toward the item's base cruise speed, never ratcheting).
       {
         const sp = Math.hypot(p.vx, p.vy)
+        const t = ts / 1000
+        const baseSpeed = Math.hypot(item.vx, item.vy)
         if (sp > 1) {
-          const t = ts / 1000
           const turn = ts >= p.aimUntil ? Math.sin(t * 0.9 + p.wobPhase * 3.1) * 0.95 : 0
           const ang = Math.atan2(p.vy, p.vx) + turn * dt * 0.85
-          const baseSpeed = Math.hypot(item.vx, item.vy)
           const desired = baseSpeed * (1 + 0.1 * Math.sin(t * 0.7 + p.wobPhase * 5.3))
           const adjusted = sp + (desired - sp) * Math.min(1, dt * 2)
           p.vx = Math.cos(ang) * adjusted
           p.vy = Math.sin(ang) * adjusted
+        } else {
+          p.vx = item.vx
+          p.vy = item.vy
         }
       }
+      enforceSpeed(p, item)
       p.x += p.vx * dt
       p.y += p.vy * dt
       // Edge bounds are hitbox-based: the sprite may overlap the viewport
@@ -489,53 +616,71 @@ export function FlyingLogos(props: {
       const maxX = vw - hb0.w - insetX
       const minY = -insetY
       const maxY = vh - hb0.h - insetY
+      const baseSpeed = Math.hypot(item.vx, item.vy)
       if (p.x <= minX) {
-        const impact = Math.abs(p.vx)
         p.x = minX
-        p.vx = Math.abs(p.vx)
-        jitterVelocity(p)
-        onHit(i, -1, 0, impact)
+        if (p.vx < 0) {
+          const impact = Math.abs(p.vx)
+          p.vx = impact
+          if (ts - p.lastHitAt >= 70) jitterVelocity(p)
+          if (p.vx < baseSpeed * 0.22) p.vx = baseSpeed * 0.35
+          onHit(i, -1, 0, impact, ts)
+        }
       } else if (p.x >= maxX) {
-        const impact = Math.abs(p.vx)
         p.x = Math.max(minX, maxX)
-        p.vx = -Math.abs(p.vx)
-        jitterVelocity(p)
-        onHit(i, 1, 0, impact)
+        if (p.vx > 0) {
+          const impact = Math.abs(p.vx)
+          p.vx = -impact
+          if (ts - p.lastHitAt >= 70) jitterVelocity(p)
+          if (p.vx > -baseSpeed * 0.22) p.vx = -baseSpeed * 0.35
+          onHit(i, 1, 0, impact, ts)
+        }
       }
       if (p.y <= minY) {
-        const impact = Math.abs(p.vy)
         p.y = minY
-        p.vy = Math.abs(p.vy)
-        jitterVelocity(p)
-        onHit(i, 0, -1, impact)
+        if (p.vy < 0) {
+          const impact = Math.abs(p.vy)
+          p.vy = impact
+          if (ts - p.lastHitAt >= 70) jitterVelocity(p)
+          if (p.vy < baseSpeed * 0.22) p.vy = baseSpeed * 0.35
+          onHit(i, 0, -1, impact, ts)
+        }
       } else if (p.y >= maxY) {
-        const impact = Math.abs(p.vy)
         p.y = Math.max(minY, maxY)
-        p.vy = -Math.abs(p.vy)
-        jitterVelocity(p)
-        onHit(i, 0, 1, impact)
+        if (p.vy > 0) {
+          const impact = Math.abs(p.vy)
+          p.vy = -impact
+          if (ts - p.lastHitAt >= 70) jitterVelocity(p)
+          if (p.vy > -baseSpeed * 0.22) p.vy = -baseSpeed * 0.35
+          onHit(i, 0, 1, impact, ts)
+        }
       }
       const rects = CONTENT_COLLISIONS ? nearRects(p, item) : []
-      collide(p, i, item, rects)
+      collide(p, i, item, rects, ts)
+      // Keep the corrected position inside the container edges in case a
+      // content collision pushed the hitbox outward on the same frame.
+      p.x = Math.max(minX, Math.min(maxX, p.x))
+      p.y = Math.max(minY, Math.min(maxY, p.y))
+      enforceSpeed(p, item)
       // Springy body: squash/bulge settle back to 1 with damped overshoot;
       // shear springs settle back to rectangular the same way.
       const spring = (s: number, v: number) => {
         const nv = v + (-60 * (s - 1) - 5 * v) * dt
-        return [Math.min(1.4, Math.max(0.5, s + nv * dt)), nv] as const
+        return [Math.min(1.35, Math.max(0.55, s + nv * dt)), Math.max(-10, Math.min(10, nv))] as const
       }
       ;[p.sx, p.svx] = spring(p.sx, p.svx)
       ;[p.sy, p.svy] = spring(p.sy, p.svy)
       const skewSpring = (s: number, v: number) => {
         const nv = v + (-35 * s - 3.5 * v) * dt
-        return [Math.min(22, Math.max(-22, s + nv * dt)), nv] as const
+        return [Math.min(22, Math.max(-22, s + nv * dt)), Math.max(-160, Math.min(160, nv))] as const
       }
       ;[p.kx, p.skvx] = skewSpring(p.kx, p.skvx)
       ;[p.ky, p.skvy] = skewSpring(p.ky, p.skvy)
+      clampSpin(p)
       p.angle = (p.angle + p.angVel * dt) % 360
-      p.angVel *= Math.exp(-2.2 * dt)
+      p.angVel *= Math.exp(-2.8 * dt)
+      clampSpin(p)
       paint(i, ts)
-      renderSmall(i)
-      blitWave(i, ts)
     })
     raf = requestAnimationFrame(frame)
   }
