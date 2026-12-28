@@ -64,6 +64,7 @@ COPY --from=build /app/packages/admin/dist /app/packages/admin/dist
 COPY --from=build /app/radio /app/radio
 COPY --from=build /app/scripts /app/scripts
 COPY --from=build /app/content /app/content
+COPY --from=build /app/content /app/content-seed
 COPY --from=build /app/public /app/public
 COPY --from=build /app/generated-seed /app/generated-seed
 COPY --from=build /app/media-seed /app/media-seed
@@ -75,6 +76,7 @@ ENV PATH=/usr/local/bin:/usr/bin:/bin \
     NODE_ENV=production \
     HOME=/data \
     DB_PATH=/data/db/app.db \
+    CONTENT_SEED_ROOT=/app/content-seed \
     RADIO_ESSENTIA_PYTHON=/opt/radio-venv/bin/python
 
 USER 1000:100
