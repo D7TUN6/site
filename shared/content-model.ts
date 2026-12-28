@@ -86,7 +86,7 @@ function asNumber(value: unknown, fallback = 0): number {
 }
 
 function cloneJson(value: unknown, depth = 0): unknown {
-  if (depth > 8) return null
+  if (depth > 64) return null
   if (typeof value === 'string') return value.slice(0, 200_000)
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0
   if (typeof value === 'boolean' || value === null) return value

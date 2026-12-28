@@ -109,6 +109,136 @@ function UploadButton(props: { label?: string; onUploaded: (url: string) => void
   )
 }
 
+function ModuleConfigFields(props: {
+  module: ContentModule
+  onChange: (config: Record<string, unknown>) => void
+}) {
+  const cfg = () => props.module.config ?? {}
+  const text = (key: string) => (typeof cfg()[key] === 'string' ? (cfg()[key] as string) : '')
+  const setText = (key: string, value: string) => {
+    const next = { ...cfg() }
+    if (value) next[key] = value
+    else delete next[key]
+    props.onChange(next)
+  }
+  const setValue = (key: string, value: unknown) => {
+    const next = { ...cfg() }
+    if (value === undefined || value === null || value === '') delete next[key]
+    else next[key] = value
+    props.onChange(next)
+  }
+  const tags = () => (Array.isArray(cfg().tags) ? (cfg().tags as unknown[]).map(String) : [])
+  return (
+    <>
+      <Show when={props.module.type === 'prose'}>
+        <div class="admin-content-fields">
+          <label class="form-field">
+            <span class="form-label">section css class (optional)</span>
+            <input
+              class="form-input"
+              value={text('sectionClass')}
+              placeholder="bio-actual"
+              onInput={(e) => setText('sectionClass', e.currentTarget.value)}
+            />
+          </label>
+          <label class="form-field">
+            <span class="form-label">list css class (optional)</span>
+            <input
+              class="form-input"
+              value={text('listClass')}
+              placeholder="bio-facts"
+              onInput={(e) => setText('listClass', e.currentTarget.value)}
+            />
+          </label>
+          <label class="form-field">
+            <span class="form-label">group consecutive images</span>
+            <input
+              type="checkbox"
+              checked={Boolean(cfg().groupImages)}
+              onChange={(e) => setValue('groupImages', e.currentTarget.checked ? true : undefined)}
+            />
+          </label>
+        </div>
+      </Show>
+      <Show when={props.module.type === 'link-tree'}>
+        <div class="admin-content-fields">
+          <label class="form-field">
+            <span class="form-label">link tree layout</span>
+            <select
+              class="form-input"
+              value={text('variant') || 'default'}
+              onChange={(e) => setValue('variant', e.currentTarget.value === 'default' ? undefined : e.currentTarget.value)}
+            >
+              <option value="default">default</option>
+              <option value="logo-tree">logo tree</option>
+              <option value="projects">projects list</option>
+            </select>
+          </label>
+        </div>
+      </Show>
+      <Show when={props.module.type === 'genre-map'}>
+        <div class="admin-content-fields">
+          <label class="form-field">
+            <span class="form-label">genres heading</span>
+            <input
+              class="form-input"
+              value={text('genresTitle')}
+              onInput={(e) => setText('genresTitle', e.currentTarget.value)}
+            />
+          </label>
+          <label class="form-field form-field-full">
+            <span class="form-label">genre note</span>
+            <textarea
+              class="form-textarea"
+              rows="3"
+              value={text('note')}
+              onInput={(e) => setText('note', e.currentTarget.value)}
+            />
+          </label>
+          <label class="form-field form-field-full">
+            <span class="form-label">genre map legend</span>
+            <input
+              class="form-input"
+              value={text('legend')}
+              onInput={(e) => setText('legend', e.currentTarget.value)}
+            />
+          </label>
+          <label class="form-field">
+            <span class="form-label">tags label</span>
+            <input
+              class="form-input"
+              value={text('tagsLabel')}
+              onInput={(e) => setText('tagsLabel', e.currentTarget.value)}
+            />
+          </label>
+          <label class="form-field form-field-full">
+            <span class="form-label">tags (comma separated)</span>
+            <input
+              class="form-input"
+              value={tags().join(', ')}
+              onInput={(e) =>
+                setValue(
+                  'tags',
+                  e.currentTarget.value
+                    .split(',')
+                    .map((tag) => tag.trim())
+                    .filter(Boolean),
+                )
+              }
+            />
+          </label>
+          <p class="admin-content-hint">
+            genre tree nodes and decaying genres are edited in the module config JSON below.
+          </p>
+        </div>
+      </Show>
+      <Show when={props.module.type === 'dep-graph'}>
+        <p class="admin-content-hint">dependency graph groups are edited in the module config JSON below.</p>
+      </Show>
+    </>
+  )
+}
+
 function BlockFields(props: {
   block: ContentBlock
   setField: (key: string, value: unknown) => void
@@ -207,6 +337,7 @@ function BlockFields(props: {
       <Show when={b().type === 'link-button'}>
         {input('label', 'button label')}
         {input('href', 'href', 'https://... or /route')}
+        {input('className', 'optional css class', 'bio-chat-story')}
       </Show>
       <Show when={b().type === 'card'}>
         <div class="admin-content-upload-row">
@@ -528,6 +659,26 @@ export function AdminContentPageEditor(props: { lang: Lang; pageKey: string; pag
                       delete
                     </button>
                   </div>
+                  <div class="admin-content-fields">
+                    <label class="form-field">
+                      <span class="form-label">chapter layout</span>
+                      <select
+                        class="form-input"
+                        value={typeof chapter.config.layout === 'string' ? chapter.config.layout : 'default'}
+                        onChange={(e) => {
+                          const config = { ...chapter.config }
+                          if (e.currentTarget.value === 'default') delete config.layout
+                          else config.layout = e.currentTarget.value
+                          updateChapter(ci(), { config })
+                        }}
+                      >
+                        <option value="default">default flow</option>
+                        <option value="hero">hero (intro left, modules right)</option>
+                        <option value="bottom-row">bottom row (two columns)</option>
+                        <option value="special">special sections</option>
+                      </select>
+                    </label>
+                  </div>
                   <details class="admin-content-advanced">
                     <summary>chapter config (JSON)</summary>
                     <JsonField
@@ -614,6 +765,10 @@ export function AdminContentPageEditor(props: { lang: Lang; pageKey: string; pag
                             delete
                           </button>
                         </div>
+                        <ModuleConfigFields
+                          module={module}
+                          onChange={(config) => updateModule(ci(), mi(), { config })}
+                        />
                         <details class="admin-content-advanced">
                           <summary>module config (JSON)</summary>
                           <JsonField

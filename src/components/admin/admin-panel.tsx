@@ -19,6 +19,7 @@ import { AdminStoragePanel } from './admin-storage-panel'
 import { AdminAnalyticsPanel } from './admin-analytics-panel'
 import { AdminCommentsPanel } from './admin-comments-panel'
 import { AdminContentManager } from './admin-content-manager'
+import { AdminSpecialEditor } from './admin-special-editor'
 import { AdminShopEditorFields } from './admin-shop-editor-fields'
 import { AdminPermissionsPanel } from './admin-permissions-panel'
 
@@ -46,6 +47,7 @@ const TABS = [
   { key: 'my-stuff', label: { en: 'my stuff', ru: 'моё' } },
   { key: 'media-space', label: { en: 'media space', ru: 'медиа' } },
   { key: 'give-money', label: { en: 'give money', ru: 'донаты' } },
+  { key: 'special', label: { en: 'special', ru: 'особое' } },
   { key: 'permissions', label: { en: 'permissions', ru: 'доступы' }, adminOnly: true },
 ] as const
 
@@ -521,6 +523,9 @@ export function AdminPanel(props: AdminPanelProps) {
           </Match>
           <Match when={props.adminTab() === 'give-money'}>
             <AdminContentManager lang={props.lang} category="give-money" />
+          </Match>
+          <Match when={props.adminTab() === 'special'}>
+            <AdminSpecialEditor />
           </Match>
           <Match when={props.adminTab() === 'permissions' && props.isAdmin}>
             <AdminPermissionsPanel />
