@@ -1948,3 +1948,17 @@ body.has-now-playing-bar{--now-playing-offset:56px}
 .home-block-links .bio-platform{height:44px;justify-content:center;width:100%}
 @media (max-width:420px){.home-block-links .bio-platforms{gap:var(--space-4)}}
 .bio-actual p,.bio-intro-main p{text-indent:2.5em}
+
+/* xsnow overlay: classic falling snow only */
+.xsnow-overlay {
+  display: none;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  width: 100%;
+  z-index: 9997;
+}
+html:not(.snow-off) .xsnow-overlay {
+  display: block;
+}

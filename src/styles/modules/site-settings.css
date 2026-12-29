@@ -141,6 +141,25 @@ html.effects-off::after {
   display: none !important;
 }
 
+/* ── XSnow overlay ──
+ *
+ * Classic falling snow is rendered on a transparent canvas above the page
+ * and below the CRT scanline layer. It has its own switch and is gated by
+ * the performance tier (allowed from tier 2 up).
+ */
+.xsnow-overlay {
+  display: none;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  width: 100%;
+  z-index: 9997;
+}
+html:not(.snow-off) .xsnow-overlay {
+  display: block;
+}
+
 /* ── Low-vision mode (WCAG-aligned) ── */
 
 html.a11y-on {

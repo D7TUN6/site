@@ -8,7 +8,9 @@ import { PipPlayer } from './components/pip-player'
 import { SiteFooter } from './components/site-footer'
 import { PageSkeleton } from './components/skeleton'
 import { SiteSettingsMenu } from './components/site-settings-menu'
+import { XsnowOverlay } from './components/xsnow-overlay'
 import { SettingsIcon } from './components/inline-icons'
+import { isSnowActive } from './lib/site-settings'
 import { LoadingState } from './components/ui'
 import { useCart } from './hooks/useCart'
 import { useLocale } from './hooks/useLocale'
@@ -90,6 +92,7 @@ function App() {
   const settings = useSiteSettings()
   const { publicConfig, refreshPublicConfig } = usePublicConfig()
   const cart = useCart()
+  const snowActive = createMemo(() => isSnowActive(settings.settings()))
 
   const pageHtml = createMemo(() => {
     if (route() === 'legal' || route() === 'contact' || route() === 'git') {
@@ -508,6 +511,7 @@ function App() {
             <NowPlayingBar isMusicRoute={isMusicRoute()} />
             <PipPlayer navigate={navigate} />
             <BackToTop />
+            <XsnowOverlay active={snowActive()} tier={settings.settings().tier} />
           </div>
         </Show>
       )}

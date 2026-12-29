@@ -41,6 +41,8 @@ export type UiCopy = {
   settingsPerformanceHint: string
   settingsEffects: string
   settingsEffectsDesc: string
+  settingsSnow: string
+  settingsSnowDesc: string
   settingsA11y: string
   settingsA11yDesc: string
 }
@@ -87,6 +89,8 @@ const copy: Record<Lang, UiCopy> = {
     settingsPerformanceHint: 'lower = lighter, higher = richer',
     settingsEffects: 'crt effects',
     settingsEffectsDesc: 'rgb bleed / noise / rolling bar / bloom',
+    settingsSnow: 'xsnow effects',
+    settingsSnowDesc: 'classic falling snow',
     settingsA11y: 'low-vision mode',
     settingsA11yDesc: 'high contrast, larger text, no flicker',
   },

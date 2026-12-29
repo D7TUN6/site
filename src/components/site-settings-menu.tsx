@@ -2,7 +2,7 @@ import { For, onCleanup, onMount } from 'solid-js'
 import { X } from 'lucide-solid'
 import type { Lang } from '@/types/content'
 import type { UiCopy } from '@/lib/uiText'
-import type { SiteSettings } from '@/lib/site-settings'
+import { isSnowActive, isSnowTierAllowed, type SiteSettings } from '@/lib/site-settings'
 import type { DeviceTier } from '@/lib/perf/tier-detector'
 
 const TIERS: DeviceTier[] = [0, 1, 2, 3, 4]
@@ -17,6 +17,7 @@ export function SiteSettingsMenu(props: {
 }) {
   let rootRef: HTMLDivElement | undefined
   const effectsLocked = () => props.settings.a11y || props.settings.tier <= 1
+  const snowLocked = () => props.settings.a11y || !isSnowTierAllowed(props.settings.tier)
 
   onMount(() => {
     function onPointerDown(event: PointerEvent) {
@@ -106,6 +107,29 @@ export function SiteSettingsMenu(props: {
               onClick={() => {
                 if (effectsLocked()) return
                 props.onPatch({ effects: !props.settings.effects })
+              }}
+            >
+              <span class="audio-settings-toggle-knob" />
+            </button>
+          </div>
+        </section>
+
+        <section class="site-settings-section">
+          <div class="site-settings-row">
+            <div>
+              <span class="site-settings-label">{props.copy.settingsSnow}</span>
+              <p class="site-settings-desc">{props.copy.settingsSnowDesc}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isSnowActive(props.settings)}
+              aria-label={props.copy.settingsSnow}
+              class={`audio-settings-toggle${isSnowActive(props.settings) ? ' is-on' : ''}`}
+              disabled={snowLocked()}
+              onClick={() => {
+                if (snowLocked()) return
+                props.onPatch({ snow: !props.settings.snow })
               }}
             >
               <span class="audio-settings-toggle-knob" />

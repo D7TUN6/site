@@ -8,10 +8,11 @@ export type SiteSettings = {
   theme: SiteTheme
   tier: DeviceTier
   effects: boolean
+  snow: boolean
   a11y: boolean
 }
 
-const DEFAULT_SETTINGS: SiteSettings = { theme: 'dark', tier: 3, effects: true, a11y: false }
+const DEFAULT_SETTINGS: SiteSettings = { theme: 'dark', tier: 3, effects: true, snow: true, a11y: false }
 
 function isTier(v: unknown): v is DeviceTier {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 4
@@ -29,6 +30,7 @@ export function loadSiteSettings(): SiteSettings {
         theme,
         tier: isTier(parsed.tier) ? parsed.tier : getDeviceTier(),
         effects: typeof parsed.effects === 'boolean' ? parsed.effects : true,
+        snow: typeof parsed.snow === 'boolean' ? parsed.snow : true,
         a11y: parsed.a11y === true,
       }
     }
@@ -50,10 +52,19 @@ export function saveSiteSettings(settings: SiteSettings): void {
   }
 }
 
+export function isSnowTierAllowed(tier: DeviceTier): boolean {
+  return tier >= 2
+}
+
+export function isSnowActive(settings: Pick<SiteSettings, 'snow' | 'a11y' | 'tier'>): boolean {
+  return settings.snow && !settings.a11y && isSnowTierAllowed(settings.tier)
+}
+
 export function applySiteSettings(settings: SiteSettings): void {
   const root = document.documentElement
   root.dataset.theme = settings.theme
   applyTier(settings.tier)
   root.classList.toggle('effects-off', !settings.effects || settings.a11y || settings.tier <= 1)
+  root.classList.toggle('snow-off', !isSnowActive(settings))
   root.classList.toggle('a11y-on', settings.a11y)
 }
