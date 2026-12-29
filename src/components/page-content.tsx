@@ -52,6 +52,7 @@ function ImageBlock(props: { block: ContentBlock }) {
       caption={caption() || undefined}
       wide={Boolean(props.block.wide)}
       tall={Boolean(props.block.tall)}
+      interactive={!href()}
     />
   )
   return (
@@ -145,7 +146,7 @@ function BlockView(props: { block: ContentBlock; listClass?: string }) {
         </Show>
       </Match>
       <Match when={props.block.type === 'paragraph'}>
-        <p innerHTML={renderSimpleMarkdown(textOf(props.block.text))} />
+        <div class="page-block-paragraph" innerHTML={renderSimpleMarkdown(textOf(props.block.text))} />
       </Match>
       <Match when={props.block.type === 'quote'}>
         <blockquote innerHTML={renderSimpleMarkdown(textOf(props.block.text))} />

@@ -427,7 +427,7 @@ export function LogoTree(props: { items: GraphItem[] }) {
 }
 
 
-export function BioFigure(props: { src: string; alt: string; caption?: string; wide?: boolean; tall?: boolean }) {
+export function BioFigure(props: { src: string; alt: string; caption?: string; wide?: boolean; tall?: boolean; interactive?: boolean }) {
   const [open, setOpen] = createSignal(false)
   const [index, setIndex] = createSignal(0)
 
@@ -467,10 +467,13 @@ export function BioFigure(props: { src: string; alt: string; caption?: string; w
     <>
       <figure
         class={`bio-figure${props.wide ? ' bio-figure-wide' : ''}${props.tall ? ' bio-figure-tall' : ''}`}
-        role="button"
-        tabIndex={0}
-        onClick={openAt}
+        role={props.interactive === false ? undefined : 'button'}
+        tabIndex={props.interactive === false ? undefined : 0}
+        onClick={() => {
+          if (props.interactive !== false) openAt()
+        }}
         onKeyDown={(e) => {
+          if (props.interactive === false) return
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
             openAt()

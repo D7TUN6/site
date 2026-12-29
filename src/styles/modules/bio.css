@@ -39,6 +39,11 @@
   line-height: 1.6;
 }
 
+.bio-actual p,
+.bio-intro-main p {
+  text-indent: 2.5em;
+}
+
 .bio-figure {
   border: 1px solid var(--ui-border-strong);
   margin: var(--space-10) 0;

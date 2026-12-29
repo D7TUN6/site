@@ -1947,3 +1947,4 @@ body.has-now-playing-bar{--now-playing-offset:56px}
 .home-block-links .bio-platforms{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-8);max-width:380px;width:100%}
 .home-block-links .bio-platform{height:44px;justify-content:center;width:100%}
 @media (max-width:420px){.home-block-links .bio-platforms{gap:var(--space-4)}}
+.bio-actual p,.bio-intro-main p{text-indent:2.5em}
