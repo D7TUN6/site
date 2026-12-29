@@ -132,6 +132,9 @@ class AudioEngine {
   private _killBypass: GainNode | null = null
   private normGain: GainNode | null = null
   private limiter: DynamicsCompressorNode | null = null
+  private limiterDry: GainNode | null = null
+  private limiterWet: GainNode | null = null
+  private limiterForceOn = false
   private masterGain: GainNode | null = null
   private graphInput: GainNode | null = null
   private rackOutput: GainNode | null = null
@@ -153,6 +156,7 @@ class AudioEngine {
   }
 
   private emit(): void {
+    this.updateLimiterRouting()
     this.stateManager.emit()
     this.stateManager.persist()
   }
@@ -240,6 +244,8 @@ class AudioEngine {
     this._killBypass = null
     this.normGain = null
     this.limiter = null
+    this.limiterDry = null
+    this.limiterWet = null
     this.masterGain = null
     this.graphInput = null
     this.rackOutput = null
@@ -389,17 +395,30 @@ class AudioEngine {
     this.normGain.gain.value = 1
     this._killBypass.connect(this.normGain)
 
+    // Safety ceiling only. The previous always-on -1 dBFS / 20:1 compressor
+    // acted as a hidden analogue-style limiter and crushed normal masters;
+    // keep the limiter out of the clean path entirely and let it only catch
+    // real overs above 0 dBFS when an effect or EQ is active.
     this.limiter = ctx.createDynamicsCompressor()
-    this.limiter.threshold.value = -1
+    this.limiter.threshold.value = 0
     this.limiter.knee.value = 0
     this.limiter.ratio.value = 20
-    this.limiter.attack.value = 0.001
-    this.limiter.release.value = 0.01
-    this.normGain.connect(this.limiter)
+    this.limiter.attack.value = 0.003
+    this.limiter.release.value = 0.1
+
+    this.limiterDry = ctx.createGain()
+    this.limiterDry.gain.value = 1
+    this.limiterWet = ctx.createGain()
+    this.limiterWet.gain.value = 0
 
     this.masterGain = ctx.createGain()
     this.masterGain.gain.value = this.masterGainValue
-    this.limiter.connect(this.masterGain)
+
+    this.normGain.connect(this.limiter)
+    this.limiter.connect(this.limiterWet)
+    this.limiterWet.connect(this.masterGain)
+    this.normGain.connect(this.limiterDry)
+    this.limiterDry.connect(this.masterGain)
     this.masterGain.connect(ctx.destination)
 
     gcAnchor.add(ctx)
@@ -414,6 +433,8 @@ class AudioEngine {
       this._killBypass,
       this.normGain,
       this.limiter,
+      this.limiterDry,
+      this.limiterWet,
       this.masterGain,
     ]
     for (const n of extraNodes) {
@@ -753,9 +774,21 @@ class AudioEngine {
     this.emit()
   }
 
-  setLimiterBypass(_useLimiter: boolean): void {
-    // Limiter is always in the chain now (-1 dBTP ceiling).
-    // This method is kept for API compat but is a no-op.
+  setLimiterBypass(useLimiter: boolean): void {
+    this.limiterForceOn = useLimiter
+    this.updateLimiterRouting()
+  }
+
+  private updateLimiterRouting(): void {
+    if (!this.limiterDry || !this.limiterWet) return
+    const state = this.stateManager.state
+    const hardwareActive =
+      state.biscuitEnabled || state.dimensionCEnabled || state.spaceEchoEnabled || state.midiverbEnabled
+    const eqActive =
+      Math.abs(state.eqPreampDb) > 0.0001 || state.eqBands.some((band) => Math.abs(band.gain) > 0.0001)
+    const active = this.limiterForceOn || state.tapeEnabled || hardwareActive || eqActive
+    this.limiterDry.gain.value = active ? 0 : 1
+    this.limiterWet.gain.value = active ? 1 : 0
   }
 
   // ── Kill / Panic ──
@@ -989,6 +1022,7 @@ class AudioEngine {
     this.dimensionProc.sync(raw)
     this.spaceEchoProc.sync(raw)
     this.midiverbProc.sync(raw)
+    this.updateLimiterRouting()
   }
 }
 

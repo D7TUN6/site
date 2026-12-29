@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/home'
 import type { Lang, ReleaseEntry } from '@/types/content'
 import { HomeBlockTitle, ModuleOffline } from '../home-module-chrome'
+import { LOGO } from '../whois-rich'
 import { NowListeningModule } from '../now-listening-module'
 import { PageContent } from '../page-content'
 import { usePageContent } from '@/lib/content-pages'
@@ -85,7 +86,7 @@ export function systemCopy(_lang: Lang): SystemCopy {
         model: 'model',
         mem: 'mem',
         memUsed: 'mem used',
-        activeNodes: 'active_nodes',
+        activeNodes: 'watching souls',
         nixos: 'nixos',
         waiting: 'waiting…',
         unreachable: 'system metrics unreachable',
@@ -192,8 +193,8 @@ function SystemBlock(props: { lang: Lang }) {
   })
 
   return (
-    <section class="home-block" data-crt-live="true" aria-label="System status">
-      <HomeBlockTitle right={fmtClock(tick())}>system status</HomeBlockTitle>
+    <section class="home-block" data-crt-live="true" aria-label="Server status">
+      <HomeBlockTitle right={fmtClock(tick())}>server status</HomeBlockTitle>
       <Show when={err() && !sys()} fallback={<SystemRows data={sys} copy={systemCopy(props.lang)} />}>
         <ModuleOffline kind="system" lang={props.lang} />
       </Show>
@@ -462,6 +463,41 @@ function ProductionStatusBlock(props: { lang: Lang }) {
   )
 }
 
+// ── Links ──────────────────────────────────────────────────────
+
+function LinksBlock(props: { module: ContentModule }) {
+  const links = () =>
+    props.module.blocks.filter((block) => block.type === 'link' && typeof block.href === 'string' && block.href)
+  return (
+    <section class="home-block home-block-links" aria-label={props.module.title || 'links'}>
+      <HomeBlockTitle>{props.module.title || 'links'}</HomeBlockTitle>
+      <div class="bio-platforms">
+        <For each={links()}>
+          {(block) => {
+            const label = () => (typeof block.label === 'string' && block.label) || String(block.href)
+            const href = () => String(block.href)
+            const external = () => !href().startsWith('/') && !href().startsWith('mailto:')
+            return (
+              <a
+                class="bio-platform"
+                href={href()}
+                target={external() ? '_blank' : undefined}
+                rel={external() ? 'noopener noreferrer' : undefined}
+                aria-label={label()}
+                title={label()}
+              >
+                <Show when={typeof block.logo === 'string' && block.logo}>
+                  <img src={LOGO(String(block.logo))} alt="" width="20" height="20" loading="lazy" />
+                </Show>
+              </a>
+            )
+          }}
+        </For>
+      </div>
+    </section>
+  )
+}
+
 // ── Page ───────────────────────────────────────────────────────
 
 export function HomePage(props: { lang: Lang; navigate: HomeNavigate }) {
@@ -472,6 +508,8 @@ export function HomePage(props: { lang: Lang; navigate: HomeNavigate }) {
         return <NowListeningModule lang={props.lang} />
       case 'system-status':
         return <SystemBlock lang={props.lang} />
+      case 'links':
+        return <LinksBlock module={module} />
       case 'discography':
         return <DiscographyBlock lang={props.lang} navigate={props.navigate} />
       case 'feed':

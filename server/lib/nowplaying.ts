@@ -96,10 +96,10 @@ export async function ingestNowListening(input: NowListeningIngest): Promise<Now
   const source = safeText(input.source, 64) || 'mpris'
   const status = input.status === 'paused' ? 'paused' : 'playing'
   const now = Date.now()
-  const rawTs = safeNumber(input.ts_ms)
-  const tsMs = rawTs !== null && rawTs <= now + 5_000 && rawTs >= now - nowListeningTtlMs(source)
-    ? rawTs
-    : now
+  // Stamp with the server receipt clock. The desktop agent sends its own
+  // wall clock in ts_ms, which may be skewed by seconds; the client needs a
+  // timestamp in the same clock domain as serverTsMs to extrapolate smoothly.
+  const tsMs = now
   // Only serve covers written by this endpoint, never a third-party URL.
   const ownCover = safeText(input.cover_url, 400)
   let coverUrl = ownCover && /^\/media\/nowplaying\/cover\.(jpg|png|webp)(\?ts=\d+)?$/.test(ownCover)

@@ -52,6 +52,7 @@ export const CONTENT_MODULE_TYPES = [
   'special-banner',
   'now-listening',
   'system-status',
+  'links',
   'discography',
   'feed',
   'production-status',

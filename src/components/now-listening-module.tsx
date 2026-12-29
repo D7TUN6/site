@@ -36,14 +36,61 @@ function fmtTime(ms: number | null | undefined): string {
   return `${Math.floor(total / 60)}:${String(s).padStart(2, '0')}`
 }
 
+type ClockAnchor = {
+  key: string
+  baseMs: number
+  perfMs: number
+  status: 'playing' | 'paused'
+  lengthMs: number | null
+}
+
+function nowPerf(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now()
+}
+
+function stateKey(s: NowListeningState): string {
+  return `${s.source}|${s.title}|${s.artist}|${s.album ?? ''}|${s.lengthMs ?? ''}`
+}
+
 export function NowListeningModule(props: { lang: Lang }) {
   const [state, setState] = createSignal<NowListeningState | null>(null)
   const [phase, setPhase] = createSignal<'loading' | 'ok' | 'error'>('loading')
-  const [clock, setClock] = createSignal(Date.now())
+  const [clock, setClock] = createSignal(nowPerf())
   const [coverFailed, setCoverFailed] = createSignal(false)
 
   let alive = true
   let pending = 0
+  let anchor: ClockAnchor | null = null
+
+  const reconcileAnchor = (next: NowListeningState | null, serverTsMs: number) => {
+    if (!next || typeof next.positionMs !== 'number') {
+      anchor = null
+      return
+    }
+    const key = stateKey(next)
+    const playing = next.status === 'playing'
+    const lengthMs = typeof next.lengthMs === 'number' && next.lengthMs > 0 ? next.lengthMs : null
+    // state.tsMs is written on the server clock, so serverTsMs - tsMs is the
+    // real age of the sample at response time, independent of desktop clock
+    // skew or network latency between the player host and the server.
+    const serverElapsed = playing ? Math.max(0, serverTsMs - next.tsMs) : 0
+    let incoming = Math.max(0, next.positionMs + serverElapsed)
+    if (lengthMs) incoming = Math.min(incoming, lengthMs)
+    const now = nowPerf()
+    if (!anchor || anchor.key !== key || anchor.status !== next.status) {
+      anchor = { key, baseMs: incoming, perfMs: now, status: next.status, lengthMs }
+      return
+    }
+    const predicted = anchor.baseMs + (playing ? Math.max(0, now - anchor.perfMs) : 0)
+    const diff = incoming - predicted
+    // Re-anchor on a real seek or a large desync, but ignore the sub-second
+    // quantization/latency wobble from repeated polls so the clock only climbs.
+    if (diff > 1000 || diff < -1500) {
+      anchor = { key, baseMs: incoming, perfMs: now, status: next.status, lengthMs }
+    } else if (diff > 250) {
+      anchor = { key, baseMs: predicted + diff * 0.5, perfMs: now, status: next.status, lengthMs }
+    }
+  }
 
   const load = async () => {
     window.clearTimeout(pending)
@@ -52,8 +99,11 @@ export function NowListeningModule(props: { lang: Lang }) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as NowListeningResponse
       if (!alive) return
-      setState(data.stale ? null : data.state)
+      const next = data.stale ? null : data.state
+      reconcileAnchor(next, data.serverTsMs)
+      setState(next)
       setPhase('ok')
+      setClock(nowPerf())
     } catch {
       if (!alive) return
       setPhase('error')
@@ -63,7 +113,7 @@ export function NowListeningModule(props: { lang: Lang }) {
 
   onMount(() => {
     load()
-    const tick = window.setInterval(() => setClock(Date.now()), 1000)
+    const tick = window.setInterval(() => setClock(nowPerf()), 250)
     onCleanup(() => {
       alive = false
       window.clearTimeout(pending)
@@ -81,8 +131,13 @@ export function NowListeningModule(props: { lang: Lang }) {
   const elapsedMs = () => {
     const s = current()
     if (!s || typeof s.positionMs !== 'number') return 0
-    const advanced = Math.max(0, clock() - s.tsMs)
-    const raw = s.positionMs + advanced
+    if (anchor) {
+      const advanced = anchor.status === 'playing' ? Math.max(0, clock() - anchor.perfMs) : 0
+      const raw = anchor.baseMs + advanced
+      return anchor.lengthMs ? Math.min(raw, anchor.lengthMs) : raw
+    }
+    const advanced = s.status === 'playing' ? Math.max(0, clock() - s.tsMs) : 0
+    const raw = Math.max(0, s.positionMs + advanced)
     return typeof s.lengthMs === 'number' && s.lengthMs > 0 ? Math.min(raw, s.lengthMs) : raw
   }
   const progressPct = () => {
@@ -129,13 +184,10 @@ export function NowListeningModule(props: { lang: Lang }) {
                   <Show
                     when={s().coverUrl && !coverFailed()}
                     fallback={
-                      <img
-                        class="radio-now-cover now-listening-cover-missing"
-                        src="/media/image/no-cover.webp"
-                        alt=""
-                        width="96"
-                        height="96"
-                      />
+                      <div class="now-listening-cover-missing" aria-hidden="true">
+                        <span>no cover</span>
+                        <span>:(</span>
+                      </div>
                     }
                   >
                     <img
