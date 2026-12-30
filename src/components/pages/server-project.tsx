@@ -275,7 +275,12 @@ export function ServerProjectPage(props: {
               <section class="server-project-body">
                 <p>contact D7TUN6 to request adding to whitelist</p>
                 <a class="shop-btn" href="https://t.me/d7tun6" target="_blank" rel="noopener noreferrer">
-                  <img src="/media/image/bio/logos/telegram-dm.svg" alt="" width="20" height="20" />
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                    <circle cx="8.5" cy="11.5" r="1" fill="currentColor" />
+                    <circle cx="12" cy="11.5" r="1" fill="currentColor" />
+                    <circle cx="15.5" cy="11.5" r="1" fill="currentColor" />
+                  </svg>
                   {' '}telegram dm
                 </a>
               </section>
