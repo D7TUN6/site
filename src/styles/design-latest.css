@@ -2202,6 +2202,19 @@ html:not(.snow-off) .xsnow-overlay {
   object-fit: contain;
 }
 
+@font-face {
+  font-family: "AmigaTopaz";
+  src: url("/media/fonts/AmigaTopaz.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+:root {
+  --font-mono: "AmigaTopaz", monospace;
+  --font-terminal: "AmigaTopaz", monospace;
+}
+
 @media (max-width: 600px) {
   .server-project-hero {
     grid-template-columns: 1fr;
