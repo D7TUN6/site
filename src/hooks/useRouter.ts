@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { canonicalRoutePath, parsePathname, resolvePageTitle } from '@/lib/router'
+import { syncRouteMeta } from '@/lib/seo'
 
 export function useRouter() {
   const [path, setPath] = createSignal(window.location.pathname)
@@ -24,6 +25,7 @@ export function useRouter() {
 
   createEffect(() => {
     document.title = resolvePageTitle(route(), lang())
+    syncRouteMeta(route())
   })
 
   function navigate(href: string, event?: MouseEvent) {

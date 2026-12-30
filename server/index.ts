@@ -32,6 +32,11 @@ import { createNowPlayingRouter } from './routes/nowplaying.js'
 import { trackActiveNode } from './lib/active-nodes.js'
 import { createContentRouter } from './routes/content.js'
 import { createContentStore } from './lib/content-store.js'
+import { createProjectStore } from './lib/project-store.js'
+import { createGameStatusService } from './lib/game-status.js'
+import { createProjectsRouter } from './routes/projects.js'
+import { buildPageMeta, injectMetaIntoHtml, projectSlugFromPath } from '../shared/page-meta.js'
+import type { Response } from 'express'
 import { createCommentsRouter } from './routes/comments.js'
 import { createSpecialRouter } from './routes/special.js'
 import { createartistrouter } from './routes/artists.js'
@@ -72,6 +77,8 @@ const CONTENT_SEED_ROOT = process.env.CONTENT_SEED_ROOT
   ? path.resolve(process.env.CONTENT_SEED_ROOT)
   : path.join(ROOT, 'content')
 const contentStore = createContentStore({ seedRoot: CONTENT_SEED_ROOT, dataRoot: CONTENT_DATA_ROOT })
+const projectStore = createProjectStore({ seedRoot: CONTENT_SEED_ROOT, dataRoot: CONTENT_DATA_ROOT })
+const gameStatusService = createGameStatusService()
 const APP_ORIGIN_URL = process.env.APP_ORIGIN || 'https://d7tun6.neome.uk'
 const SITE_HOST = new URL(APP_ORIGIN_URL).hostname
 
@@ -185,6 +192,7 @@ app.use(
     exethylManifestPath: EXETHYL_MANIFEST_PATH,
     unreleasesManifestPath: UNRELEASES_MANIFEST_PATH,
     contentStore,
+    projectStore,
   }),
 )
 app.use('/api/orders', requireFeature('orders'), createOrdersRouter({ db, hub: orderHub }))
@@ -228,6 +236,7 @@ app.use('/api/artists', createartistrouter({ db }))
 app.use('/api/submissions', createsubmissionsrouter({ db }))
 app.use('/api/support', createsupportrouter({ db }))
 app.use('/api/projects/icepeak', createIcepeakRouter({ root: ROOT }))
+app.use('/api/projects', createProjectsRouter({ store: projectStore, statusService: gameStatusService }))
 app.use('/api/unreleases', createUnreleasesRouter({ root: ROOT }))
 
 // ── web bot auth ──
@@ -372,6 +381,20 @@ const prerenderedPages: Record<string, string> = (() => {
   }
 })()
 
+const APP_ORIGIN = APP_ORIGIN_URL.replace(/\/+$/, '')
+
+function sendHtmlWithMeta(res: Response, filePath: string, pathname: string) {
+  try {
+    const template = readFileSync(filePath, 'utf8')
+    const slug = projectSlugFromPath(pathname)
+    const project = slug ? projectStore.getProject(slug) : null
+    const meta = buildPageMeta({ pathname, origin: APP_ORIGIN, project })
+    res.type('html').send(injectMetaIntoHtml(template, meta))
+  } catch {
+    res.sendFile(filePath)
+  }
+}
+
 app.get('/{*path}', (req, res) => {
   const url = `https://${SITE_HOST}${req.path}`
   const links = [
@@ -390,10 +413,10 @@ app.get('/{*path}', (req, res) => {
   const prerendered = prerenderedPages[req.path]
   if (prerendered) {
     res.set('Cache-Control', 'public, max-age=300')
-    res.sendFile(path.join(PRERENDERED_DIR, prerendered))
+    sendHtmlWithMeta(res, path.join(PRERENDERED_DIR, prerendered), req.path)
     return
   }
-  res.sendFile(path.join(DIST_DIR, 'index.html'))
+  sendHtmlWithMeta(res, path.join(DIST_DIR, 'index.html'), req.path)
 })
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }))
 const errorHandler: express.ErrorRequestHandler = (err, _req, res, _next) => {

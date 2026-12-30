@@ -19,12 +19,14 @@ import { createAdminSiteConfigRouter, getFeatureFlags } from './site-config.js'
 import { createAdminBannersRouter } from './banners.js'
 import { createAdminUsersRouter } from './users.js'
 import { createAdminContentRouter } from './content.js'
+import { createAdminProjectsRouter } from './projects.js'
 import { createadminsubmissionsrouter } from './submissions.js'
 import { createadminsupportrouter } from './support.js'
 import { createadminartistsrouter } from './artists.js'
 import { getSpecialData, saveSpecialData } from '../../lib/special-content.js'
 import { broadcastSpecial } from '../../lib/special-events.js'
 import type { ContentStore } from '../../lib/content-store.js'
+import type { ProjectStore } from '../../lib/project-store.js'
 
 export function createAdminRouter({
   db,
@@ -37,6 +39,7 @@ export function createAdminRouter({
   exethylManifestPath,
   unreleasesManifestPath,
   contentStore,
+  projectStore,
 }: {
   db: DatabaseSync
   manifestPath: string
@@ -48,6 +51,7 @@ export function createAdminRouter({
   exethylManifestPath?: string
   unreleasesManifestPath?: string
   contentStore?: ContentStore
+  projectStore?: ProjectStore
 }) {
   const router = express.Router()
 
@@ -118,6 +122,7 @@ export function createAdminRouter({
   router.use('/banners', createAdminBannersRouter({ db }))
   router.use('/users', createAdminUsersRouter({ db }))
   router.use('/content', createAdminContentRouter({ store: contentStore! }))
+  if (projectStore) router.use('/projects', createAdminProjectsRouter({ store: projectStore }))
   router.use('/submissions', createadminsubmissionsrouter({ db }))
   router.use('/support', createadminsupportrouter({ db }))
   router.use('/artists', createadminartistsrouter({ db }))

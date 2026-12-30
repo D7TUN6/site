@@ -211,6 +211,37 @@ export function generateOpenApi(baseUrl: string) {
           },
         },
       },
+      '/api/projects': {
+        get: {
+          summary: 'Server projects',
+          operationId: 'listProjects',
+          responses: {
+            '200': { description: 'MDX-backed server project list' },
+          },
+        },
+      },
+      '/api/projects/{slug}': {
+        get: {
+          summary: 'Server project',
+          operationId: 'getProject',
+          parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': { description: 'Project metadata and description' },
+            '404': { description: 'Project not found' },
+          },
+        },
+      },
+      '/api/projects/{slug}/status': {
+        get: {
+          summary: 'Live game server status',
+          operationId: 'getProjectStatus',
+          parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': { description: 'Cached live status (HLDS A2S or Minecraft status ping)' },
+            '404': { description: 'Project not found' },
+          },
+        },
+      },
     },
   }
 }

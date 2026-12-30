@@ -81,6 +81,22 @@ async function readContentSlugs(type: 'news' | 'blog'): Promise<string[]> {
   return [...slugs].sort()
 }
 
+async function readProjectSlugs(): Promise<string[]> {
+  const slugs = new Set<string>()
+  const dir = path.join(ROOT, 'content', 'projects')
+  try {
+    const files = await readdir(dir)
+    for (const file of files) {
+      if (!file.endsWith('.mdx')) continue
+      const source = await readFile(path.join(dir, file), 'utf-8')
+      const fm = parseFrontmatter(source)
+      const slug = fm.slug?.trim() || file.replace(/\.mdx$/, '')
+      if (/^[a-z0-9][a-z0-9._-]*$/i.test(slug)) slugs.add(slug)
+    }
+  } catch {}
+  return [...slugs].sort()
+}
+
 async function main() {
   const urls: SitemapUrl[] = []
   const push = (route: string, priority: number, lastmod?: string) => {
@@ -131,6 +147,7 @@ async function main() {
 
   for (const slug of await readContentSlugs('news')) push(`media-space/news/${slug}`, 0.6)
   for (const slug of await readContentSlugs('blog')) push(`media-space/blog/${slug}`, 0.6)
+  for (const slug of await readProjectSlugs()) push(`arts/projects/${slug}`, 0.6)
 
   const sections = [
     ['static pages', (u: SitemapUrl) => !/\/(arts\/music|analogue|exethyl|unreleases|give-money\/merch|media-space\/news|media-space\/blog)\//.test(u.loc)],
@@ -141,6 +158,7 @@ async function main() {
     ['shop products', (u: SitemapUrl) => /\/give-money\/merch\//.test(u.loc)],
     ['news posts', (u: SitemapUrl) => /\/media-space\/news\//.test(u.loc)],
     ['blog posts', (u: SitemapUrl) => /\/media-space\/blog\//.test(u.loc)],
+    ['projects', (u: SitemapUrl) => /\/arts\/projects\//.test(u.loc)],
   ] as const
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

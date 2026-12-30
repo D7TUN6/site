@@ -19,6 +19,7 @@ import { AdminStoragePanel } from './admin-storage-panel'
 import { AdminAnalyticsPanel } from './admin-analytics-panel'
 import { AdminCommentsPanel } from './admin-comments-panel'
 import { AdminContentManager } from './admin-content-manager'
+import { AdminProjectsPanel } from './admin-projects-panel'
 import { AdminSpecialEditor } from './admin-special-editor'
 import { AdminShopEditorFields } from './admin-shop-editor-fields'
 import { AdminPermissionsPanel } from './admin-permissions-panel'
@@ -45,6 +46,7 @@ const TABS = [
   { key: 'analytics', label: { en: 'analytics', ru: 'аналитика' }, dict: 'analytics' },
   { key: 'whois', label: { en: 'whois', ru: 'whois' } },
   { key: 'my-stuff', label: { en: 'my stuff', ru: 'моё' } },
+  { key: 'projects', label: { en: 'projects', ru: 'проекты' } },
   { key: 'media-space', label: { en: 'media space', ru: 'медиа' } },
   { key: 'give-money', label: { en: 'give money', ru: 'донаты' } },
   { key: 'special', label: { en: 'special', ru: 'особое' } },
@@ -517,6 +519,9 @@ export function AdminPanel(props: AdminPanelProps) {
           </Match>
           <Match when={props.adminTab() === 'my-stuff'}>
             <AdminContentManager lang={props.lang} category="my-stuff" />
+          </Match>
+          <Match when={props.adminTab() === 'projects'}>
+            <AdminProjectsPanel lang={props.lang} />
           </Match>
           <Match when={props.adminTab() === 'media-space'}>
             <AdminContentManager lang={props.lang} category="media-space" />

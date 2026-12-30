@@ -1,6 +1,7 @@
-import { For, Show } from 'solid-js'
+import { For, Show, createMemo } from 'solid-js'
 import type { Lang } from '@/types/content'
 import { cssUrl } from '@/lib/media'
+import { useProjects } from '@/lib/project-pages'
 
 type Project = {
   id: string
@@ -15,7 +16,7 @@ type Project = {
   action?: 'icepeak'
 }
 
-const projects: Project[] = [
+const staticProjects: Project[] = [
   {
     id: 'oss-migrator',
     title: { ru: 'Переход на свободное ПО', en: 'oss-migrator' },
@@ -115,13 +116,26 @@ const projects: Project[] = [
 ]
 
 export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void; showTitle?: boolean }) {
+  const storedProjects = useProjects()
+  const projects = createMemo<Project[]>(() => [
+    ...storedProjects().map((project) => ({
+      id: project.slug,
+      title: { ru: project.title, en: project.title },
+      description: { ru: project.description, en: project.description },
+      icon: project.image,
+      color: project.color,
+      link: '',
+      route: `/arts/projects/${project.slug}`,
+    })),
+    ...staticProjects,
+  ])
   return (
     <div class="projects-index">
       <Show when={props.showTitle !== false}>
         <h1>{'projects'}</h1>
       </Show>
       <div class="projects-grid">
-        <For each={projects}>
+        <For each={projects()}>
           {(project) => (
             <a
               href={project.external ?? `${project.route ?? `/arts/projects${project.link}`}`}

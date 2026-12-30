@@ -32,6 +32,9 @@ const VideoEntryPage = lazy(() => import('./components/pages/videos').then((m) =
 const OssMigrationWizard = lazy(() =>
   import('./components/oss-migrator').then((m) => ({ default: m.OssMigrationWizard })),
 )
+const ServerProjectPage = lazy(() =>
+  import('./components/pages/server-project').then((m) => ({ default: m.ServerProjectPage })),
+)
 const MidiverbPage = lazy(() => import('./components/pages/midiverb').then((m) => ({ default: m.MidiverbPage })))
 const MyArtsPage = lazy(() => import('./components/pages/my-arts').then((m) => ({ default: m.MyArtsPage })))
 const GiveMoneyPage = lazy(() => import('./components/pages/give-money').then((m) => ({ default: m.GiveMoneyPage })))
@@ -308,6 +311,14 @@ function App() {
 
                   <Match when={route() === 'arts/projects/oss-migrator'}>
                     <OssMigrationWizard lang={lang()} />
+                  </Match>
+
+                  <Match when={route().startsWith('arts/projects/')}>
+                    <ServerProjectPage
+                      lang={lang()}
+                      slug={route().slice('arts/projects/'.length)}
+                      navigate={navigate}
+                    />
                   </Match>
 
                   <Match
