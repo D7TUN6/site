@@ -61,10 +61,8 @@
   --accent: var(--accent-color);
 
   /* ── Typography ──────────────────────────────────────────────── */
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-terminal:
-    ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
+  --font-mono: "AmigaTopaz", monospace;
+  --font-terminal: "AmigaTopaz", monospace;
 
   /* 1/16rem steps keep AmigaTopaz on integer pixels at the default 16px root.
      The extra names are aliases so existing call sites keep their intent. */

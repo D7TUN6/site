@@ -36,10 +36,10 @@ export function ServerProjectPage(props: {
     return current && !current.online ? current.error : ''
   }
 
-  async function fetchStatus(slug: string) {
+  async function fetchStatus(slug: string, manual = false) {
     if (!slug) return
     const id = ++requestId
-    setRefreshing(true)
+    if (manual) setRefreshing(true)
     try {
       const res = await fetch(`/api/projects/${encodeURIComponent(slug)}/status`, {
         headers: { accept: 'application/json' },
@@ -61,7 +61,7 @@ export function ServerProjectPage(props: {
       if (disposed || id !== requestId) return
       setStatusError(err instanceof Error ? err.message : 'status request failed')
     } finally {
-      if (!disposed && id === requestId) setRefreshing(false)
+      if (!disposed && manual) setRefreshing(false)
     }
   }
 
@@ -101,7 +101,7 @@ export function ServerProjectPage(props: {
   onMount(() => {
     timer = window.setInterval(() => {
       if (document.visibilityState !== 'hidden' && project()) void fetchStatus(props.slug)
-    }, 5000)
+    }, 20000)
   })
 
   onCleanup(() => {
@@ -110,7 +110,7 @@ export function ServerProjectPage(props: {
   })
 
   return (
-    <article class="server-project-page">
+    <article class="server-project-page" style={{ '--font-terminal': 'AmigaTopaz, monospace', 'font-family': 'AmigaTopaz, monospace' }}>
       <a
         class="content-link-plain"
         href="/arts/projects"
@@ -152,15 +152,6 @@ export function ServerProjectPage(props: {
                     {copied() ? 'copied' : 'copy address'}
                   </button>
                 </div>
-                <div class="server-project-meta">
-                  <span class="server-project-chip">{p().kind === 'hlds' ? 'half-life deathmatch' : 'minecraft java'}</span>
-                  <Show when={p().kind === 'hlds'}>
-                    <span class="server-project-chip">27015/udp + 27015/tcp</span>
-                  </Show>
-                  <Show when={p().kind === 'minecraft'}>
-                    <span class="server-project-chip">tcp 25565</span>
-                  </Show>
-                </div>
               </div>
             </header>
 
@@ -176,7 +167,7 @@ export function ServerProjectPage(props: {
                   </span>
                   <span class="server-project-status-updated">
                     {status()
-                      ? `updated ${new Date(status()!.checkedAt).toLocaleTimeString()} // auto-refresh 5s`
+                      ? `updated ${new Date(status()!.checkedAt).toLocaleTimeString()}`
                       : 'waiting for first live query'}
                   </span>
                 </div>
@@ -184,7 +175,7 @@ export function ServerProjectPage(props: {
                   type="button"
                   class="shop-btn shop-btn-secondary"
                   disabled={refreshing()}
-                  onClick={() => void fetchStatus(props.slug)}
+                  onClick={() => void fetchStatus(props.slug, true)}
                 >
                   {refreshing() ? 'refreshing…' : 'refresh'}
                 </button>
@@ -230,16 +221,6 @@ export function ServerProjectPage(props: {
                               <span class="server-status-label">server name</span>
                               <span class="server-status-value">{h().name || '—'}</span>
                             </div>
-                            <div class="server-status-cell">
-                              <span class="server-status-label">game</span>
-                              <span class="server-status-value">
-                                {h().game || 'half-life'} // {h().version || '—'}
-                              </span>
-                            </div>
-                            <div class="server-status-cell">
-                              <span class="server-status-label">bots</span>
-                              <span class="server-status-value">{h().bots}</span>
-                            </div>
                           </>
                         )}
                       </Show>
@@ -249,14 +230,6 @@ export function ServerProjectPage(props: {
                             <div class="server-status-cell">
                               <span class="server-status-label">version</span>
                               <span class="server-status-value">{m().version.name}</span>
-                            </div>
-                            <div class="server-status-cell">
-                              <span class="server-status-label">protocol</span>
-                              <span class="server-status-value">{m().version.protocol}</span>
-                            </div>
-                            <div class="server-status-cell server-status-cell-wide">
-                              <span class="server-status-label">motd</span>
-                              <span class="server-status-value">{m().motd || '—'}</span>
                             </div>
                           </>
                         )}
@@ -290,25 +263,6 @@ export function ServerProjectPage(props: {
                       )}
                     </Show>
 
-                    <Show when={minecraftStatus()}>
-                      {(m) => (
-                        <div class="server-project-players">
-                          <h2>[ current players ]</h2>
-                          <Show
-                            when={m().playerNames.length > 0}
-                            fallback={
-                              <p class="server-project-players-empty">
-                                {m().players === 0 ? 'no players online' : 'player list hidden by server'}
-                              </p>
-                            }
-                          >
-                            <ul class="server-status-players">
-                              <For each={m().playerNames}>{(name) => <li>{name}</li>}</For>
-                            </ul>
-                          </Show>
-                        </div>
-                      )}
-                    </Show>
                   </Show>
                 )}
               </Show>
@@ -316,6 +270,15 @@ export function ServerProjectPage(props: {
 
             <Show when={p().body}>
               <section class="server-project-body markdown-content" innerHTML={renderSimpleMarkdown(p().body)} />
+            </Show>
+            <Show when={p().kind === 'minecraft'}>
+              <section class="server-project-body">
+                <p>contact D7TUN6 to request adding to whitelist</p>
+                <a class="shop-btn" href="https://t.me/d7tun6" target="_blank" rel="noopener noreferrer">
+                  <img src="/media/image/bio/logos/telegram-dm.svg" alt="" width="20" height="20" />
+                  {' '}telegram dm
+                </a>
+              </section>
             </Show>
           </>
         )}

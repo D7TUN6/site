@@ -118,6 +118,7 @@ const staticProjects: Project[] = [
 export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, event?: MouseEvent) => void; showTitle?: boolean }) {
   const storedProjects = useProjects()
   const projects = createMemo<Project[]>(() => [
+    ...staticProjects,
     ...storedProjects().map((project) => ({
       id: project.slug,
       title: { ru: project.title, en: project.title },
@@ -127,7 +128,6 @@ export function ProjectsIndex(props: { lang: Lang; navigate: (href: string, even
       link: '',
       route: `/arts/projects/${project.slug}`,
     })),
-    ...staticProjects,
   ])
   return (
     <div class="projects-index">

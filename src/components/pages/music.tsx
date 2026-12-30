@@ -168,6 +168,11 @@ export function MusicPage(props: {
 
   return (
     <div class="music-page-wrap">
+      <Show when={collection() !== 'music'}>
+        <a class="content-link-plain" href="/arts/music" onClick={(e) => props.navigate('/arts/music', e)}>
+          back to main releases
+        </a>
+      </Show>
       <Show when={collection() === 'music'}>
         <FlyingLogos lang={props.lang} navigate={props.navigate} />
       </Show>
@@ -347,6 +352,11 @@ export function ReleasePage(props: {
             >
               {props.musicBack}
             </a>
+            <Show when={collection() !== 'music'}>
+              <a class="content-link-plain" href="/arts/music" onClick={(e) => props.navigate('/arts/music', e)}>
+                back to main releases
+              </a>
+            </Show>
             <ReleasePlayer
               lang={props.lang}
               release={item()}
