@@ -2215,6 +2215,16 @@ html:not(.snow-off) .xsnow-overlay {
   --font-terminal: "AmigaTopaz", monospace;
 }
 
+.hw-rack {
+  --hw-sans: "AmigaTopaz", monospace;
+  --hw-mono: "AmigaTopaz", monospace;
+}
+
+.admin-json-area,
+.admin-mdx-area {
+  font-family: "AmigaTopaz", monospace;
+}
+
 @media (max-width: 600px) {
   .server-project-hero {
     grid-template-columns: 1fr;
