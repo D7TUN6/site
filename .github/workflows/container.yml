@@ -45,6 +45,8 @@ jobs:
           tags: site:ci
       - name: Check radio configuration
         run: docker run --rm --entrypoint /usr/bin/liquidsoap site:ci --check /app/radio/liquidsoap.liq
+      - name: Test SSTV slot handover
+        run: docker run --rm --entrypoint /opt/radio-venv/bin/python site:ci -m unittest discover -s /app/scripts/radio -p 'test_*.py'
       - name: Scan image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
