@@ -22,6 +22,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import wave
 from pathlib import Path
@@ -240,10 +241,6 @@ def main() -> int:
         pages = plan.get("modes", {}).get(mode_name) or []
         mode_dir = out_dir / mode_name
         mode_dir.mkdir(parents=True, exist_ok=True)
-        # Remove cards from a previous session so random future plans do not
-        # leave stale files behind.
-        for old in mode_dir.glob("slot_*"):
-            old.unlink(missing_ok=True)
         slots = []
         wav_files: list[Path] = []
         for page_index, tracks in enumerate(pages, 1):
@@ -253,17 +250,25 @@ def main() -> int:
             png_path = mode_dir / f"slot_{page_index:02d}.png"
             jpg_path = mode_dir / f"slot_{page_index:02d}.jpg"
             wav_path = mode_dir / f"slot_{page_index:02d}.wav"
-            render_card(
-                title=site_title,
-                tracks=tracks,
-                size=(w, h),
-                title_font_path=title_font,
-                body_font_path=body_font,
-                overlay_path=args.overlay,
-                out_png=png_path,
-                out_jpg=jpg_path,
-            )
-            encode_sstv(png_path, wav_path, sst_mode)
+            # Keep the existing slot readable until its replacement is complete.
+            with tempfile.TemporaryDirectory(prefix=".sstv-", dir=mode_dir) as work:
+                work_dir = Path(work)
+                new_png = work_dir / png_path.name
+                new_jpg = work_dir / jpg_path.name
+                new_wav = work_dir / wav_path.name
+                render_card(
+                    title=site_title,
+                    tracks=tracks,
+                    size=(w, h),
+                    title_font_path=title_font,
+                    body_font_path=body_font,
+                    overlay_path=args.overlay,
+                    out_png=new_png,
+                    out_jpg=new_jpg,
+                )
+                encode_sstv(new_png, new_wav, sst_mode)
+                for src, dst in ((new_png, png_path), (new_jpg, jpg_path), (new_wav, wav_path)):
+                    os.replace(src, dst)
             wav_files.append(wav_path)
             slots.append(
                 {
@@ -279,7 +284,10 @@ def main() -> int:
             latest = slots[0]
             for ext in ("png", "jpg", "wav"):
                 if latest.get(ext):
-                    shutil.copyfile(out_dir / latest[ext], mode_dir / f"latest.{ext}")
+                    target = mode_dir / f"latest.{ext}"
+                    tmp = mode_dir / f".latest.{ext}.tmp"
+                    shutil.copyfile(out_dir / latest[ext], tmp)
+                    os.replace(tmp, target)
             write_transmission_loop(mode_dir / "transmission.wav", wav_files[0], REPEATS)
         else:
             (mode_dir / "transmission.wav").unlink(missing_ok=True)
