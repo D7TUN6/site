@@ -50,34 +50,31 @@ def sync_playlist(name) =
         not file.exists(local)
         or file.contents(staging) != file.contents(local)
       )
-    if changed then
-      ignore(process.run("mv -f #{staging} #{local}"))
+    if changed and process.test("mv -f #{staging} #{local}") then
       log("radio: synced #{name} playlist")
+      true
     else
       ignore(process.run("rm -f #{staging}"))
+      false
     end
+  else
+    false
   end
 end
 
 def sync_slow() =
-  sync_playlist("placeholder")
-  sync_playlist("voice_overlay")
-  sync_playlist("sstv_day")
-  sync_playlist("sstv_night")
+  ignore(sync_playlist("placeholder"))
+  ignore(sync_playlist("voice_overlay"))
+  ignore(sync_playlist("sstv_day"))
+  ignore(sync_playlist("sstv_night"))
 end
 
 def sync_all() =
-  sync_playlist("broadcast_cycle")
+  ignore(sync_playlist("broadcast_cycle"))
   sync_slow()
 end
 
 ignore(sync_all())
-# The cycle playlist is watched by playlist() and swapped only when its
-# content really changes. Poll it often enough that a handover published a few
-# seconds before the current entry ends arrives in time; the other playlists
-# change rarely and can sync slower.
-thread.run(delay = 2., every = 2., fun () -> sync_playlist("broadcast_cycle"))
-thread.run(delay = 5., every = 5., sync_slow)
 
 # ── sources ──
 # playlist() is fallible while its file is missing/reloading; mksafe keeps a
@@ -90,20 +87,22 @@ def pl(name, keep_looping) =
   playlist(
     "#{state_dir}/#{name}.m3u8",
     mode = "normal",
-    reload_mode = "watch",
+    reload_mode = "never",
     loop = keep_looping
   )
 end
 
-# The active cycle is a finite linear playlist. playlist() watches the file
-# and only swaps its queue when the content really changes; a replacement
+# The active cycle is a finite linear playlist. The mirror reloads it only
+# when its content really changes; a replacement
 # cycle written before an entry boundary lets the current track finish, then
 # starts entry 1 exactly at that boundary. When the cycle ends and the site
 # has not promoted a new one yet, fallback switches to the existing
 # placeholder transmission: night transmission 01, blank cover, static hum.
-placeholder = safe(pl("placeholder", true))
+placeholder_playlist = pl("placeholder", true)
+placeholder = safe(placeholder_playlist)
 
-cycle = pl("broadcast_cycle", false)
+cycle_playlist = pl("broadcast_cycle", false)
+cycle = cycle_playlist
 # Pre-buffer decoded audio so a slow network-file read or a heavy FLAC/WAV
 # cannot leave the main clock emitting silence while the overlay still plays.
 cycle = buffer(buffer = 3.0, max = 12.0, fallible = true, cycle)
@@ -124,7 +123,8 @@ broadcast = safe(broadcast)
 # SAM voice messages stay sparse and intentional: only station idents from
 # voice_overlay, spaced twelve minutes apart by stereo silent chunks, and
 # never event/status reports that would falsely describe the current playback.
-overlay = safe(pl("voice_overlay", true))
+overlay_playlist = pl("voice_overlay", true)
+overlay = safe(overlay_playlist)
 overlay = amplify(0.65, overlay)
 broadcast = add(normalize = false, [broadcast, overlay])
 
@@ -132,10 +132,28 @@ broadcast = add(normalize = false, [broadcast, overlay])
 # Slow-scan television runs on its own Icecast mount at startup/restart and
 # whenever the site refreshes its session. Each card is listed at least three
 # times in the playlist. Ordinary listeners on /stream.ogg hear nothing of it.
-sstv_day = safe(pl("sstv_day", true))
-sstv_night = safe(pl("sstv_night", true))
+sstv_day_playlist = pl("sstv_day", true)
+sstv_night_playlist = pl("sstv_night", true)
+sstv_day = safe(sstv_day_playlist)
+sstv_night = safe(sstv_night_playlist)
 sstv = switch([({0h-6h}, sstv_night), ({true}, sstv_day)])
 sstv = safe(sstv)
+
+# Reload only after an atomic replacement actually changes a playlist. Older
+# Liquidsoap file watchers follow the replaced inode and miss later updates.
+def sync_cycle() =
+  if sync_playlist("broadcast_cycle") then cycle_playlist.reload() end
+end
+
+def refresh_slow() =
+  if sync_playlist("placeholder") then placeholder_playlist.reload() end
+  if sync_playlist("voice_overlay") then overlay_playlist.reload() end
+  if sync_playlist("sstv_day") then sstv_day_playlist.reload() end
+  if sync_playlist("sstv_night") then sstv_night_playlist.reload() end
+end
+
+thread.run(delay = 2., every = 2., sync_cycle)
+thread.run(delay = 5., every = 5., refresh_slow)
 
 # ── loudness ──
 # Deliberately no built-in normalization on the radio: tracks keep their own

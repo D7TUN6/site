@@ -43,6 +43,8 @@ jobs:
           push: false
           load: true
           tags: site:ci
+      - name: Check radio configuration
+        run: docker run --rm --entrypoint /usr/bin/liquidsoap site:ci --check /app/radio/liquidsoap.liq
       - name: Scan image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
