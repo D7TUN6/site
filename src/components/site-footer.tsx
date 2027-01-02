@@ -3,7 +3,7 @@ import { LazyMedia } from '@/components/lazy-media'
 
 const BADGES: Array<{ file: string; alt: string; href?: string; ver?: number; g?: number }> = [
   // 1 - stack this site runs on
-  { file: 'nixos.gif', alt: 'NixOS', href: 'https://nixos.org/', g: 1 },
+  { file: 'nixos-now.gif', alt: 'powered by NixOS', href: 'https://nixos.org/', g: 1 },
   { file: 'buninside.gif', alt: 'bun inside', g: 1 },
   { file: 'sqlitepowered.gif', alt: 'SQLite powered', href: 'https://www.sqlite.org/', g: 1 },
   { file: 'helix.gif', alt: 'helix', href: 'https://helix-editor.com/', g: 1 },
@@ -42,6 +42,7 @@ const BADGES: Array<{ file: string; alt: string; href?: string; ver?: number; g?
   { file: 'aphextwin.png', alt: 'Aphex Twin', href: 'https://aphextwin.warp.net/', g: 4 },
   { file: 'ltt.gif', alt: 'LTT', href: 'https://linustechtips.com/', g: 4 },
   { file: 'vhsmaronbutton2.gif', alt: 'maron', g: 4 },
+  { file: '88x31.gif', alt: 'nichind', href: 'https://nichind.dev/', g: 4 },
   { file: 'besties.gif', alt: 'besties', href: 'https://besties.house', g: 4 },
   { file: 'otomir23.gif', alt: 'damir', href: 'https://otomir23.me', g: 4 },
 
@@ -71,7 +72,7 @@ const BADGES: Array<{ file: string; alt: string; href?: string; ver?: number; g?
   { file: 'js.png', alt: 'Warning: Page contains JavaScript!', g: 6 },
   {
     file: 'thecombox-deathmatch.png',
-    alt: 'powered by NixOS',
+    alt: 'thecombox deathmatch',
     href: '/arts/projects/thecombox-deathmatch',
     g: 6,
   },
