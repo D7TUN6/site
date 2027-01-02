@@ -58,6 +58,7 @@ describe('content model', () => {
       'special-thanks',
       'special-banner',
       'special-webring',
+      'special-otoring',
     ]) {
       expect(types.has(type)).toBe(true)
     }

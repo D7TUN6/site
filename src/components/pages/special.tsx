@@ -17,7 +17,8 @@ function copyFor(_lang: Lang) {
         bannerHint: 'embed this code on your site:',
         copy: 'copy',
         copied: 'copied!',
-        webringTitle: 'webring',
+        webringTitle: 'local webring',
+        otoringTitle: 'otoring',
         webringEmpty: 'the webring is empty for now',
         webringHint: 'confirmed mutual sites only',
         prev: 'prev',
@@ -30,7 +31,7 @@ function copyFor(_lang: Lang) {
 
 const PROFILE_URL = 'https://t.me/d7tun6'
 
-export type SpecialSectionKind = 'thanks' | 'banner' | 'webring'
+export type SpecialSectionKind = 'thanks' | 'banner' | 'webring' | 'otoring'
 export type SpecialSectionSpec = {
   kind: SpecialSectionKind
   title?: string
@@ -41,6 +42,7 @@ const DEFAULT_SECTIONS: SpecialSectionSpec[] = [
   { kind: 'thanks' },
   { kind: 'banner' },
   { kind: 'webring' },
+  { kind: 'otoring' },
 ]
 
 function ThanksCardInner(props: { card: LocalizedThanksCard }) {
@@ -267,6 +269,28 @@ export function SpecialSections(props: {
                     </For>
                   </div>
                 </Show>
+              </section>
+            </Match>
+            <Match when={spec.kind === 'otoring'}>
+              <section class="special-section" aria-label={spec.title || c().otoringTitle}>
+                <h2 class="special-title">[ {spec.title || c().otoringTitle} ]</h2>
+                <div class="special-webring-nav">
+                  <a
+                    class="shop-btn shop-btn-secondary"
+                    href="https://otomir23.me/webring/d7tun6-site/prev"
+                  >
+                    ← {text(spec, 'prev', c().prev)}
+                  </a>
+                  <a class="shop-btn special-webring-current" href="https://webring.otomir23.me/">
+                    {text(spec, 'home', c().otoringTitle)}
+                  </a>
+                  <a
+                    class="shop-btn shop-btn-secondary"
+                    href="https://otomir23.me/webring/d7tun6-site/next"
+                  >
+                    {text(spec, 'next', c().next)} →
+                  </a>
+                </div>
               </section>
             </Match>
           </Switch>

@@ -49,6 +49,7 @@ export const CONTENT_MODULE_TYPES = [
   'genre-map',
   'special-thanks',
   'special-webring',
+  'special-otoring',
   'special-banner',
   'now-listening',
   'system-status',

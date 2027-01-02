@@ -454,6 +454,7 @@ function specialKind(type: string): SpecialSectionKind | null {
   if (type === 'special-thanks') return 'thanks'
   if (type === 'special-banner') return 'banner'
   if (type === 'special-webring') return 'webring'
+  if (type === 'special-otoring') return 'otoring'
   return null
 }
 

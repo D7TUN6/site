@@ -42,6 +42,8 @@ const BADGES: Array<{ file: string; alt: string; href?: string; ver?: number; g?
   { file: 'aphextwin.png', alt: 'Aphex Twin', href: 'https://aphextwin.warp.net/', g: 4 },
   { file: 'ltt.gif', alt: 'LTT', href: 'https://linustechtips.com/', g: 4 },
   { file: 'vhsmaronbutton2.gif', alt: 'maron', g: 4 },
+  { file: 'besties.gif', alt: 'besties', href: 'https://besties.house', g: 4 },
+  { file: 'otomir23.gif', alt: 'damir', href: 'https://otomir23.me', g: 4 },
 
   // 5 - sites I respect
   { file: 'internetarchive.gif', alt: 'Internet Archive', href: 'https://archive.org/', g: 5 },
@@ -65,6 +67,14 @@ const BADGES: Array<{ file: string; alt: string; href?: string; ver?: number; g?
   { file: 'visitmini.gif', alt: 'visit mini', g: 6 },
   { file: 'ravenow3.gif', alt: 'rave now', g: 6 },
   { file: 'make-a-website.gif', alt: 'make a website', g: 6 },
+  { file: 'abw.gif', alt: 'Anything But Windows', g: 6 },
+  { file: 'js.png', alt: 'Warning: Page contains JavaScript!', g: 6 },
+  {
+    file: 'thecombox-deathmatch.png',
+    alt: 'powered by NixOS',
+    href: '/arts/projects/thecombox-deathmatch',
+    g: 6,
+  },
 ]
 
 const BADGES_ORDERED = [...BADGES].sort((a, b) => (a.g ?? 6) - (b.g ?? 6))
